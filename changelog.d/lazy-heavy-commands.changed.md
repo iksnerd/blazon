@@ -1,0 +1,1 @@
+`blazon` starts faster: `dev`, `build` and `preview` load the dev server, the site builder and Vite only when one of them runs, so `--version`, `check`, `get` and the other commands no longer pay for them (about 0.14 s less on `--version` from the built CLI).

@@ -1,10 +1,7 @@
 import path from 'node:path';
 import { cac } from 'cac';
-import { runDev } from './commands/dev.js';
-import { runBuild } from './commands/build.js';
 import { runTokens } from './commands/tokens.js';
 import { runInit } from './commands/init.js';
-import { runPreview } from './commands/preview.js';
 import { runCheck } from './commands/check.js';
 import { runPlugin } from './commands/plugin.js';
 import { runPin } from './commands/pin.js';
@@ -84,7 +81,9 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     .option('--host [address]', 'Listen on this address, or on every network interface with no address (default: localhost only)')
     .action(async (dir?: string, options?: { port?: number; strictPort?: boolean; host?: string | boolean }) => {
       try {
-        await runDev(dir ? dir : process.cwd(), portOf('dev', options?.port), { strictPort: options?.strictPort, host: hostOf(options?.host) });
+        const port = portOf('dev', options?.port);
+        const { runDev } = await import('./commands/dev.js');
+        await runDev(dir ? dir : process.cwd(), port, { strictPort: options?.strictPort, host: hostOf(options?.host) });
       } catch (err) {
         failed('dev', err, debug);
       }
@@ -102,7 +101,10 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
         pluginFlags('build', options);
         const severity = severityOf('build', options?.severity, options?.json);
         // -o is a path from where blazon is run; runBuild takes one from the book
-        const build = () => runBuild(dir ? dir : process.cwd(), options?.outDir === undefined ? undefined : path.resolve(process.cwd(), options.outDir), options);
+        const build = async () => {
+          const { runBuild } = await import('./commands/build.js');
+          return runBuild(dir ? dir : process.cwd(), options?.outDir === undefined ? undefined : path.resolve(process.cwd(), options.outDir), options);
+        };
         if (options?.json) await asJson('build', false, build, severity, dir ? dir : process.cwd());
         else await build();
       } catch (err) {
@@ -299,7 +301,9 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     .option('--host [address]', 'Listen on this address, or on every network interface with no address (default: localhost only)')
     .action(async (dir?: string, options?: { port?: number; strictPort?: boolean; host?: string | boolean }) => {
       try {
-        await runPreview(dir ? dir : process.cwd(), portOf('preview', options?.port), { strictPort: options?.strictPort, host: hostOf(options?.host) });
+        const port = portOf('preview', options?.port);
+        const { runPreview } = await import('./commands/preview.js');
+        await runPreview(dir ? dir : process.cwd(), port, { strictPort: options?.strictPort, host: hostOf(options?.host) });
       } catch (err) {
         failed('preview', err, debug);
       }
