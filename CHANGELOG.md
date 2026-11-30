@@ -6,6 +6,23 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.11.0 (2026-11-30)
+
+### Added
+
+- A new shipped plugin, `blazon.container`, turns the built brand book into a
+  folder that `docker build` makes an image from: a `Dockerfile` on the official
+  Caddy image that runs as a non-root user, a `Caddyfile`, a copy of the site and
+  a `README.txt` with the commands. The image serves the book on port 8080, or on
+  `$PORT` when the platform sets one. It needs Node only and never runs Docker.
+  List it after any plugin that writes into the site, such as `blazon.favicons`.
+- A new shipped plugin, `blazon.devtools`, writes the files a developer tool's
+  brand needs from its tokens and logo: terminal themes for Ghostty, iTerm2,
+  Windows Terminal and VS Code, a color palette as JSON, TypeScript and Go, a
+  README banner for light and dark mode, and README badges. The terminal colors
+  are the tokens the brand names in `ansi`; blazon does not guess them, and
+  warns when a slot or a badge is under its contrast bar. It needs Node only.
+
 ## 0.10.2 (2026-11-28)
 
 ### Added
