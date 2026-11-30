@@ -4,7 +4,7 @@
 
 Blazon's package carries plugins of its own. To use one, allow it by name in `blazon.json`; how blazon finds and trusts a shipped plugin is in [Plugins](12-plugins.md#plugins-that-ship-with-blazon). This chapter says what each one writes and how to configure it.
 
-**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The seven plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, and `blazon.brand-deck` also `BLAZON_DECK_FONTS`. `blazon.copy`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
+**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The seven plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, and `blazon.brand-deck` also `BLAZON_DECK_FONTS`. `blazon.copy`, `blazon.devtools`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
 
 **No network for the browser.** A page one of these seven plugins draws can load only what the plugin serves itself and what blazon fetches for it. Chrome opens no connection to a remote host. The browser answers the plugin's own local server, `data:`, `blob:` and `about:blank` and refuses every other request. `blazon.print-book` and `blazon.social-cards` are the exceptions: blazon reads a remote stylesheet, font file or image for them under the address policy of `init --from` (public addresses only, no redirect to http, 5 MB and 10 s each, no cookies), at most 40 requests and 20 MB for a page, and hands the page the bytes. So a brand whose `fonts` lists a Google Fonts stylesheet keeps its fonts in the book and the cards; a stylesheet's own `@import` and font files are read the same way. A private, loopback or link-local address, a script, `fetch` or any other request, a wrong content type, and a host that cannot be reached (offline, say) is refused. Each distinct origin that was refused or failed is a warning, `<plugin>/network-blocked`, that names the origin, the reason and the file the page makes, never a path or query string. Fix it by putting the file in the project: a font is an entry `{ "family": "Acme Sans", "file": "fonts/AcmeSans.woff2" }` in `fonts` of `blazon.json`, which blazon embeds ([Theme and config](07-theme-and-config.md#logo-and-fonts)), and an image goes in the brand's assets. The other five plugins that draw in Chrome need nothing remote and read none.
 
@@ -87,6 +87,86 @@ The checks are heuristics, and every finding but a wrong option is a warning. A 
 | `blazon.copy/heading-case` | warning | A heading is in title case and `headings` is `sentence` |
 | `blazon.copy/heading-length` | warning | A heading has more words than `headings.maxWords`. The message gives the count |
 | `blazon.copy/sentence-length` | warning | A sentence has more words than `sentences.maxWords`. The message gives the count |
+
+### blazon.devtools
+
+`blazon.devtools` writes the files a developer tool's brand needs, from the brand's tokens and logo: terminal color themes, a color palette for a command-line program, a README banner and README badges. It fills the `build` role and needs only Node: no browser and no network. It reads the logo files of the built site for the banner, so `blazon build` runs it and `blazon tokens`, which makes no site, skips it with the info finding `blazon.devtools/needs-site`.
+
+```json
+{
+  "plugins": [
+    {
+      "name": "blazon.devtools",
+      "options": {
+        "ansi": {
+          "background": "surface.background", "foreground": "text.primary", "cursor": "interactive.primary",
+          "black": "color.neutral.950", "red": "status.destructive", "green": "status.success", "yellow": "status.warning",
+          "blue": "interactive.primary", "magenta": "syntax.function", "cyan": "status.info", "white": "color.neutral.100",
+          "brightBlack": "text.muted"
+        },
+        "banner": { "tagline": "Search your code. Follow the graph." },
+        "badges": [
+          { "id": "license", "label": "license", "message": "MIT" },
+          { "id": "mcp", "label": "MCP", "message": "server", "color": "interactive.primary" }
+        ]
+      }
+    }
+  ]
+}
+```
+
+Blazon does not guess a brand's terminal colors. The terminal themes and the palette are written only when `ansi` names a color token for each slot, the banner only when there is a `banner`, and the badges only when there is a `badges` list. A group left out for that reason is an `info` finding, not an error.
+
+| Option | Default | Does |
+|---|---|---|
+| `outputs` | `["terminal", "cli", "banner", "badges"]` | Which groups of files to write: a non-empty list of those four |
+| `name` | the brand's title as a file name (`acme` for `Acme`) | The name of the terminal theme files, such as `acme-dark`: 1 to 64 of `a-z`, `0-9`, `.`, `_` and `-`, starting and ending with a letter or digit |
+| `dark` | the context named `dark` | The context that is the dark appearance. A brand with no dark context gets the light variant only |
+| `ansi` | none | The color token for each terminal slot, below. Needed by `terminal` and `cli` |
+| `minContrast` | `4.5` | The least contrast, from 1 to 21, that the text slots must have on `background` |
+| `banner` | none | `{ "tagline": "...", "width": 1280, "height": 320 }`. The tagline is 1 to 120 characters; `width` and `height` are optional, whole pixels from 16 to 4096 |
+| `badges` | none | A list of 1 to 20 badges, each `{ "id", "label", "message", "color" }`, below |
+
+**The slots.** `ansi` maps a slot to a color token path. `background`, `foreground` and the eight base slots `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan` and `white` are required. `cursor` and `selection` default to `foreground`. The eight bright slots, `brightBlack` to `brightWhite`, default to their base slot, so `brightRed` is `red` unless you set it. Each path is resolved in the default context for the light variant and in the dark context for the dark one, so a semantic token that the dark context changes gives the dark value. A path that is not a color token is `option-invalid`. A color with alpha is laid over `background` and written without it; a `background` with alpha is laid over white for the light variant and black for the dark one. Every file lists the slots in one order: `black` to `white`, `brightBlack` to `brightWhite`, then `background`, `foreground`, `cursor` and `selection`, and writes colors as uppercase `#RRGGBB`.
+
+**Contrast.** For each variant, `foreground`, `red` to `cyan` and `brightRed` to `brightCyan` must have at least `minContrast` (WCAG 2 contrast ratio) on `background`. `brightBlack` is dim text and must have 3:1. `black`, `white` and `brightWhite` are not checked. A slot under its bar is a warning, `ansi-contrast`, that names the slot, the variant and the ratio; the files are still written.
+
+**The badges.** Each badge is an `id` of 1 to 40 lowercase letters, digits and `-`, unique in the list, which is its file name; a `label` and a `message` of 1 to 40 characters each; and an optional `color`, a color token path. A badge is drawn in the flat look of shields.io, 20 px high: the label on the theme's `inverse` color in `inverseText`, and the message on `color`, or the theme's `accent` without one, in `accentText`. A label or a message under 4.5:1 on its fill is the warning `badge-contrast`. The text width is estimated from a fixed table of character widths, so no font is loaded and the same text gives the same file on every computer.
+
+**The banner.** One SVG for a light README and one for a dark one, `width` by `height` (1280 x 320 by default): the brand's logo at the left, centered in height, and the tagline beside it. The light banner uses the logo for light surfaces and the dark banner the logo for dark surfaces. The text is set in the brand's display font, else its body font, else the system's sans-serif. The logo is copied into the SVG with its `viewBox`, so the banner is one vector file. A logo file that could run code or load another file (a script, an event handler, a `<foreignObject>`, a link that is not to an `#id` in the file) is refused by the rules `blazon init` uses for a logo read from a site: that banner is not drawn, a `logo-missing` warning says why, and the rest is written. A brand with no dark context gets the light banner only, and both sources of the snippet point to it. `README-snippet.md` is a `<picture>` that shows the light or the dark banner by the reader's color scheme, ready to paste into a README.
+
+`blazon build` writes into `dist/tokens/blazon.devtools/`:
+
+| File | Is |
+|---|---|
+| `terminal/ghostty/<name>-light`, `terminal/ghostty/<name>-dark` | Ghostty themes: `palette = 0=#RRGGBB` to `15`, `background`, `foreground`, `cursor-color`, `selection-background` and `selection-foreground` |
+| `terminal/iterm2/<name>-light.itermcolors`, `terminal/iterm2/<name>-dark.itermcolors` | iTerm2 color presets: `Ansi 0 Color` to `Ansi 15 Color`, and the background, foreground, cursor and selection colors, as sRGB |
+| `terminal/windows-terminal.json` | `{ "schemes": [...] }` with a light and a dark scheme for Windows Terminal, named after the brand (`Acme Light`, `Acme Dark`) |
+| `terminal/vscode-light.json`, `terminal/vscode-dark.json` | `workbench.colorCustomizations` for the VS Code terminal: `terminal.background`, `terminal.foreground`, `terminalCursor.foreground`, `terminal.selectionBackground` and `terminal.ansiBlack` to `terminal.ansiBrightWhite` |
+| `cli/palette.json` | `{ "light": { slot: "#RRGGBB" }, "dark": { ... } }` |
+| `cli/palette.ts` | `export const light = { ... } as const`, `export const dark`, and `export type Slot` |
+| `cli/palette.go` | `package palette` with `var Light` and `var Dark`, each a `map[string]string`, formatted as `gofmt` formats it |
+| `banner/banner-light.svg`, `banner/banner-dark.svg` | The README banner for each color scheme |
+| `banner/README-snippet.md` | The `<picture>` that picks the banner by color scheme |
+| `badges/<id>.svg` | One badge for each entry of `badges` |
+| `README.txt` | What each folder holds and where it goes |
+
+A brand with no dark context gets the light variant only. The files are written once, at the end, in path order, with no date, so the same brand gives the same bytes.
+
+**Using the files.** Ghostty: copy the two theme files into `~/.config/ghostty/themes/` and set `theme = light:acme-light,dark:acme-dark`. iTerm2: import the `.itermcolors` file under Settings, Profiles, Colors, Color Presets. Windows Terminal: add the two schemes to `schemes` in its `settings.json` and name one in a profile's `colorScheme`. VS Code: merge the object into your `settings.json`. A command-line program imports `palette.ts` or `palette.go`, or reads `palette.json`, and so prints in the brand's colors.
+
+Wrong options are findings, and the rest is still written. A broken request is exit 2 and nothing is written.
+
+| Finding | Severity | Means |
+|---|---|---|
+| `blazon.devtools/option-invalid` | error | An unknown option, an `outputs` that is not a non-empty list of `terminal`, `cli`, `banner` and `badges`, a `name` that is not a file name, a `dark` that names no context of the brand, an `ansi` with an unknown slot, without a required slot or with a path that is not a color token, a `minContrast` outside 1 to 21, a `banner` with an unknown key, a tagline that is empty or over 120 characters or a size outside 16 to 4096, or a `badges` list that is too long, repeats an `id`, has an `id`, `label` or `message` of the wrong form, or a `color` that is not a color token |
+| `blazon.devtools/ansi-unset` | info | `ansi` is not set, so the terminal themes and the palette are not written |
+| `blazon.devtools/ansi-contrast` | warning | A slot has less contrast on `background` than its bar in one variant. The message names the slot, the variant and the ratio |
+| `blazon.devtools/banner-unset` | info | `banner` is not set, so no banner is written |
+| `blazon.devtools/badges-unset` | info | `badges` is not set or is empty, so no badge is written |
+| `blazon.devtools/badge-contrast` | warning | A badge's label or message has less than 4.5:1 on its fill |
+| `blazon.devtools/logo-missing` | warning | The banner for a light or a dark surface has no logo to use: the brand names none, the file is not an SVG, or the logo was refused. That banner is not drawn |
+| `blazon.devtools/needs-site` | info | From `blazon tokens`, which makes no site: nothing was written, and `blazon build` runs the plugin |
 
 ### blazon.favicons
 

@@ -629,6 +629,7 @@
   "shippedPlugins": [
     "blazon.brand-deck",
     "blazon.copy",
+    "blazon.devtools",
     "blazon.favicons",
     "blazon.logo-geometry",
     "blazon.logo-kit",

@@ -111,7 +111,7 @@ Blazon warns, `acme.house-style runs unpinned because it was named on the comman
 
 ## Plugins that ship with blazon
 
-Blazon's package carries twelve plugins of its own: `blazon.brand-deck`, `blazon.copy`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.press-kit`, `blazon.print-book`, `blazon.shadcn`, `blazon.social-cards` and `blazon.tailwind`. The table below says where each is described. To use one, allow it by name. A plugin that draws in a browser also needs its variables approved in `env`, because no plugin gets one unasked (`['BLAZON_CHROME', 'HOME', 'TMPDIR']`; `blazon.brand-deck` adds `BLAZON_DECK_FONTS`):
+Blazon's package carries thirteen plugins of its own: `blazon.brand-deck`, `blazon.copy`, `blazon.devtools`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.press-kit`, `blazon.print-book`, `blazon.shadcn`, `blazon.social-cards` and `blazon.tailwind`. The table below says where each is described. To use one, allow it by name. A plugin that draws in a browser also needs its variables approved in `env`, because no plugin gets one unasked (`['BLAZON_CHROME', 'HOME', 'TMPDIR']`; `blazon.brand-deck` adds `BLAZON_DECK_FONTS`):
 
 ```json
 {
@@ -155,6 +155,7 @@ The shipped plugins, and where each is described:
 | `blazon.copy` | Findings for text that breaks the brand's word rules | [blazon.copy](14-shipped-plugins.md#blazoncopy) |
 | `blazon.print-book` | The brand book as a PDF and a PowerPoint of pictures | [blazon.print-book](14-shipped-plugins.md#blazonprint-book) |
 | `blazon.brand-deck` | A PDF deck of 16:9 slides | [blazon.brand-deck](14-shipped-plugins.md#blazonbrand-deck) |
+| `blazon.devtools` | Terminal themes for Ghostty, iTerm2, Windows Terminal and VS Code, a color palette for a command-line program, a README banner and badges | [blazon.devtools](14-shipped-plugins.md#blazondevtools) |
 | `blazon.favicons` | The favicon and app-icon set, and three views of it | [blazon.favicons](14-shipped-plugins.md#blazonfavicons) |
 | `blazon.logo-geometry` | A logo's symmetry, balance and grid, and its construction figure | [blazon.logo-geometry](14-shipped-plugins.md#blazonlogo-geometry) |
 | `blazon.logo-kit` | Partner lockups and clear-space sheets | [blazon.logo-kit](14-shipped-plugins.md#blazonlogo-kit) |
