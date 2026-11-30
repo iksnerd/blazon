@@ -628,6 +628,7 @@
   },
   "shippedPlugins": [
     "blazon.brand-deck",
+    "blazon.container",
     "blazon.copy",
     "blazon.devtools",
     "blazon.favicons",

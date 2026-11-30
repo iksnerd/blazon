@@ -4,7 +4,7 @@
 
 Blazon's package carries plugins of its own. To use one, allow it by name in `blazon.json`; how blazon finds and trusts a shipped plugin is in [Plugins](12-plugins.md#plugins-that-ship-with-blazon). This chapter says what each one writes and how to configure it.
 
-**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The seven plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, and `blazon.brand-deck` also `BLAZON_DECK_FONTS`. `blazon.copy`, `blazon.devtools`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
+**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The seven plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, and `blazon.brand-deck` also `BLAZON_DECK_FONTS`. `blazon.container`, `blazon.copy`, `blazon.devtools`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
 
 **No network for the browser.** A page one of these seven plugins draws can load only what the plugin serves itself and what blazon fetches for it. Chrome opens no connection to a remote host. The browser answers the plugin's own local server, `data:`, `blob:` and `about:blank` and refuses every other request. `blazon.print-book` and `blazon.social-cards` are the exceptions: blazon reads a remote stylesheet, font file or image for them under the address policy of `init --from` (public addresses only, no redirect to http, 5 MB and 10 s each, no cookies), at most 40 requests and 20 MB for a page, and hands the page the bytes. So a brand whose `fonts` lists a Google Fonts stylesheet keeps its fonts in the book and the cards; a stylesheet's own `@import` and font files are read the same way. A private, loopback or link-local address, a script, `fetch` or any other request, a wrong content type, and a host that cannot be reached (offline, say) is refused. Each distinct origin that was refused or failed is a warning, `<plugin>/network-blocked`, that names the origin, the reason and the file the page makes, never a path or query string. Fix it by putting the file in the project: a font is an entry `{ "family": "Acme Sans", "file": "fonts/AcmeSans.woff2" }` in `fonts` of `blazon.json`, which blazon embeds ([Theme and config](07-theme-and-config.md#logo-and-fonts)), and an image goes in the brand's assets. The other five plugins that draw in Chrome need nothing remote and read none.
 
@@ -41,6 +41,41 @@ It answers with these findings, all warnings, and still draws the deck:
 | `blazon.brand-deck/page-count` | The PDF has other than the planned number of pages |
 
 It exits `2` with the reason, and writes nothing, when the request is wrong, when an image or a font folder cannot be read, when `favicons.json` is damaged (the reason names the file), and when it finds no browser.
+
+### blazon.container
+
+`blazon.container` turns the built brand book into a folder that is a complete container build context: `docker build` makes an image from it, and the image serves the book. It fills the `build` role and needs only Node. It never runs Docker and makes no network call. It copies the built site, so `blazon build` runs it and `blazon tokens`, which makes no site, skips it with the info finding `blazon.container/needs-site`. How to put the book online with it, or without it, is in [Deploy the brand book](15-maintaining-a-brand-book.md#deploy-the-brand-book).
+
+```json
+{
+  "plugins": [
+    { "name": "blazon.favicons", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] },
+    { "name": "blazon.container" }
+  ]
+}
+```
+
+It takes no options. **List it last.** Blazon runs plugins in the order of the list, one at a time, and `blazon.container` copies the site as it is when its turn comes. `blazon.favicons` writes a `favicons/` folder into the site, so a `blazon.container` listed before it makes an image without the favicons. Blazon does not tell the plugin which plugins come after it, so the plugin cannot warn about this.
+
+`blazon build` writes into `dist/tokens/blazon.container/`:
+
+| File | Is |
+|---|---|
+| `Dockerfile` | An image on the official Caddy web server image (`caddy:2-alpine`) that runs as a non-root user, holds the site in `/srv` and listens on port 8080 |
+| `Caddyfile` | Caddy's config: serve the site, compress text with zstd or gzip, send cache headers (a year for the viewer's files, whose names change with their content, a day for pictures and fonts, and a check on every visit for the pages and `brand.json`) and two security headers, and listen on `$PORT` when the platform sets it, else 8080. HTTPS and Caddy's admin API are off; the platform or a proxy in front of the image handles HTTPS |
+| `site/` | A byte-for-byte copy of the built site, every file. A symbolic link inside the site is copied as the file or folder it points to. When `tokensOutDir` is inside the site, the plugin's own folder is not copied into itself |
+| `README.txt` | What the folder is, the commands to build and run the image, and how to run it on a platform that sets `PORT` |
+
+The files hold no date, so the same brand gives the same bytes. The `Dockerfile` names the image by its major version, `caddy:2-alpine`, so a new build picks up Caddy's fixes; `README.txt` says how to pin a digest when you need the same image every time. The image has no `HEALTHCHECK`: a request for `/` that answers 200 is the health check. A missing file is Caddy's own 404.
+
+Static site generators document how to deploy and leave the Dockerfile to you. Blazon writes it because the people who build a brand book are brand teams, and a ready folder removes the step they most often get wrong.
+
+| Finding | Severity | Means |
+|---|---|---|
+| `blazon.container/option-invalid` | error | `options` is not an object, or holds a key. The plugin takes none; the message names the key. The files are still written |
+| `blazon.container/needs-site` | info | From `blazon tokens`, which makes no site: nothing was written, and `blazon build` runs the plugin |
+
+It exits `2` with the reason, and writes nothing, when the request is wrong and when the site holds a symbolic link that leads out of the site, leads to nothing or leads back into a folder it is in, or an entry that is not a file, a folder or a link.
 
 ### blazon.copy
 

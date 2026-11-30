@@ -55,6 +55,8 @@ Use the helpers in `test/support/` instead of writing your own: `tempDir()` make
 
 Start child processes with `spawnSync` and `execFileSync` from `test/support/spawn`, not from `node:child_process`. A synchronous call blocks the worker, so vitest's test timeout cannot stop it, and one child that never exits would stall the suite and the commit hook for good. The helpers kill a child after five minutes (`DEFAULT_SPAWN_TIMEOUT_MS`) and report `ETIMEDOUT`; pass your own `timeout` for a shorter limit. They also hand `input` to the child as a temporary file, not through Node's stdin socket: a socket's end-of-file was sometimes lost in the test workers, and a Python script reading `sys.stdin` then waited forever.
 
+`test/plugins/container/docker.test.ts` builds and runs the image blazon.container writes. It pulls `caddy:2-alpine`, so it runs only with `BLAZON_TEST_DOCKER=1` and Docker running (`BLAZON_TEST_DOCKER=1 npx vitest run test/plugins/container/docker.test.ts`); otherwise it is reported as skipped, with the reason. Run it when you change the Dockerfile or the Caddyfile the plugin writes.
+
 ### The corpus report
 
 The host's own tests read every file of the vendored corpus in `test/spec/`. `npm run conformance:reads` runs them with `CONFORMANCE_READS` set, so that each corpus file a test loads and whether that test passed is recorded, and writes `reads.json` in the `reads-v1` shape (a path relative to the corpus and a pass or fail for each file; a file no test read is left out and counts as not run). A conformance report for the host is made from that file. Nothing is recorded when the variable is not set.

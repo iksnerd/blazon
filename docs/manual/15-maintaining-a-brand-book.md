@@ -114,6 +114,39 @@ Blazon records review in the data, so it shows in the book and in the check. On 
 
 Commit by path (`git add <paths>`, not `git add -A`), so you commit what you meant to and nothing a tool left. Say in the message what changed and what you checked. Fetch before you push and rebase if something arrived. Remove your worktree and branch afterwards.
 
+## Deploy the brand book
+
+The brand book is a folder of plain files, `dist/site/`. It needs no server program and no database, and it runs from any folder, at the root of a web address or under a path such as `https://acme.example/brand/`. Check it on your own computer first with `blazon preview`.
+
+**On a static host.** This is the simplest way, and the right one for most teams. Run `blazon build`, then upload `dist/site/` to a static host:
+
+- GitHub Pages: publish the folder from a branch or with a GitHub Actions workflow.
+- Cloudflare Pages or Netlify: set the build command to `blazon build` and the output folder to `dist/site`, or drag the folder onto the dashboard.
+- Amazon S3: copy the folder into a bucket set up for static website hosting.
+
+Upload the whole folder each time, not only the files you think changed, so nothing old is left behind.
+
+**In a container.** Some teams can only put things online as a container image, for example on an internal platform run by IT. Add `blazon.container` at the end of the plugin list in `blazon.json`:
+
+```json
+{
+  "plugins": [
+    { "name": "blazon.favicons", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] },
+    { "name": "blazon.container" }
+  ]
+}
+```
+
+It must come after every plugin that writes into the site, which today is `blazon.favicons`. Blazon runs the plugins in list order, and `blazon.container` copies the site when its turn comes, so a site writer listed after it is missing from the image. Then, in the brand folder, three commands build the book, make the image and start it:
+
+```sh
+blazon build
+docker build -t acme-brand dist/tokens/blazon.container
+docker run -p 8080:8080 acme-brand
+```
+
+Open `http://localhost:8080` to see the book. Blazon writes the folder and never runs Docker itself, so the second and third commands need Docker installed. A platform that tells the container which port to use with a `PORT` variable gets that port with no change. `dist/tokens/blazon.container/README.txt` repeats these steps, and [blazon.container](14-shipped-plugins.md#blazoncontainer) says what each file in the folder does. If `tokensOutDir` in `blazon.json` is not `dist/tokens`, the folder is `blazon.container/` inside it.
+
 ## Build the tokens without a browser
 
 Plugins that draw (the deck, the favicons) need Chrome, which a pipeline that only publishes the tokens may not have. `blazon tokens --no-plugins` writes the tokens and runs no plugin, whatever the config lists. `blazon check --no-plugins` and `blazon build --no-plugins` do the same for the check and for the book. The pin is still enforced, because it is not a plugin, and the flag cannot be used with `--plugin`, which names a plugin to run (exit 2).

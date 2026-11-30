@@ -148,4 +148,4 @@ blazon rules color.signal
 
 ## The site
 
-`dist/site/` is a static site. To publish it, copy the folder to any static web host, at the root or in a subfolder. `blazon preview` serves it locally so you can check it first.
+`dist/site/` is a static site. To publish it, copy the folder to any static web host, at the root or in a subfolder. `blazon preview` serves it locally so you can check it first. [Deploy the brand book](15-maintaining-a-brand-book.md#deploy-the-brand-book) says how, on a static host or in a container.
