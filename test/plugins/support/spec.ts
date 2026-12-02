@@ -38,7 +38,9 @@ function recordRead(file: string): void {
   // use a profile blazon does not ship: they are not its entry point, and the report does not claim the folder.
   if (name.startsWith('fields/')) return;
   onTestFinished(({ task }) => {
-    const line = { file: name, test: task.id, attempt: task.result?.retryCount ?? 0, passed: task.result?.state !== 'fail' };
+    // Only a test that ran and passed is a pass. A skipped or todo test, or one with no result, ran nothing: it is not a pass, and a file it read
+    // is not claimed as one. It is recorded as failing, so the report names the file as not passed, in place of leaving it out as if never read.
+    const line = { file: name, test: task.id, attempt: task.result?.retryCount ?? 0, passed: task.result?.state === 'pass' };
     fs.appendFileSync(`${out}.lines`, `${JSON.stringify(line)}\n`);
   });
 }
