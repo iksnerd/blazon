@@ -94,4 +94,28 @@ describe('the recorder, run in tests that pass and fail', () => {
     expect(reads.find((read) => read.file === first.split(path.sep).join('/'))).toEqual({ file: first.split(path.sep).join('/'), passed: true });
     expect(reads.filter((read) => !read.passed)).toHaveLength(1);
   }, 60000);
+
+  it('does not report a skipped test as passed', () => {
+    const root = tempDir('blazon-reads-');
+    const spec = path.join(ROOT_DIR, 'test/plugins/support/spec.ts');
+    const allowed = "['about', 'rfc', 'program', 'timeout_s', 'stdin', 'env', 'host_env', 'expect']";
+    // The test reads a case and then skips itself, so the runner finishes it in the `skip` state
+    fs.writeFileSync(
+      path.join(root, 'recorder.test.ts'),
+      [
+        "import { it } from 'vitest';",
+        `import { caseFiles, loadCase } from ${JSON.stringify(spec)};`,
+        `it('reads a case and skips', (ctx) => { loadCase(caseFiles('call')[0]!, ${allowed}); ctx.skip(); });`,
+      ].join('\n'),
+    );
+    const out = path.join(root, 'reads.json');
+    const ran = spawnSync(process.execPath, [path.join(ROOT_DIR, 'node_modules/vitest/vitest.mjs'), 'run', '--reporter=dot'], {
+      cwd: root,
+      encoding: 'utf-8',
+      env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), CONFORMANCE_READS: out },
+    });
+    expect(ran.status, 'a skipped test is not a failure of the run').toBe(0);
+    const reads = merge(fs.readFileSync(`${out}.lines`, 'utf-8')).reads;
+    expect(reads.filter((read) => read.passed)).toEqual([]);
+  }, 60000);
 });
