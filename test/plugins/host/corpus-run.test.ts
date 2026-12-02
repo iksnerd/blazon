@@ -1,11 +1,28 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PluginRun } from '../../../src/plugins/roles/roles.js';
 import { RunBreakers } from '../../../src/plugins/roles/gate.js';
+import type { Call, Result } from '../../../src/plugins/host/call.js';
+import { roleRuntime } from '../../../src/plugins/wire/profile.js';
 import { BRAND, answer, cleanup, dirs, install, script } from '../support/fixtures.js';
 import { caseFiles, loadCase, name, notApplicable } from '../support/spec.js';
+
+// The call cases (RFC 0002 sections 4 to 6) read what `run` was given by PluginRun and what it returned, through a wrapper that calls the real
+// `run`: nothing is replaced, so blazon's own code still decides the env, the timeout, the limits and the answer table, and a real process runs.
+const seen = vi.hoisted(() => [] as { call: Call; result: Result }[]);
+vi.mock('../../../src/plugins/host/call.js', async (importActual) => {
+  const actual = await importActual<typeof import('../../../src/plugins/host/call.js')>();
+  return {
+    ...actual,
+    run: async (call: Call) => {
+      const result = await actual.run(call);
+      seen.push({ call, result });
+      return result;
+    },
+  };
+});
 
 // The breaker (RFC 0002 section 7) and admission (3.5, 3.6) cases of corpus/core, run through PluginRun: the call path `blazon check`,
 // `blazon build` and `blazon tokens` use. A real program answers each call, so blazon's own code reads its exit code, decides whether to start
@@ -94,5 +111,75 @@ describe('admission (3.5 and 3.6), through PluginRun', () => {
         }
       });
     }
+  }
+});
+
+describe('a call (4 to 6), through PluginRun', () => {
+  for (const file of caseFiles('call')) {
+    it(
+      `agrees with ${name(file)}`,
+      async () => {
+        const raw = JSON.parse(fs.readFileSync(file, 'utf-8'));
+        // Everything the case gives is what an operator and a plugin would: the program is the plugin's request call, the case's env is a variable
+        // its manifest lists and the config approves, its timeout is the manifest's timeout_ms, and the host's own variables are set in this process.
+        // PluginRun sends its own request as stdin, so a case's `stdin` is not given: a case that reads it is checked against that request.
+        const allowed = ['about', 'rfc', 'program', 'timeout_s', 'stdin', 'env', 'host_env', 'expect'];
+        const given: Record<string, string> = { ...(raw.env ?? {}) };
+        const manifest = { v: 2, roles: ['build'], env: Object.keys(given), timeout_ms: Math.round(raw.timeout_s * 1000) };
+        const text = raw.program as string;
+        expect(text.startsWith('#!/bin/sh\n'), 'a corpus program is a /bin/sh script').toBe(true);
+        const plugin = `#!/bin/sh\ncase "$1" in\n  --blazon-manifest) printf '%s' '${JSON.stringify(manifest)}'; exit 0;;\nesac\n${text.slice('#!/bin/sh\n'.length)}`;
+        const installed = install({ [PLUGIN]: { script: plugin, approve: Object.keys(given) } });
+
+        const saved = { ...process.env };
+        Object.assign(process.env, raw.host_env ?? {}, given);
+        seen.length = 0;
+        try {
+          const findings = await new PluginRun(installed.config, installed.cwd, { log: () => {} }).build(BRAND);
+          const failed = findings.filter((f) => f.code === 'plugin-failed');
+          // The manifest call is the first the plugin is given; the request call, which the case describes, is the last
+          const { call, result } = seen[seen.length - 1]!;
+          expect(call.stdin, `${raw.about}: the request call was not the last`).toBeDefined();
+          expect(call.timeout, 'PluginRun gives the call the manifest timeout').toBe(raw.timeout_s);
+
+          // blazon's roles define exit 1 as no answer (the profile's exit_codes for both roles are 0 and 2): the call must still end as a break
+          // through PluginRun, and the report lists the file as not applicable, read without recording.
+          const roles = ['build', 'check'].map((role) => roleRuntime(role).answers);
+          if (raw.expect.outcome === 'exit' && !roles.some((answers) => answers.includes(raw.expect.exit))) {
+            expect(result.answered, `${raw.about}: blazon's roles take exit ${raw.expect.exit} as a break`).toBe(false);
+            expect(failed, `${raw.about}: PluginRun must report the break`).toHaveLength(1);
+            expect(failed[0]!.message).toContain(result.breakReason);
+            return notApplicable(file, `blazon's check and build roles define exit ${raw.expect.exit} as no answer (the profile's exit_codes are 0 and 2), so no blazon call passes it on (RFC 0002 sections 2 and 6)`);
+          }
+          const found = loadCase(file, allowed);
+          const { expect: want } = found;
+          expect(Object.keys(want).filter((key) => !['outcome', 'exit', 'stdout', 'stdout_bytes', 'stderr_bytes_at_most'].includes(key))).toEqual([]);
+
+          if (want.outcome === 'exit') {
+            expect(result.answered && result.code, `${found.about}: ${JSON.stringify(result)}`).toBe(want.exit);
+            // What the case says of stdin is that it arrives byte for byte, so a plugin that echoes it prints the request PluginRun sent in
+            // place of the case's literal (which PluginRun cannot deliver)
+            if ('stdin' in found) expect(result.stdout.toString()).toBe(call.stdin!.toString());
+            else if ('stdout' in want) expect(result.stdout.toString()).toBe(want.stdout);
+            if ('stdout_bytes' in want) expect(result.stdout.length).toBe(want.stdout_bytes);
+            if ('stderr_bytes_at_most' in want) expect(result.stderr.length).toBeLessThanOrEqual(want.stderr_bytes_at_most);
+            // PluginRun's own reading of the answer: exit 2 is "could not answer" with the plugin's reason; exit 0 is no call failure
+            // (a plugin that answers with text that is not a build answer is refused after the call, which is not the call's end)
+            if (want.exit === 2) expect(failed.map((f) => f.message).join('\n')).toContain(`could not answer: ${String(want.stdout).trim()}`);
+            else expect(failed.filter((f) => !f.message.startsWith('its answer')), found.about).toEqual([]);
+          } else {
+            expect(want.outcome).toBe('break');
+            expect(result.answered, found.about).toBe(false);
+            expect(result.breakReason).not.toBe('');
+            expect(failed, `${found.about}: PluginRun must report the break`).toHaveLength(1);
+            expect(failed[0]!.message).toContain(result.breakReason);
+          }
+        } finally {
+          for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+          Object.assign(process.env, saved);
+        }
+      },
+      30_000
+    );
   }
 });
