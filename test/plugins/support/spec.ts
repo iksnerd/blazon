@@ -43,6 +43,17 @@ function recordRead(file: string): void {
   });
 }
 
+/**
+ * Records `file` as not applicable, with the reason: a case blazon's profile says its roles cannot take (RFC 0002 section 14, step 5), such as
+ * case 4 for a role that repeats brand data by design. It is neither a pass nor a failure, and a file recorded here must not also be read
+ * through loadCase (scripts/conformance-reads.ts refuses that). Nothing is written without CONFORMANCE_READS.
+ */
+export function notApplicable(file: string, reason: string): void {
+  const out = process.env.CONFORMANCE_READS;
+  if (!out) return;
+  fs.appendFileSync(`${out}.lines`, `${JSON.stringify({ file: path.relative(SPEC, file).split(path.sep).join('/'), not_applicable: reason })}\n`);
+}
+
 /** One case file, read strictly: an unknown key is an error in the case, as the corpus README asks. */
 export function loadCase(file: string, allowed: readonly string[]): any {
   const text = JSON.parse(fs.readFileSync(file, 'utf-8'));

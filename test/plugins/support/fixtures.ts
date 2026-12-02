@@ -29,6 +29,12 @@ export const answer = (findings: unknown[]) => `cat <<'EOF'\n${JSON.stringify({ 
 /** The variables a fixture plugin is approved for unless the test says otherwise. */
 export const TEST_VARIABLES = ['REQUEST_COPY', 'BLAZON_SECRET_TOKEN'];
 
+/**
+ * TEST_VARIABLES, less the secret when the fixture's manifest does not list it: approving a BLAZON_SECRET_ variable labels it for that plugin,
+ * and a plugin whose secret_env does not take a secret labelled for it is refused (RFC 0002 section 3.5).
+ */
+export const approvedFor = (script: string): string[] => TEST_VARIABLES.filter((variable) => !variable.startsWith('BLAZON_SECRET_') || script.includes(`"${variable}"`));
+
 export interface Installed {
   cwd: string;
   config: BlazonConfig;
@@ -48,7 +54,7 @@ export function install(plugins: Record<string, { script: string; pinned?: boole
     fs.chmodSync(file, 0o755);
     if (plugin.pinned !== false) recordPin(cwd, name, where);
   }
-  const config = { ...DEFAULT_CONFIG, plugins: Object.entries(plugins).map(([name, plugin]) => ({ name, ...(plugin.options && { options: plugin.options }), env: plugin.approve ?? TEST_VARIABLES })), ...extra } as BlazonConfig;
+  const config = { ...DEFAULT_CONFIG, plugins: Object.entries(plugins).map(([name, plugin]) => ({ name, ...(plugin.options && { options: plugin.options }), env: plugin.approve ?? approvedFor(plugin.script) })), ...extra } as BlazonConfig;
   return { cwd, config };
 }
 

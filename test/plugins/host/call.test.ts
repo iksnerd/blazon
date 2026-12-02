@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { STDERR_KEEP, STDOUT_LIMIT } from '../../../src/plugins/wire/limits.js';
 import { run, requestFile } from '../../../src/plugins/host/call.js';
-import { caseFiles, loadCase, name } from '../support/spec.js';
+import { roleRuntime } from '../../../src/plugins/wire/profile.js';
+import { caseFiles, loadCase, name, notApplicable } from '../support/spec.js';
+
+// A corpus call is made as PluginRun makes a build call (roles.ts): the role's answers and stdout limit from the profile. The build role keeps
+// the core's 64 KB; the check role raises it to 1 MiB, which a case about the core's limit cannot show.
+const BUILD = roleRuntime('build');
+const CALL_AS = { answers: BUILD.answers, stdoutLimit: BUILD.stdoutLimit };
 import { tempDir } from '../../support/project';
 
 // RFC 0005 sections 4 to 6: one call to a plugin's program, and how it ends. Every corpus case reads the
@@ -20,6 +26,14 @@ function program(dir: string, script: string): string {
 describe('a call, against the corpus', () => {
   for (const file of caseFiles('call')) {
     it(`agrees with ${name(file)}`, async () => {
+      // A case that ends in an exit code no blazon role takes as an answer (exit 1: the profile's exit_codes for both roles are 0 and 2) is one
+      // the roles cannot take. The call must still end as a break, and the report lists the file as not applicable, read without recording.
+      const raw = JSON.parse(fs.readFileSync(file, 'utf-8'));
+      if (raw.expect.outcome === 'exit' && !BUILD.answers.includes(raw.expect.exit) && !roleRuntime('check').answers.includes(raw.expect.exit)) {
+        const result = await run({ program: program(tempDir(), raw.program), stdin: Buffer.from(raw.stdin ?? ''), env: raw.env ?? {}, timeout: raw.timeout_s, ...CALL_AS });
+        expect(result.answered, `${raw.about}: blazon's roles take exit ${raw.expect.exit} as a break`).toBe(false);
+        return notApplicable(file, `blazon's check and build roles define exit ${raw.expect.exit} as no answer (the profile's exit_codes are 0 and 2), so no blazon call passes it on (RFC 0002 sections 2 and 6)`);
+      }
       const found = loadCase(file, ['about', 'rfc', 'program', 'timeout_s', 'stdin', 'env', 'host_env', 'expect']);
       const { expect: want } = found;
       expect(Object.keys(want).filter((key) => !['outcome', 'exit', 'stdout', 'stdout_bytes', 'stderr_bytes_at_most'].includes(key))).toEqual([]);
@@ -27,7 +41,7 @@ describe('a call, against the corpus', () => {
       const saved = { ...process.env };
       Object.assign(process.env, found.host_env ?? {});
       try {
-        const result = await run({ program: program(tempDir(), found.program), stdin: Buffer.from(found.stdin ?? ''), env: found.env ?? {}, timeout: found.timeout_s });
+        const result = await run({ program: program(tempDir(), found.program), stdin: Buffer.from(found.stdin ?? ''), env: found.env ?? {}, timeout: found.timeout_s, ...CALL_AS });
         if (want.outcome === 'exit') {
           expect(result.answered && result.code, `${found.about}: ${JSON.stringify(result)}`).toBe(want.exit);
           if ('stdout' in want) expect(result.stdout.toString()).toBe(want.stdout);
