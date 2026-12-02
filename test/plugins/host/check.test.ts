@@ -18,7 +18,9 @@ function program(script: string): string {
 const failed = (results: CheckResult[]) => results.filter((r) => !r.passed && !r.skipped).map((r) => r.case).sort();
 
 describe('the check command, against the corpus', () => {
-  for (const file of caseFiles('check')) {
+  // corpus/fields runs here too, through this test's own profile (secretFields from the case). Blazon's profile marks no request field,
+  // so those files are not read from its entry point and spec.ts does not record them (RFC 0002 section 14, step 5).
+  for (const file of [...caseFiles('check'), ...caseFiles('check', 'fields')]) {
     it(`agrees with ${name(file)}`, async () => {
       const found = loadCase(file, ['about', 'rfc', 'program', 'check_env', 'data_request', 'marked_fields', 'request', 'expect']);
       const results = await check({

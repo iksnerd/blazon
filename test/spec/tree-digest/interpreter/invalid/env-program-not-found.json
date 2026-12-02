@@ -1,0 +1,6 @@
+{
+  "about": "A #! line through env whose program is in none of the host's directories is refused.",
+  "rfc": "3.4",
+  "script": "#!/usr/bin/env grovyx-no-such-program\n",
+  "refuse": "interpreter"
+}

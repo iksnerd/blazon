@@ -1,0 +1,5 @@
+{
+  "about": "A #! line through env is resolved the way env would find the program, and starts.",
+  "rfc": "3.4",
+  "script": "#!/usr/bin/env sh\nexit 0\n"
+}

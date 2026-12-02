@@ -1,0 +1,6 @@
+{
+  "about": "An interpreter that is not an absolute path is refused: it would be found by the working directory or PATH.",
+  "rfc": "3.4",
+  "script": "#!bin/run\n",
+  "refuse": "interpreter"
+}

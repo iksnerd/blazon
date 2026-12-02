@@ -17,7 +17,7 @@ describe('the vendored corpus', () => {
   it('names the commit it came from and keeps no repository name', () => {
     expect(source).not.toHaveProperty('repo');
     expect(source.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(source.folders).toEqual(['corpus/core', 'corpus/tree-digest']);
+    expect(source.folders).toEqual(['corpus/core', 'corpus/fields', 'corpus/tree-digest']);
     expect(source.single_files).toEqual(['LICENSE', 'NOTICE', 'schemas/draft/host-profile.schema.json', 'experiments/cue-host-profile/profile.cue']);
   });
 

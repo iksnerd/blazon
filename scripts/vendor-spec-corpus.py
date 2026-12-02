@@ -5,7 +5,8 @@ schema of a host's profile and the CUE check of it, which blazon's own profile i
     python3 scripts/vendor-spec-corpus.py <path to a checkout of the corpus source>
 
 The corpus is what blazon's host is held to: it must agree with every file in corpus/core and
-corpus/tree-digest. The copy is committed so the tests run on every machine. SOURCE.json records the
+corpus/tree-digest. corpus/fields is copied too and run through a test profile, but not claimed: blazon's
+profile marks no request field. The copy is committed so the tests run on every machine. SOURCE.json records the
 corpus commit it came from and a digest of the copied files, and a test fails when the files
 and the digest disagree, so an edit to the copy cannot pass for the corpus's own text.
 
@@ -19,7 +20,7 @@ import shutil
 import subprocess
 import sys
 
-FOLDERS = ("corpus/core", "corpus/tree-digest")
+FOLDERS = ("corpus/core", "corpus/fields", "corpus/tree-digest")
 # Single files, kept at the same relative path: the licence and notice the copy must carry, the draft schema of a host's profile and the stricter CUE check beside it.
 FILES = ("LICENSE", "NOTICE", "schemas/draft/host-profile.schema.json", "experiments/cue-host-profile/profile.cue")
 TARGET = pathlib.Path(__file__).resolve().parent.parent / "test" / "spec"

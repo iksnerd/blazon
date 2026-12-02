@@ -1,0 +1,6 @@
+{
+  "about": "An interpreter that group or others can write is refused, though the bytes of the plugin match the pin.",
+  "rfc": "3.4",
+  "script": "#!/dev/null\n",
+  "refuse": "interpreter"
+}

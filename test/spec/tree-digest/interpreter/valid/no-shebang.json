@@ -1,0 +1,5 @@
+{
+  "about": "An entry that does not start with #! is not a script, so no interpreter is checked.",
+  "rfc": "3.4",
+  "script": "not a script\n"
+}
