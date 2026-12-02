@@ -34,6 +34,9 @@ function recordRead(file: string): void {
   const out = process.env.CONFORMANCE_READS;
   if (!out) return;
   const name = path.relative(SPEC, file).split(path.sep).join('/');
+  // corpus/fields is for a profile that marks a request field. Blazon's marks none (wire/profile.ts), so the tests that run those cases
+  // use a profile blazon does not ship: they are not its entry point, and the report does not claim the folder.
+  if (name.startsWith('fields/')) return;
   onTestFinished(({ task }) => {
     const line = { file: name, test: task.id, attempt: task.result?.retryCount ?? 0, passed: task.result?.state !== 'fail' };
     fs.appendFileSync(`${out}.lines`, `${JSON.stringify(line)}\n`);

@@ -1,7 +1,8 @@
 {
-  "commit": "c7996d565d437647de8c0ddd09825d5c7ee957f9",
+  "commit": "aa4eed1bb298f3143cb0a6ed183312366cb8c9b1",
   "folders": [
     "corpus/core",
+    "corpus/fields",
     "corpus/tree-digest"
   ],
   "single_files": [
@@ -10,6 +11,6 @@
     "schemas/draft/host-profile.schema.json",
     "experiments/cue-host-profile/profile.cue"
   ],
-  "files": 188,
-  "digest": "sha256:4c58fde9a93554b498c5546f80416189fb51f35369b9b37f0274555d9b7ec78d"
+  "files": 197,
+  "digest": "sha256:b07b0a9f9a674d12fcd7d0a87fe69bbdf998f58093cdbbdb5d59ecd393ba669f"
 }

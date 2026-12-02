@@ -1,0 +1,6 @@
+{
+  "about": "An interpreter that does not exist is refused.",
+  "rfc": "3.4",
+  "script": "#!/nonexistent/grovyx-interpreter\n",
+  "refuse": "interpreter"
+}

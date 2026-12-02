@@ -1,0 +1,5 @@
+{
+  "about": "A script whose #! line names a root-owned interpreter that no one else can write starts.",
+  "rfc": "3.4",
+  "script": "#!/bin/sh\nexit 0\n"
+}

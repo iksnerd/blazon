@@ -1,0 +1,6 @@
+{
+  "about": "A #! line through env that names no program is refused.",
+  "rfc": "3.4",
+  "script": "#!/usr/bin/env\n",
+  "refuse": "interpreter"
+}

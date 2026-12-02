@@ -95,7 +95,8 @@ describe('the forms a leaked value takes (3.5)', () => {
 
 describe('admission (3.5 and 3.6)', () => {
   it.each([['admit/start', true], ['admit/refuse', false]] as const)('every case in %s is %s', (folder, admitted) => {
-    for (const file of caseFiles(folder)) {
+    // With corpus/fields, which spec.ts does not record: see check.test.ts.
+    for (const file of [...caseFiles(folder), ...caseFiles(folder, 'fields')]) {
       const found = loadCase(file, ['about', 'rfc', 'manifest', 'labels', 'marked_fields', 'pinned', 'mode', 'flows', 'expect']);
       const want = found.expect;
       expect(want.admit, `${name(file)} is in ${folder} but says admit=${want.admit}`).toBe(admitted);
