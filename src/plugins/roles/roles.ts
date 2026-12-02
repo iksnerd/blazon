@@ -307,13 +307,16 @@ export class PluginRun {
     // A check run does not start a build plugin, but its manifest is read, so a variable it lists and the config does not approve is said now and not at the first build
     if (!manifest.roles.includes(role)) return role === 'check' && manifest.roles.includes('build') ? this.unapproved(target, manifest) : [];
 
-    // Admission (3.5 and 3.6): a check plugin authorizes, so it must be pinned unless the operator named it.
-    const labelled = manifest.env.filter((variable) => SECRET_PREFIXES.some((prefix) => variable.startsWith(prefix)));
+    // Admission (3.5 and 3.6): a check plugin authorizes, so it must be pinned unless the operator named it. A variable is labelled secret by
+    // its prefix, and labelled for this plugin when the manifest lists it or the config approves it for this entry: a secret the operator
+    // grants a plugin whose secret_env does not take it refuses the plugin, whether or not its env lists the name (RFC 0002 section 3.5).
+    const labelled = [...new Set([...manifest.env, ...target.approved])].filter((variable) => SECRET_PREFIXES.some((prefix) => variable.startsWith(prefix)));
     const admission = admit(manifest, { env: labelled }, [], pinned, target.named ? ONE_SHOT_NAMED : LONG_RUNNING, { authorizes: role === 'check' });
     if (!admission.admitted) {
       if (admission.reason === LABEL_NOT_ACCEPTED) {
-        const variable = labelled.find((candidate) => !manifest.secretEnv.includes(candidate));
-        return [failed(`takes ${variable}, which is labelled secret, but its manifest does not list it in secret_env, so it is not started`, labelFix(variable!))];
+        const variable = labelled.find((candidate) => !manifest.secretEnv.includes(candidate))!;
+        const given = manifest.env.includes(variable) ? `takes ${variable}` : `is granted ${variable} (${target.envKey ?? 'the config'})`;
+        return [failed(`${given}, which is labelled secret, but its manifest does not list it in secret_env, so it is not started`, labelFix(variable))];
       }
       if (admission.reason === UNPINNED_MUST_PIN)
         return [failed(`is not pinned, and a ${role} plugin must be: run blazon plugin pin <path> --name ${name}`, pinFix('program' in located ? located.program : '<path>', name))];

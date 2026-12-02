@@ -357,14 +357,27 @@ describe('the check role', () => {
     it('gives a plugin only the variables its manifest lists', async () => {
       const installed = withSecret(
         `v=$(env | grep -c -E '^(BLAZON_SECRET_TOKEN|NOT_LISTED)=')\nprintf '{"findings":[{"code":"acme.a/env","severity":"info","path":"p","message":"seen:%s"}]}' "$v"`,
-        { env: ['NOT_LISTED'] }
+        { env: ['NOT_LISTED'] },
+        ['NOT_LISTED']
       );
       const [found] = await run(installed);
       expect(found!.message).toBe('seen:1');
     });
 
+    it('refuses a plugin the config grants a BLAZON_SECRET_ variable that its manifest does not take, listed in env or not, and does not start it', async () => {
+      const marker = path.join(os.tmpdir(), `blazon-ran-${process.pid}-${Date.now()}-label`);
+      dirs.push(marker);
+      for (const manifest of [{}, { env: ['BLAZON_SECRET_TOKEN'] }]) {
+        const found = await run(withSecret(`touch ${marker}\n${answer([])}`, manifest, ['BLAZON_SECRET_TOKEN']));
+        expect(found).toHaveLength(1);
+        expect(found[0]).toMatchObject({ code: 'plugin-failed', path: 'acme.a' });
+        expect(found[0]!.message).toMatch(/^(takes BLAZON_SECRET_TOKEN|is granted BLAZON_SECRET_TOKEN \(plugins\[0\]\.env\)), which is labelled secret, but its manifest does not list it in secret_env, so it is not started$/);
+        expect(fs.existsSync(marker)).toBe(false);
+      }
+    });
+
     it('treats a secret_env with no BLAZON_SECRET_ name as the plugin\'s own claim, which labels nothing', async () => {
-      const installed = withSecret(answer([]), { env: ['NOT_LISTED'], secret_env: ['NOT_LISTED'] });
+      const installed = withSecret(answer([]), { env: ['NOT_LISTED'], secret_env: ['NOT_LISTED'] }, ['NOT_LISTED']);
       expect(await run(installed)).toEqual([]);
     });
   });

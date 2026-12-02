@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { Breaker } from '../../../src/plugins/roles/breaker.js';
-import { RunBreakers } from '../../../src/plugins/roles/gate.js';
 import { scrub, REDACTED } from '../../../src/plugins/host/scrub.js';
 import { encodings } from '../../../src/plugins/wire/forms.js';
 import { admit, type Labels, type Flows } from '../../../src/plugins/host/admit.js';
@@ -9,24 +8,8 @@ import { TEST_ROLE, caseFiles, loadCase, name } from '../support/spec.js';
 
 // RFC 0005 sections 7 (the breaker), 3.5 (scrubbing) and 3.5 to 3.6 (admission).
 
+// The breaker and admission cases of corpus/core run through PluginRun, blazon's call path, in corpus-run.test.ts.
 describe('the breaker (7)', () => {
-  for (const file of caseFiles('breaker')) {
-    it(`agrees with ${name(file)}`, () => {
-      const found = loadCase(file, ['about', 'rfc', 'sequence', 'opens_after_index']);
-      const breakers = new RunBreakers();
-      const plugin = 'plugin';
-      let opened: number | null = null;
-      found.sequence.forEach((call: string, index: number) => {
-        expect(['break', 'answer', 'exit-2'], `unknown call ${call}`).toContain(call);
-        breakers.record(plugin, call as 'break' | 'answer' | 'exit-2');
-        const open = breakers.stopped(plugin) !== undefined;
-        if (opened === null && open) opened = index;
-        if (opened !== null) expect(open, `closed again at call ${index} (${found.about})`).toBe(true);
-      });
-      expect(opened, found.about).toBe(found.opens_after_index);
-    });
-  }
-
   it('has a threshold the host sets', () => {
     const breaker = new Breaker(2);
     breaker.record(true);
@@ -93,10 +76,11 @@ describe('the forms a leaked value takes (3.5)', () => {
   });
 });
 
-describe('admission (3.5 and 3.6)', () => {
-  it.each([['admit/start', true], ['admit/refuse', false]] as const)('every case in %s is %s', (folder, admitted) => {
-    // With corpus/fields, which spec.ts does not record: see check.test.ts.
-    for (const file of [...caseFiles(folder), ...caseFiles(folder, 'fields')]) {
+describe('admission (3.5 and 3.6), corpus/fields', () => {
+  it.each([['admit/start', true], ['admit/refuse', false]] as const)('every case in fields/%s is %s', (folder, admitted) => {
+    // corpus/fields, through admit() with the case's own inputs: blazon's profile marks no request field, so spec.ts does not record these
+    // reads (see check.test.ts). The core cases run through PluginRun in corpus-run.test.ts.
+    for (const file of caseFiles(folder, 'fields')) {
       const found = loadCase(file, ['about', 'rfc', 'manifest', 'labels', 'marked_fields', 'pinned', 'mode', 'flows', 'expect']);
       const want = found.expect;
       expect(want.admit, `${name(file)} is in ${folder} but says admit=${want.admit}`).toBe(admitted);

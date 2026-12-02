@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { check, setPointer, type CheckResult } from '../../../src/plugins/host/check.js';
-import { TEST_ROLE, caseFiles, loadCase, name } from '../support/spec.js';
+import { runPluginCheck } from '../../../src/cli/commands/plugin.js';
+import { TEST_ROLE, caseFiles, loadCase, name, notApplicable } from '../support/spec.js';
 import { tempDir } from '../../support/project';
 
 // RFC 0005 section 9: the check command starts a plugin the way the host does and runs the core cases. Each
@@ -17,10 +18,63 @@ function program(script: string): string {
 
 const failed = (results: CheckResult[]) => results.filter((r) => !r.passed && !r.skipped).map((r) => r.case).sort();
 
-describe('the check command, against the corpus', () => {
-  // corpus/fields runs here too, through this test's own profile (secretFields from the case). Blazon's profile marks no request field,
-  // so those files are not read from its entry point and spec.ts does not record them (RFC 0002 section 14, step 5).
-  for (const file of [...caseFiles('check'), ...caseFiles('check', 'fields')]) {
+// The corpus runs through `blazon plugin check --core --json` (runPluginCheck), the command a plugin author runs: blazon's profile, its requests
+// and its settings, never the test's. Its JSON names each case and whether it passed, failed or was skipped.
+async function blazonPluginCheck(file: string): Promise<{ case: number; status: string }[]> {
+  let out = '';
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation((chunk: string | Uint8Array) => {
+    out += chunk.toString();
+    return true;
+  });
+  try {
+    await runPluginCheck(file, { json: true, core: true });
+  } finally {
+    write.mockRestore();
+  }
+  return (JSON.parse(out) as { cases: { case: number; status: string }[] }).cases;
+}
+
+/**
+ * The cases blazon's profile says its roles cannot take (RFC 0002 section 14, step 5), as docs/manual/13-writing-a-plugin.md writes them. The
+ * command must still skip them, which the test checks, and the report lists them with the reason instead of as passes.
+ */
+const NOT_APPLICABLE: { applies: (found: Record<string, unknown>) => boolean; case: number; reason: string }[] = [
+  {
+    applies: (found) => 'data_request' in found,
+    case: 4,
+    reason: "blazon's check and build roles answer with findings that repeat brand data by design, so a plugin without a secret has no case 4 (RFC 0002 section 9; blazon docs/manual/13-writing-a-plugin.md)",
+  },
+  {
+    applies: (found) => (found.expect as { case?: number }).case === 5,
+    case: 5,
+    reason: "blazon's roles have no validation, so case 5 does not apply (RFC 0002 section 9; blazon docs/manual/13-writing-a-plugin.md)",
+  },
+];
+
+describe('blazon plugin check, against the corpus', () => {
+  for (const file of caseFiles('check')) {
+    it(`agrees with ${name(file)}`, async () => {
+      // Read without recording first: a case the profile cannot take is not run and must not count as read
+      const raw = JSON.parse(fs.readFileSync(file, 'utf-8')) as Record<string, unknown>;
+      const skip = NOT_APPLICABLE.find((rule) => rule.applies(raw));
+      const found = skip ? raw : loadCase(file, ['about', 'rfc', 'program', 'check_env', 'data_request', 'marked_fields', 'request', 'expect']);
+      const cases = await blazonPluginCheck(program((found.program as string).replaceAll('$role', 'check')));
+      if (skip) {
+        expect(cases.filter((c) => c.case === skip.case).map((c) => c.status), `${String(found.about)}: ${JSON.stringify(cases)}`).toEqual(['skip']);
+        notApplicable(file, skip.reason);
+        return;
+      }
+      const failing = cases.filter((c) => c.status === 'fail').map((c) => c.case);
+      const expected = found.expect as { check: string; case?: number };
+      expect(failing, `${String(found.about)}: ${JSON.stringify(cases)}`).toEqual(expected.check === 'pass' ? [] : [expected.case]);
+    }, 60_000);
+  }
+});
+
+describe('the check function, against corpus/fields', () => {
+  // corpus/fields runs here through this test's own profile (secretFields from the case). Blazon's profile marks no request field, so these
+  // files are not read from its entry point and spec.ts does not record them (RFC 0002 section 14, step 5).
+  for (const file of caseFiles('check', 'fields')) {
     it(`agrees with ${name(file)}`, async () => {
       const found = loadCase(file, ['about', 'rfc', 'program', 'check_env', 'data_request', 'marked_fields', 'request', 'expect']);
       const results = await check({
@@ -29,7 +83,6 @@ describe('the check command, against the corpus', () => {
         program: program(found.program.replaceAll('$role', TEST_ROLE)),
         validate: true,
         env: found.check_env ?? {},
-        // The corpus plugins answer a record of version 1 with an exit code and no body.
         requests: { [TEST_ROLE]: found.request ?? '{"v":1}' },
         dataRequests: 'data_request' in found ? { [TEST_ROLE]: found.data_request } : {},
       });

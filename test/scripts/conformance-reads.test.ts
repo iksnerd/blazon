@@ -42,6 +42,17 @@ describe('conformance-reads merge', () => {
     expect(merge(line('a.json', true) + line('a.json', false)).reads).toEqual([{ file: 'a.json', passed: false }]);
   });
 
+  it('lists the files the profile cannot take, with their reasons, and refuses a file that is both read and not applicable', () => {
+    const na = (file: string, reason: string) => `${JSON.stringify({ file, not_applicable: reason })}\n`;
+    expect(merge(line('core/check/a.json', true) + na('core/check/b.json', 'the role repeats brand data'))).toEqual({
+      format: 'reads-v1',
+      reads: [{ file: 'core/check/a.json', passed: true }],
+      not_applicable: [{ file: 'core/check/b.json', reason: 'the role repeats brand data' }],
+    });
+    expect(() => merge(line('core/check/a.json', true) + na('core/check/a.json', 'x'))).toThrow(/both read and not applicable/);
+    expect(() => merge(na('core/check/a.json', ' '))).toThrow(/not a line the tests write/);
+  });
+
   it('is empty for no lines, and refuses a line the tests do not write', () => {
     expect(merge('').reads).toEqual([]);
     expect(() => merge('{"file":"a.json","passed":true}\n')).toThrow(/not a line the tests write/);

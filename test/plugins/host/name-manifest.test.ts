@@ -3,6 +3,7 @@ import { isPluginName, pluginEntry, pluginNameOfEntry, shippedLayoutProblem, PLU
 import { ManifestError, decodeManifest, manifestTimeout, type Profile } from '../../../src/plugins/wire/manifest.js';
 import { TIMEOUT_CAP } from '../../../src/plugins/wire/limits.js';
 import { graphemeCount, message, truncateGraphemes } from '../../../src/plugins/wire/text.js';
+import { BLAZON_CORE_PROFILE } from '../../../src/plugins/wire/profile.js';
 import { TEST_ROLE, caseFiles, loadCase, name } from '../support/spec.js';
 
 // RFC 0005 sections 3.1 (names), 3.8 (the manifest) and 5 (the message). Every corpus file must agree with
@@ -36,15 +37,16 @@ describe('the program of a shipped plugin (3.6)', () => {
   });
 });
 
-const text = (found: { raw?: string; manifest?: unknown }) => (found.raw ?? JSON.stringify(found.manifest)).replaceAll('$role', TEST_ROLE);
+// A corpus manifest is decoded as PluginRun decodes every plugin's (roles.ts): with BLAZON_CORE_PROFILE, and `$role` as a role blazon has.
+const corpusText = (found: { raw?: string; manifest?: unknown }) => (found.raw ?? JSON.stringify(found.manifest)).replaceAll('$role', 'check');
 
 describe('the manifest (3.8)', () => {
   it.each([['manifest/valid', false], ['manifest/invalid', true]] as const)('every manifest in %s is %s', (folder, refused) => {
     for (const file of caseFiles(folder)) {
       const found = loadCase(file, ['about', 'rfc', 'manifest', 'raw', 'refuse']);
       expect(Boolean(found.refuse), `${name(file)} is in ${folder} but says refuse=${found.refuse}`).toBe(refused);
-      if (refused) expect(() => decodeManifest(text(found), PROFILE), `${name(file)}: ${found.about}`).toThrow(ManifestError);
-      else expect(() => decodeManifest(text(found), PROFILE), `${name(file)}: ${found.about}`).not.toThrow();
+      if (refused) expect(() => decodeManifest(corpusText(found), BLAZON_CORE_PROFILE), `${name(file)}: ${found.about}`).toThrow(ManifestError);
+      else expect(() => decodeManifest(corpusText(found), BLAZON_CORE_PROFILE), `${name(file)}: ${found.about}`).not.toThrow();
     }
   });
 
