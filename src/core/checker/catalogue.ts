@@ -370,6 +370,14 @@ export const CHECKS = {
     rfc: '1#4',
     manual: '03-checks',
   },
+  'logo-variant-missing': {
+    severity: 'warning',
+    summary: 'A background the book shows asks for a logo variant the brand has not configured.',
+    fix: 'Add the missing variant (`logo.onDark` or `logo.onLight`) in blazon.json, or forbid the logo on that surface with `logo: { deny: ["onDark"], reason }` on the background token.',
+    appliesTo: ['asset'],
+    rfc: '1#4',
+    manual: '03-checks',
+  },
   'logo-variant-unknown': {
     severity: 'error',
     summary: 'A logo rule denies a variant the logo does not have.',

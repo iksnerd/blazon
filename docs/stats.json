@@ -114,9 +114,9 @@
     }
   ],
   "checks": {
-    "total": 77,
+    "total": 78,
     "error": 47,
-    "warning": 22,
+    "warning": 23,
     "info": 8
   },
   "mcpTools": [

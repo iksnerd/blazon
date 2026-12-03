@@ -1,11 +1,27 @@
-import { CONTRAST_MINIMUM, contrastBetween, parseColor, ratioMessage } from '../checker/contrast.js';
+import { CONTRAST_MINIMUM, contrastBetween, contrastRatio, parseColor, ratioMessage } from '../checker/contrast.js';
 import { logoDenialUnder, type LogoRuleItem } from '../checker/logo-rules.js';
 import { DEFAULT_COLORWAY_LEVEL } from './colorways.js';
-import type { Asset, BlazonData, TokenItem } from '../../types/index.js';
+import type { Asset, BlazonData, ThemeRole, TokenItem } from '../../types/index.js';
 import { inkOf } from './colorways.js';
 import type { LogoChosen } from './pick.js';
 
 // The judging step of `pickLogo`, on its own so a reader of brand.json (a plugin) can run the same rule on the tokens it holds.
+
+const WHITE = parseColor('#ffffff')!;
+const BLACK = parseColor('#000000')!;
+
+/** Whether a surface is dark, as the book judges it: by the text color the brand pairs with it, else by white reaching 3:1 on it. */
+export function isDark(surface: string, text: string | undefined): boolean {
+  const ink = text ? parseColor(text) : undefined;
+  if (ink) return contrastRatio(ink, BLACK) > contrastRatio(ink, WHITE);
+  const paint = parseColor(surface);
+  return paint ? contrastRatio(paint, WHITE) >= 3 : true;
+}
+
+/** The configured logo the book draws on the page, from the theme roles of a context: `onDark` on a dark `background`, else `onLight`. The viewer and `blazon check` both ask this. */
+export function logoVariantFor(theme: Partial<Record<ThemeRole, string>>): 'onLight' | 'onDark' {
+  return theme.background && isDark(theme.background, theme.text) ? 'onDark' : 'onLight';
+}
 
 export interface Candidate {
   file: string;

@@ -92,7 +92,7 @@ Set `theme` yourself when your names differ, or when you want to choose, for exa
 
 ## Logo and fonts
 
-`logo` is one file, or a file per background: `onLight` for light backgrounds and `onDark` for dark ones. The brand book picks the variant by whether the background is dark. It judges that from your theme: text paired with the background that is light means a dark background, and so does a background that white reads well on. This applies to the accent and inverse covers and to the page in dark mode.
+`logo` is one file, or a file per background: `onLight` for light backgrounds and `onDark` for dark ones. The brand book picks the variant by whether the background is dark. It judges that from your theme: text paired with the background that is light means a dark background, and so does a background that white reads well on. This applies to the accent and inverse covers and to the page in dark mode. The logo in the top bar and on a canvas cover follows the `background` role as the chosen contexts resolve it: it picks `onDark` when that background is dark by the rule above (`blazon check` holds the logo to the same choice in every context), so a context of another modifier that darkens a light theme's background gets the dark-background logo.
 
 **With only `onLight`, a dark background shows no logo.** Give `onDark` too when the brand has a dark or colored cover or a dark mode.
 

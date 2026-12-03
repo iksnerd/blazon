@@ -253,6 +253,16 @@ export const CASES: Partial<Record<CheckCode, Case>> = {
       config: { logo: { onLight: './assets/logos/mark.svg' }, theme: { background: 'surface.page' } },
     },
   },
+  'logo-variant-missing': {
+    fail: {
+      files: { ...tokens({ surface: { $type: 'color', page: { $value: '#1a1a1a' } } }), ...logoAsset },
+      config: { logo: { onLight: './assets/logos/mark.svg' }, theme: { background: 'surface.page' } },
+    },
+    near: {
+      files: { ...tokens({ surface: { $type: 'color', page: { $value: '#ffffff' } } }), ...logoAsset },
+      config: { logo: { onLight: './assets/logos/mark.svg' }, theme: { background: 'surface.page' } },
+    },
+  },
   'logo-missing': {
     fail: { files: tokens(), config: { logo: { onLight: './assets/logos/mark.svg' } } },
     near: { files: { ...tokens(), ...logoAsset }, config: { logo: { onLight: './assets/logos/mark.svg' } } },
