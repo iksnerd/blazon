@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { launchChrome } from '../shared/chrome.js';
+import { closeChrome, launchChrome } from '../shared/chrome.js';
 import { runPlugin } from '../shared/plugin.js';
 import { siteFile } from '../shared/site.js';
 import { readBrand, type KitAsset } from './brand.js';
@@ -64,7 +64,7 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
         if (options.scale === 2) files.set(`${item.stem}@2x.png`, await svgToPng(browser, item.svg, item.size, 2));
       }
     } finally {
-      await browser.close();
+      await closeChrome(browser);
     }
   }
   // Written once, whole, after the work is done: a call that ends earlier leaves out_dir empty

@@ -1,4 +1,5 @@
 import { launch } from './browser.js';
+import { closeChrome } from '../shared/chrome.js';
 import { checks, safeZones, type Finding } from './check.js';
 import { headSnippet, previewData, webManifest } from './files.js';
 import { planFor, type Plan } from './plan.js';
@@ -59,7 +60,7 @@ async function draw(plan: Plan): Promise<{ files: Map<string, Buffer | string>; 
     for (const view of VIEWS) files.set(view.file, await sheet(browser, html[view.id], view.width, view.height, STYLE));
     return { files, reach: await reach(browser, foreground, ADAPTIVE.size) };
   } finally {
-    await browser.close();
+    await closeChrome(browser);
   }
 }
 

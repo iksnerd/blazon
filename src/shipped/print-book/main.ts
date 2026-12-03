@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch } from './browser.js';
+import { closeChrome } from '../shared/chrome.js';
 import { pptxOf } from './pptx.js';
 import { BUDGET_SECONDS, printBook, waitSeconds, type Printed } from './print.js';
 import { Cannot, jobFor, MANIFEST, NAME, OptionError, type Job } from './request.js';
@@ -58,7 +59,7 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
   try {
     printed = await printBook(browser, job, waitSeconds(process.env.BLAZON_PRINT_SECONDS), deadline);
   } finally {
-    await browser.close();
+    await closeChrome(browser);
   }
   if (deadline - Date.now() < 2000)
     throw new Cannot(
