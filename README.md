@@ -4,7 +4,7 @@ Design tokens, guidelines and brand assets in one repo, compiled into CSS, TypeS
 
 [Website](https://blazon-dev.vercel.app) · [Manual](docs/manual/index.md) · [Blazon's own brand book, as source](examples/blazon/) · [Plugins](#plugins) · [Architecture](ARCHITECTURE.md) · [RFCs](docs/rfc)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 24 or later](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
+[![npm](https://img.shields.io/npm/v/@iksnerd/blazon.svg)](https://www.npmjs.com/package/@iksnerd/blazon) [![Release CI](https://github.com/iksnerd/blazon/actions/workflows/ci.yml/badge.svg)](https://github.com/iksnerd/blazon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 24 or later](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
 
 ![Blazon's own brand book, built by blazon from its tokens and Markdown](docs/images/brand-book-home.png)
 
