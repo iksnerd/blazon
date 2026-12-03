@@ -6,6 +6,31 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.13.0 (2026-12-03)
+
+### Added
+
+- `blazon can`, `get`, `list` and `contrast`, and the MCP tools `can_use`, `get_token`, `list_tokens` and `measure_contrast`, take `--context <modifier>=<name>` (`context`), so an answer can be for a context of any resolver modifier, such as `surface=landing`, and not only of `theme`. One context per call; `--theme dark` is `--context theme=dark`. Answers carry `context`, and `list` names every context as `contexts`.
+- `blazon check` warns with `logo-variant-missing` when the background of the default theme or of a context is dark (or light) and the brand has not configured the
+  logo variant the book draws on it, naming the variant the book falls back to. `logo: { deny }` on the background token silences it.
+- An Agent Skill, `skills/blazon-moodboard/SKILL.md`, starts a brand book from inspiration
+  images: the agent reads color, type character, scale, density, shape and tone from them,
+  writes them as tokens and pages marked for review, and gives each surface whose images
+  differ (a landing page, an app or dashboard) its own context.
+
+### Changed
+
+- The brand book's top bar and drawer show the contexts of a resolver modifier with 2 to 4 contexts as tabs, with the default marked "(default)", and the modifier's resolver `description` as the tooltip. A modifier with more contexts keeps its select. `tokens.modifiers` in the brand data carries the `description`.
+
+### Fixed
+
+- The plugins that draw with Chrome (brand-deck, favicons, logo-geometry, logo-kit, press-kit, print-book and social-cards) no longer
+  wait for Chrome's own shutdown, which can take 30 s on a loaded computer and eat the host's 60 s limit for a call. They wait 8 s, then
+  end Chrome's process group, and they do so when the plugin fails too.
+- A built brand book no longer requests `__blazon/mcp-config`, which only `blazon dev` answers, so a deployed site logs no 404 in the browser console.
+- The brand book's top bar logo, and the logo on a canvas cover, follow the background the reader sees: when a chosen context of a modifier other than `theme`
+  darkens the background, the `onDark` logo is drawn instead of the dark-ink one that all but disappeared.
+
 ## 0.12.0 (2026-12-03)
 
 ### Breaking
