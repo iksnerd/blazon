@@ -35,7 +35,7 @@
 #   .githooks/, scripts/install-hooks.mjs, shipped-lock.mjs, blazon-src.ts
 #                       -> the few tests that read them by name
 #   every commit also runs the whole-tree guards (no private name in any tracked file, the layers of src/), whatever the paths; they
-#                       take half a second and count as cheap steps
+#                       first build the viewer and plugins in the snapshot (the vitest global setup), so they take 3 s and count as cheap steps
 #   the linters' and formatter's own config -> no test: the lint and format steps run on every commit
 #   examples/, package.json, any other file under test/ (goldens, corpus, fixtures), build and test config
 #   and any path no rule names
@@ -147,8 +147,8 @@ for name in sys.argv[1:]:
     fi
 fi
 
-# The tests that read the whole tree (whole_tree_guards in lib.sh) run whatever the paths. They take about half a second and read the
-# snapshot like the steps above, so they are in the cheap group: a private name is reported together with a format error.
+# The tests that read the whole tree (whole_tree_guards in lib.sh) run whatever the paths. The vitest global setup first builds the viewer
+# and plugins in the snapshot, so they take about 3 s (4.3 CPU-s) there. They read the snapshot like the steps above and stay in the cheap group: a private name is reported together with a format error.
 whole_tree_guards "$TREE" "$SNAP"
 
 # --- the suites the staged paths ask for, only when every cheap step above passed (tests_gate in lib.sh)
