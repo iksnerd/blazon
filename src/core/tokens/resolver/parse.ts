@@ -10,6 +10,7 @@ export interface ModifierDef {
   name: string;
   contexts: Record<string, Source[]>;
   default: string;
+  description?: string;
 }
 
 export type OrderItem = { kind: 'set'; name: string; sources: Source[] } | { kind: 'modifier'; modifier: ModifierDef };
@@ -58,7 +59,7 @@ function readModifier(name: string, value: unknown): ModifierDef {
   // §4.1.5.3: default MUST name a context. Blazon also requires one: the default context is its main output.
   if (value.default === undefined) fail(`modifier "${name}" needs a "default" context; blazon compiles the defaults as its main tokens`);
   if (typeof value.default !== 'string' || !names.includes(value.default)) fail(`modifier "${name}" default "${String(value.default)}" is not one of its contexts`);
-  return { name, contexts, default: value.default };
+  return { name, contexts, default: value.default, ...(typeof value.description === 'string' && { description: value.description }) };
 }
 
 export function parseResolver(file: string, content: unknown): Resolver {

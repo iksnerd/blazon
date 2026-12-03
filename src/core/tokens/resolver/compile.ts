@@ -85,7 +85,12 @@ export function compileWithResolver(file: string, root: string, cssPrefix: strin
     );
 
     base.problems.push(...reader.problems);
-    const modifiers = resolver.modifiers.map((m) => ({ name: m.name, default: m.default, contexts: Object.keys(m.contexts) }));
+    const modifiers = resolver.modifiers.map((m) => ({
+      name: m.name,
+      default: m.default,
+      contexts: Object.keys(m.contexts),
+      ...(m.description && { description: m.description }),
+    }));
     return { tokens: { ...base, contexts: resolved.map((r) => r.context), modifiers }, resolved };
   } catch (err) {
     if (err instanceof ResolverError) return invalid(file, err.message, reader.problems);

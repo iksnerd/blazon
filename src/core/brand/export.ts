@@ -197,7 +197,8 @@ export function buildBrandExport(data: BlazonData, config: BlazonConfig, cwd: st
     sections: data.sections,
     tokens: data.tokens.items.map(projectToken),
     groups: data.tokens.groupMeta.map(projectGroup),
-    modifiers: data.tokens.modifiers ?? [],
+    // brand.json does not carry the viewer's tooltip text
+    modifiers: (data.tokens.modifiers ?? []).map(({ name, default: defaultContext, contexts }) => ({ name, default: defaultContext, contexts })),
     contexts: (data.tokens.contexts ?? []).map((c) => ({
       modifier: c.modifier,
       context: c.context,
