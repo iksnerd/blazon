@@ -21,8 +21,9 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 ### Fixed
 
-- The MCP server depends on cross-spawn 7.1.2 instead of 7.0.6, which could run an
-  injected command on Windows when it started a batch file (GHSA-ghv9-86vm-4v8m).
+- blazon's own install moves cross-spawn from 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, an
+  injected command on Windows when it starts a batch file). The published package never
+  carried cross-spawn: the MCP server is bundled without it, so no user had to upgrade.
 
 ## 0.11.0 (2026-11-30)
 

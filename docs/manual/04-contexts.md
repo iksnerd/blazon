@@ -54,9 +54,32 @@ blazon list color --context locale=ja --json
 | `theme.css` | The default context under `cssSelector`, then one block per other context, holding only the tokens it changes |
 | `tokens.ts` | `tokens` for the default context, and `contexts.<modifier>.<name>` for the overrides, each a flat map of token path to value |
 | `tokens.<modifier>.<context>.json` | A complete DTCG file for that context |
-| The brand book | A select per modifier in the top bar, and in the menu on a phone. A `theme` modifier with a `light` and a `dark` context has none: the light and dark switch picks it ([theme roles](07-theme-and-config.md#theme-roles)) |
+| The brand book | A picker per modifier in the top bar, and in the menu on a phone: tabs for a modifier with two to four contexts, a select for more. The modifier's `description` is its tooltip. A `theme` modifier with a `light` and a `dark` context has none: the light and dark switch picks it ([theme roles](07-theme-and-config.md#theme-roles)) |
 
 The selector of each context block comes from `contextSelectors` in `blazon.json` ([every option](07-theme-and-config.md#every-option)): a selector per modifier, with `{context}` as the placeholder. The defaults are `:lang({context})` for a modifier named `locale`, and `[data-<modifier>="{context}"]` for any other. A `theme` modifier with a `dark` context therefore writes `[data-theme="dark"] { ... }`.
+
+`theme.css` writes the blocks in the order `resolutionOrder` names the modifiers, each modifier's contexts in the order it lists them. Two blocks of the same specificity that set one variable are decided by the CSS cascade, so the later block wins when both apply to a page. Combinations are not compiled, and this order is what decides one.
+
+## Surfaces
+
+A product whose landing page looks different from its app is one brand with two surfaces, modelled as a modifier. The app is usually the default and needs no file. The landing context holds only what it changes. A context may list several files, so a landing page that is always dark loads the dark theme first:
+
+```json
+"surface": {
+  "description": "App is the default. Landing is always dark, with serif headings and a larger scale.",
+  "contexts": {
+    "app": [],
+    "landing": [{ "$ref": "tokens/theme/dark.json" }, { "$ref": "tokens/surface/landing.json" }]
+  },
+  "default": "app"
+}
+```
+
+- **Change the shared token, not the styles.** Setting `font.family.display` to a serif in the landing context changes every heading style built on it, and the app keeps its own.
+- **Where `surface` goes in `resolutionOrder` depends on what it changes.** A surface that changes only form (type, scale, spacing, radius) goes before `theme`, so it follows the visitor's light or dark choice. A surface that sets its own colors goes after `theme`, so its block comes later in `theme.css` and its colors hold whichever theme is chosen.
+- **A page selects it with an attribute.** `<html data-surface="landing">` with `theme.css` loaded gives the landing values. `blazon can` and `get` judge it with `--context surface=landing`.
+
+`blazon check` runs every rule in each context. It does not check a surface and a theme together, so a surface whose colors must follow light and dark both is better kept to form, with its colors in the base and the `theme` context.
 
 ## When the resolver document is wrong
 
