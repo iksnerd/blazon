@@ -149,6 +149,13 @@ export const OPERATIONS: readonly Operation[] = [
           description:
             "List the values in this context of the resolver's theme modifier, such as dark. An unknown theme is refused with the list of themes. Default: the default tokens",
         },
+        context: {
+          type: 'string',
+          maxLength: 400,
+          pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$',
+          description:
+            'List the values in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens',
+        },
         dir: { type: 'string', description: 'The brand folder. Default: the current folder' },
       },
       additionalProperties: false,
@@ -184,8 +191,14 @@ export const OPERATIONS: readonly Operation[] = [
         type: { description: 'The type asked for. Absent when every type was listed', type: 'string' },
         tier: { description: 'The tier asked for. Absent when every tier was listed', type: 'string' },
         theme: { description: 'The theme the values are resolved in. Absent when the default tokens were listed', type: 'string' },
+        context: { description: 'The context the values are resolved in, as modifier=name. Absent when the default tokens were listed', type: 'string' },
         themes: {
           description: 'The names of the themes the brand has, to pass as `theme`. Absent when the brand has no resolver theme modifier',
+          type: 'array',
+          items: { type: 'string' },
+        },
+        contexts: {
+          description: 'Every context of every resolver modifier as modifier=name, defaults included, to pass as `context`. Absent when the brand has no modifier',
           type: 'array',
           items: { type: 'string' },
         },
@@ -228,6 +241,11 @@ export const OPERATIONS: readonly Operation[] = [
           description:
             "list the values as this context of the resolver's theme modifier resolves them (such as dark), and the default value of each token it changes; exits 2 for an unknown theme",
         },
+        {
+          property: 'context',
+          value: 'modifier=name',
+          description: 'list the values in this context of any resolver modifier (such as surface=landing); one context only; exits 2 for an unknown one',
+        },
       ],
     },
   },
@@ -252,6 +270,13 @@ export const OPERATIONS: readonly Operation[] = [
           pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*$',
           description:
             "Read the value in this context of the resolver's theme modifier, such as dark. An unknown theme is refused with the list of themes. Default: the default tokens",
+        },
+        context: {
+          type: 'string',
+          maxLength: 400,
+          pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$',
+          description:
+            'Read the value in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens',
         },
         dir: { type: 'string', description: 'The brand folder. Default: the current folder' },
       },
@@ -294,6 +319,7 @@ export const OPERATIONS: readonly Operation[] = [
             value: { description: 'The value as CSS needs it, with aliases resolved; with `theme`, as that theme resolves it' },
             defaultValue: { description: 'With `theme`: the value in the default tokens, present only when the theme changes it' },
             theme: { description: 'The theme the value is resolved in. Absent for the default tokens', type: 'string' },
+            context: { description: 'The context the value is resolved in, as modifier=name. Absent for the default tokens', type: 'string' },
             tier: { description: 'primitive, semantic or component, when the brand writes one', type: 'string' },
           },
           required: ['path', 'value'],
@@ -315,6 +341,11 @@ export const OPERATIONS: readonly Operation[] = [
           value: 'name',
           description:
             "read the value as this context of the resolver's theme modifier resolves it (such as dark), and the default value when it differs; exits 2 for an unknown theme",
+        },
+        {
+          property: 'context',
+          value: 'modifier=name',
+          description: 'read the value in this context of any resolver modifier (such as surface=landing); one context only; exits 2 for an unknown one',
         },
         { property: 'json', description: 'Print the token as JSON on standard output' },
       ],
@@ -444,6 +475,13 @@ export const OPERATIONS: readonly Operation[] = [
           pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*$',
           description: "Judge the pair in this context of the resolver's theme modifier, such as dark. Default: the default tokens",
         },
+        context: {
+          type: 'string',
+          maxLength: 400,
+          pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$',
+          description:
+            'Judge the pair in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens',
+        },
         dir: { type: 'string', description: 'The brand folder. Default: the current folder' },
       },
       additionalProperties: false,
@@ -488,6 +526,7 @@ export const OPERATIONS: readonly Operation[] = [
         role: { description: 'What the first color was judged as: text or ui', type: 'string', enum: ['text', 'ui'] },
         alpha: { description: 'The opacity the first color was measured at, when alpha was given', type: 'number' },
         theme: { description: 'The theme context the pair was judged in; absent for the default tokens', type: 'string' },
+        context: { description: 'The context the pair was judged in, as modifier=name; absent for the default tokens', type: 'string' },
         contrast: {
           description:
             'The contrast ratio of the pair, the strictest WCAG level it meets, and for role ui the threshold it had to reach. Absent when a usage rule denied a pair whose colors cannot be measured',
@@ -518,6 +557,11 @@ export const OPERATIONS: readonly Operation[] = [
         { property: 'role', value: 'text|ui', description: 'text (default) or ui: judge a non-text element by the 3:1 rule, with no pairs' },
         { property: 'alpha', value: '0-1', description: 'measure the foreground at this opacity, 0 to 1, times its own alpha; a translucent background is refused (exit 2)' },
         { property: 'theme', value: 'name', description: "judge the pair in this context of the resolver's theme modifier (such as dark); exits 2 for an unknown theme" },
+        {
+          property: 'context',
+          value: 'modifier=name',
+          description: 'judge the pair in this context of any resolver modifier (such as surface=landing); one context only; exits 2 for an unknown one',
+        },
         { property: 'json', description: 'Print the answer as JSON on standard output' },
       ],
     },
@@ -570,6 +614,13 @@ export const OPERATIONS: readonly Operation[] = [
           pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*$',
           description: "Measure in this context of the resolver's theme modifier, such as dark. Default: the default tokens",
         },
+        context: {
+          type: 'string',
+          maxLength: 400,
+          pattern: '^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$',
+          description:
+            'Measure in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens',
+        },
         dir: { type: 'string', description: 'The brand folder. Default: the current folder' },
       },
       required: ['fg', 'bg'],
@@ -608,6 +659,7 @@ export const OPERATIONS: readonly Operation[] = [
         withAlpha: { description: 'The opacity of `with` over the base background, when given', type: 'number' },
         alpha: { description: 'The foreground opacity that was measured at, when given', type: 'number' },
         theme: { description: 'The theme context it was measured in; absent for the default tokens', type: 'string' },
+        context: { description: 'The context it was measured in, as modifier=name; absent for the default tokens', type: 'string' },
         ratio: { description: 'The WCAG 2.x contrast ratio of what was seen, to two decimals', type: 'number' },
         level: {
           description: 'The strictest WCAG text level the ratio meets: AAA, AA, AA-large, or fail when it meets none',
@@ -640,6 +692,11 @@ export const OPERATIONS: readonly Operation[] = [
         { property: 'withAlpha', flag: 'with-alpha', value: '0-1', description: 'the opacity of the --with token over the background, 0 to 1; needs --with' },
         { property: 'alpha', value: '0-1', description: 'measure the foreground at this opacity, 0 to 1, times its own alpha (not the opacity of --with)' },
         { property: 'theme', value: 'name', description: "measure in this context of the resolver's theme modifier (such as dark); exits 2 for an unknown theme" },
+        {
+          property: 'context',
+          value: 'modifier=name',
+          description: 'measure in this context of any resolver modifier (such as surface=landing); one context only; exits 2 for an unknown one',
+        },
         { property: 'json', description: 'Print the answer as JSON on standard output' },
       ],
     },

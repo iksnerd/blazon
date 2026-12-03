@@ -1,6 +1,6 @@
 import { TOKEN_TYPES, type BlazonData, type Tier, type TokenType } from '../../types/index.js';
 import { LookupError, cleanPath, didYouMean, groupPaths } from './lookup.js';
-import { inTheme, themeNames } from './theme.js';
+import { contextFields, contextLabels, inContext, themeNames, type ContextRef, type ReadContext } from './theme.js';
 
 /** The tiers a token can have, as `$extensions["dev.blazon"].tier` writes them. */
 export const TIERS = ['primitive', 'semantic', 'component'] as const satisfies readonly Tier[];
@@ -15,7 +15,7 @@ export interface TokenListing {
   aliasOf?: string;
   /** `primitive`, `semantic` or `component`, when the brand writes one */
   tier?: Tier;
-  /** With a theme: the value in the default tokens, only when the theme changes it */
+  /** With a context: the value in the default tokens, only when the context changes it */
   defaultValue?: string | number;
 }
 
@@ -26,10 +26,14 @@ export interface TokenList {
   type?: TokenType;
   /** The tier asked for; absent for every tier */
   tier?: Tier;
-  /** The theme the values are resolved in; absent for the default tokens */
+  /** The context the values are resolved in, as `modifier=name`; absent for the default tokens */
+  context?: string;
+  /** The theme the values are resolved in, when that context is one of the `theme` modifier */
   theme?: string;
   /** The names of the brand's themes (the contexts of its resolver `theme` modifier); absent when it has none */
   themes?: string[];
+  /** Every context of every resolver modifier as `modifier=name`, defaults included; absent when the brand has no modifier */
+  contexts?: string[];
   tokens: TokenListing[];
 }
 
@@ -43,7 +47,7 @@ export function isGroupPath(data: BlazonData, typed: string): boolean {
  * The tokens of the brand, or of one group, in the order the token files write them, optionally only one `$type`.
  * Throws a LookupError for a group that is not there, or a type blazon does not know. Lets an agent find a path to give `describeToken`.
  */
-export function listTokens(data: BlazonData, options: { group?: string; type?: string; tier?: string; theme?: string } = {}): TokenList {
+export function listTokens(data: BlazonData, options: { group?: string; type?: string; tier?: string; theme?: string; context?: ReadContext } = {}): TokenList {
   let type: TokenType | undefined;
   if (options.type !== undefined) {
     type = TOKEN_TYPES.find((known) => known === options.type);
@@ -55,7 +59,9 @@ export function listTokens(data: BlazonData, options: { group?: string; type?: s
     if (!tier) throw new LookupError(`no tier "${options.tier}"; the tiers are ${TIERS.join(', ')}.`);
   }
   const themes = themeNames(data);
-  const resolved = options.theme === undefined ? data : inTheme(data, options.theme);
+  const contexts = contextLabels(data);
+  const context: ContextRef | undefined = options.context ?? options.theme;
+  const resolved = context === undefined ? data : inContext(data, context);
   let group: string | undefined;
   if (options.group !== undefined) {
     group = cleanPath(options.group);
@@ -67,7 +73,7 @@ export function listTokens(data: BlazonData, options: { group?: string; type?: s
   const tokens = resolved.tokens.items
     .filter((item) => (group === undefined || item.path.startsWith(`${group}.`)) && (type === undefined || item.type === type) && (tier === undefined || item.blazon.tier === tier))
     .map((item): TokenListing => {
-      const was = options.theme === undefined ? undefined : data.tokens.byPath.get(item.path);
+      const was = context === undefined ? undefined : data.tokens.byPath.get(item.path);
       return {
         path: item.path,
         ...(item.type && { type: item.type }),
@@ -81,8 +87,9 @@ export function listTokens(data: BlazonData, options: { group?: string; type?: s
     ...(group !== undefined && { group }),
     ...(type && { type }),
     ...(tier && { tier }),
-    ...(options.theme !== undefined && { theme: options.theme }),
+    ...(context !== undefined && contextFields(context)),
     ...(themes.length > 0 && { themes }),
+    ...(contexts.length > 0 && { contexts }),
     tokens,
   };
 }

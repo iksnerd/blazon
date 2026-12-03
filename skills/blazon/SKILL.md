@@ -12,6 +12,7 @@ A brand book is a folder: `tokens/` (DTCG JSON), `docs/` (Markdown pages), `asse
 1. `blazon check --json --severity warning` prints one JSON document: `passed`, `counts`, `findings`. Run it from the brand folder, or pass the folder last. Exit 0 means no errors; `--strict` also fails on warnings.
 2. For each finding, read `code`, `message`, `path`, `file`, `line` and `fix`. Edit the file it names, then check again until `counts.errors` is 0.
 3. `blazon can <fg> <bg>` before you put one color on another. It exits 0 when allowed and 1 when denied, and prints the rule behind the answer. `--role ui` judges a border or focus ring at 3:1, and `--theme dark` judges the pair in the dark context.
+   `--context surface=landing` asks in any context of any resolver modifier, one at a time; `can`, `get`, `list` and `contrast` take it.
 4. `blazon explain <code>` says what a finding code means and how to clear it. `blazon explain` with no code lists every code. The manual's table of codes is in `docs/manual/03-checks.md`.
 5. `blazon build` (or `blazon tokens`) when the check passes. `--no-plugins` builds without a browser.
 

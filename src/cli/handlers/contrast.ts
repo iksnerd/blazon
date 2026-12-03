@@ -1,6 +1,6 @@
 import pc from '../../core/colors.js';
 import { measureContrast, type ContrastMeasure } from '../../core/read/index.js';
-import { asked, printRows, readBrand } from '../read.js';
+import { asked, contextNote, printRows, readBrand, readContext } from '../read.js';
 import type { Handler } from './types.js';
 
 /** A `--alpha` or `--with-alpha` value as a number. A word becomes NaN, which the read refuses by name. */
@@ -14,7 +14,8 @@ const numberOf = (typed: unknown): number | undefined => {
  * blended over the background first. A measurement, not a verdict: the exit status is 0 whatever the ratio, and 2 for what cannot be measured (an unknown
  * token, a translucent background, a `with` that is not a color, an opacity outside 0 to 1, `--with` without `--with-alpha`). `blazon can` says whether the brand allows a pair.
  */
-export const measureContrastHandler: Handler = async ({ fg, bg, with: overlay, withAlpha, alpha, theme }, { dir }) => {
+export const measureContrastHandler: Handler = async ({ fg, bg, with: overlay, withAlpha, alpha, theme, context }, { dir }) => {
+  const inContext = readContext(theme, context);
   const { data } = await readBrand(dir);
   const answer = asked(() =>
     measureContrast(data, {
@@ -23,7 +24,7 @@ export const measureContrastHandler: Handler = async ({ fg, bg, with: overlay, w
       with: overlay as string | undefined,
       withAlpha: numberOf(withAlpha),
       alpha: numberOf(alpha),
-      theme: theme as string | undefined,
+      context: inContext,
     }),
   );
   return { command: 'contrast', status: 0, body: answer, text: () => print(answer) };
@@ -31,7 +32,7 @@ export const measureContrastHandler: Handler = async ({ fg, bg, with: overlay, w
 
 function print(answer: ContrastMeasure): void {
   const tint = answer.with === undefined ? '' : `, with ${answer.with} at ${answer.withAlpha} over it`;
-  console.log(`\n  ${pc.bold(`${answer.ratio.toFixed(2)}:1`)}  ${answer.level}  ${answer.fg} on ${answer.bg}${tint}${answer.theme ? ` (theme ${answer.theme})` : ''}`);
+  console.log(`\n  ${pc.bold(`${answer.ratio.toFixed(2)}:1`)}  ${answer.level}  ${answer.fg} on ${answer.bg}${tint}${contextNote(answer)}`);
   printRows([
     ['non-text', answer.nonText ? 'reaches 3:1' : 'below 3:1'],
     ['seen', `${answer.seen.fg} on ${answer.seen.bg}`],

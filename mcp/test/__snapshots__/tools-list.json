@@ -243,6 +243,12 @@
           "maxLength": 200,
           "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
           "description": "List the values in this context of the resolver's theme modifier, such as dark. An unknown theme is refused with the list of themes. Default: the default tokens"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "List the values in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -310,8 +316,19 @@
           "description": "The theme the values are resolved in. Absent when the default tokens were listed",
           "type": "string"
         },
+        "context": {
+          "description": "The context the values are resolved in, as modifier=name. Absent when the default tokens were listed",
+          "type": "string"
+        },
         "themes": {
           "description": "The names of the themes the brand has, to pass as `theme`. Absent when the brand has no resolver theme modifier",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contexts": {
+          "description": "Every context of every resolver modifier as modifier=name, defaults included, to pass as `context`. Absent when the brand has no modifier",
           "type": "array",
           "items": {
             "type": "string"
@@ -394,6 +411,12 @@
           "maxLength": 200,
           "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
           "description": "Read the value in this context of the resolver's theme modifier, such as dark. An unknown theme is refused with the list of themes. Default: the default tokens"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "Read the value in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens"
         }
       },
       "required": [
@@ -468,6 +491,10 @@
             },
             "theme": {
               "description": "The theme the value is resolved in. Absent for the default tokens",
+              "type": "string"
+            },
+            "context": {
+              "description": "The context the value is resolved in, as modifier=name. Absent for the default tokens",
               "type": "string"
             },
             "tier": {
@@ -670,6 +697,12 @@
           "maxLength": 200,
           "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
           "description": "Judge the pair in this context of the resolver's theme modifier, such as dark. Default: the default tokens"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "Judge the pair in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens"
         }
       },
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -760,6 +793,10 @@
           "description": "The theme context the pair was judged in; absent for the default tokens",
           "type": "string"
         },
+        "context": {
+          "description": "The context the pair was judged in, as modifier=name; absent for the default tokens",
+          "type": "string"
+        },
         "contrast": {
           "description": "The contrast ratio of the pair, the strictest WCAG level it meets, and for role ui the threshold it had to reach. Absent when a usage rule denied a pair whose colors cannot be measured",
           "type": "object"
@@ -825,6 +862,12 @@
           "maxLength": 200,
           "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*$",
           "description": "Measure in this context of the resolver's theme modifier, such as dark. Default: the default tokens"
+        },
+        "context": {
+          "type": "string",
+          "maxLength": 400,
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]*=[A-Za-z0-9_][A-Za-z0-9_-]*$",
+          "description": "Measure in this context of any resolver modifier, written modifier=name, such as surface=landing. One context only, never a combination; not with `theme`. An unknown one is refused with the valid pairs. Default: the default tokens"
         }
       },
       "required": [
@@ -902,6 +945,10 @@
         },
         "theme": {
           "description": "The theme context it was measured in; absent for the default tokens",
+          "type": "string"
+        },
+        "context": {
+          "description": "The context it was measured in, as modifier=name; absent for the default tokens",
           "type": "string"
         },
         "ratio": {

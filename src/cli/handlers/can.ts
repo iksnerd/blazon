@@ -2,7 +2,7 @@ import pc from '../../core/colors.js';
 import { MAX_PAIRS } from '../../core/operations/index.js';
 import { canUse, canUseMany, withoutChecks, type CanAnswer, type CanRole } from '../../core/read/index.js';
 import { UsageError } from '../errors.js';
-import { asked, readBrand } from '../read.js';
+import { asked, contextNote, readBrand, readContext } from '../read.js';
 import type { Handler } from './types.js';
 
 type Shown = ReturnType<typeof withoutChecks>;
@@ -30,8 +30,9 @@ function alphaOf(typed: unknown): number | undefined {
  * `can_use`, `blazon can <fg> <bg>`: whether the foreground token may be text (`--role ui`: a non-text element) on the background token, by the brand's own rules. Prints the answer and the rule
  * behind it. With `--pair fg:bg` repeated, one answer for each pair. `--alpha` measures the foreground at that opacity. `--no-verbose` leaves out the checks of an allowed answer. Exit status: 0 allowed (every pair), 1 denied, 2 an unknown token, one that is not a color, or a wrong form.
  */
-export const canUseHandler: Handler = async ({ fg, bg, role, theme, pairs, verbose, alpha }, { dir }) => {
+export const canUseHandler: Handler = async ({ fg, bg, role, theme, context, pairs, verbose, alpha }, { dir }) => {
   const opacity = alphaOf(alpha);
+  const inContext = readContext(theme, context);
   const batch = pairsOf(pairs);
   const single = fg !== undefined || bg !== undefined;
   if (batch.length > 0 && single) throw new UsageError('give fg and bg, or --pair, not both.', undefined, 'conflicting-options');
@@ -42,17 +43,17 @@ export const canUseHandler: Handler = async ({ fg, bg, role, theme, pairs, verbo
   const { data } = await readBrand(dir);
   const asRole = (role as CanRole | undefined) ?? 'text';
   if (batch.length > 0) {
-    const results = asked(() => canUseMany(data, batch, asRole, theme as string | undefined, opacity)).map(shown);
+    const results = asked(() => canUseMany(data, batch, asRole, inContext, opacity)).map(shown);
     const allowed = results.every((r) => r.allowed);
     return { command: 'can', passed: allowed, status: allowed ? 0 : 1, body: { allowed, results }, text: () => results.forEach((r) => print(r)) };
   }
-  const answer = shown(asked(() => canUse(data, fg as string, bg as string, asRole, theme as string | undefined, opacity)));
+  const answer = shown(asked(() => canUse(data, fg as string, bg as string, asRole, inContext, opacity)));
   return { command: 'can', passed: answer.allowed, status: answer.allowed ? 0 : 1, body: answer, text: () => print(answer) };
 };
 
 function print(answer: Shown): void {
   console.log(
-    `\n  ${answer.allowed ? pc.green('allowed') : pc.red('denied')}  ${answer.fg} as ${answer.role === 'ui' ? 'a non-text element (--role ui)' : 'text'} on ${answer.bg}${answer.theme ? ` (theme ${answer.theme})` : ''}`,
+    `\n  ${answer.allowed ? pc.green('allowed') : pc.red('denied')}  ${answer.fg} as ${answer.role === 'ui' ? 'a non-text element (--role ui)' : 'text'} on ${answer.bg}${contextNote(answer)}`,
   );
   console.log(`  ${answer.reason}`);
   if (answer.checks && answer.checks.length > 1) {
