@@ -195,6 +195,7 @@ The table lists each code with its severity and a one-line summary. It is writte
 | `logo-contrast-insufficient` | Warning | A logo variant draws the color of the surface it is shown on. |
 | `logo-missing` | Error | No logo is configured, or the configured logo is not an image file in the project. |
 | `logo-rule-invalid` | Error | A logo rule on a token is not in the shape blazon reads. |
+| `logo-variant-missing` | Warning | A background the book shows asks for a logo variant the brand has not configured. |
 | `logo-variant-unknown` | Error | A logo rule denies a variant the logo does not have. |
 | `output-dirs-overlap` | Error | An output folder is or holds an input, or is inside one. |
 | `page-frontmatter-invalid` | Error | A page front matter is not valid YAML or has a field of the wrong type. |

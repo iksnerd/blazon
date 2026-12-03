@@ -1,6 +1,7 @@
 import type { Finding, LogoSet, ThemeRole, TokenItem } from '../../types/index.js';
 import { logoDenialUnder } from './logo-rules.js';
-import { contrastBetween, contrastRatio, parseColor } from './contrast.js';
+import { contrastBetween, parseColor } from './contrast.js';
+import { isDark, logoVariantFor } from '../logo/judge.js';
 import { finding } from './catalogue.js';
 import { isInvisible, property, styleOf, UNPAINTED } from '../svg/paint.js';
 import { parseXml, XmlError, type XmlElement } from '../svg/xml.js';
@@ -93,17 +94,6 @@ function colorsOf(root: XmlElement): string[] {
   return colors;
 }
 
-const WHITE = parseColor('#ffffff')!;
-const BLACK = parseColor('#000000')!;
-
-/** Whether a surface is dark, as the viewer judges it: by the text color the brand pairs with it, else by white reaching 3:1 on it. */
-function isDark(surface: string, text: string | undefined): boolean {
-  const ink = text ? parseColor(text) : undefined;
-  if (ink) return contrastRatio(ink, BLACK) > contrastRatio(ink, WHITE);
-  const paint = parseColor(surface);
-  return paint ? contrastRatio(paint, WHITE) >= 3 : true;
-}
-
 export function logoSurfaceFindings(
   logo: LogoSet | undefined,
   theme: Partial<Record<ThemeRole, string>>,
@@ -113,7 +103,7 @@ export function logoSurfaceFindings(
   if (!logo) return [];
   // Each surface gets the variant its darkness asks for, so a dark theme, whose background is dark and whose inverse may be light, is judged as the book shows it
   const surfaces: { role: ThemeRole; label: string; variant: Variant }[] = [
-    { role: 'background', label: 'the background', variant: theme.background && isDark(theme.background, theme.text) ? 'onDark' : 'onLight' },
+    { role: 'background', label: 'the background', variant: logoVariantFor(theme) },
     { role: 'inverse', label: 'the inverse surface', variant: theme.inverse && !isDark(theme.inverse, theme.inverseText) ? 'onLight' : 'onDark' },
     { role: 'accent', label: 'the accent color', variant: theme.accent && isDark(theme.accent, theme.accentText) ? 'onDark' : 'onLight' },
   ];
@@ -122,10 +112,23 @@ export function logoSurfaceFindings(
     const paint = theme[role];
     const src = logo[variant];
     const surface = paint ? parseColor(paint) : undefined;
-    if (!paint || !surface || !src) continue;
+    if (!paint || !surface) continue;
     const token = themeTokens?.[role] ? items.find((t) => t.path === themeTokens[role]) : undefined;
     const asset = variant === 'onLight' ? logo.onLightAsset : logo.onDarkAsset;
     if (token && logoDenialUnder(token, items, asset ? [variant, asset] : [variant])) continue;
+    if (!src) {
+      // Only the page itself: the inverse and the accent have a dark default, which a brand with one logo has always been shown on
+      if (role === 'background') {
+        const other = variant === 'onDark' ? 'onLight' : 'onDark';
+        findings.push(
+          finding('logo-variant-missing', {
+            path: `logo.${variant}`,
+            message: `${label} is ${variant === 'onDark' ? 'dark' : 'light'} (${paint}) where the brand book shows it, so it asks for logo.${variant}, which is not configured: the book falls back to logo.${other}, which is made for the other kind of background`,
+          }),
+        );
+      }
+      continue;
+    }
     for (const color of paintedColors(src)) {
       const painted = parseColor(color);
       const ratio = painted ? contrastBetween(painted, surface) : undefined;

@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import type { BlazonData } from '../../types/index.js';
-import { assetCategories, docGroups, logoFor, TOKEN_PAGES } from '@/lib/brand';
+import { assetCategories, docGroups, logoForPage, TOKEN_PAGES } from '@/lib/brand';
 import type { Favicons } from '@/lib/favicons';
 import type { Mode } from '@/lib/theme/theme';
 import { modeModifier, type SelectedContexts } from '@/lib/theme/contexts';
@@ -81,7 +81,7 @@ function NavGroup({ title, open, onOpenChange, children }: { title: string; open
 
 /** The brand's logo, linking home: in the top bar, and at the head of the sidebar when it is a drawer. */
 export function Brand({ data, mode }: { data: BlazonData; mode: Mode }) {
-  const logo = logoFor(data, mode);
+  const logo = logoForPage(data, mode);
   return (
     <a href="#" aria-label="Home" className="flex h-12 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
       {logo ? <img src={logo} alt={data.title} className="h-[26px] w-auto" /> : <span className="truncate font-heading text-base font-semibold">{data.title}</span>}
@@ -91,6 +91,7 @@ export function Brand({ data, mode }: { data: BlazonData; mode: Mode }) {
 
 export function AppSidebar({
   data,
+  view,
   hash,
   mode,
   favicons,
@@ -99,6 +100,8 @@ export function AppSidebar({
   ...props
 }: ComponentProps<typeof Sidebar> & {
   data: BlazonData;
+  /** The brand as the chosen contexts resolve it, which the logo in the drawer is picked from */
+  view: BlazonData;
   hash: string;
   mode: Mode;
   /** The chosen contexts, and how to choose one: the drawer shows them where the top bar has no room (under 768px) */
@@ -134,7 +137,7 @@ export function AppSidebar({
       {/* On a wide screen the logo is in the top bar, which the sidebar sits under */}
       {isMobile && (
         <SidebarHeader>
-          <Brand data={data} mode={mode} />
+          <Brand data={view} mode={mode} />
           <ContextSwitcher data={data} selected={contexts} onSelect={onSelectContext} exclude={modeModifier(data)} className="flex-wrap pt-2 md:hidden" />
         </SidebarHeader>
       )}

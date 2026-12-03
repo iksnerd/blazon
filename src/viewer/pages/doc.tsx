@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DocItem, BlazonData, ThemeRole } from '../../types/index.js';
 import { type DirectiveName } from '../../core/docs/directives.js';
-import { docGroup, isDarkBackground, logoDeniedOn, logoOn, themeRoleToken } from '@/lib/brand';
+import { docGroup, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, themeRoleToken } from '@/lib/brand';
 import type { Mode } from '@/lib/theme/theme';
 import { cn } from '@/lib/utils';
 import { GUTTER, PageFooter } from '@/components/blazon/page';
@@ -205,10 +205,10 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
   const cover: Cover = String(doc.meta.cover) in COVERS ? (String(doc.meta.cover) as Cover) : 'canvas';
   const full = print || fullOpener(data, doc);
   const group = docGroup(doc);
-  // The canvas cover follows the viewer's mode; the accent and inverse covers keep their brand pair in both
+  // The canvas cover follows the page the reader sees; the accent and inverse covers keep their brand pair in both
   const dark =
     cover === 'canvas'
-      ? mode === 'dark'
+      ? isDarkPage(data, mode)
       : cover === 'accent'
         ? isDarkBackground(data.theme.accent, data.theme.accentText)
         : isDarkBackground(data.theme.inverse, data.theme.inverseText);

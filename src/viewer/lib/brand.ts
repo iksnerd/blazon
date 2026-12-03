@@ -3,7 +3,9 @@ import { blackContrast, whiteContrast } from './theme/color';
 import { humanize, parentOf } from './tokens/format';
 import { logoDenialUnder } from '../../core/checker/logo-rules.js';
 import { paintContrast } from '../../core/checker/contrast.js';
-import { darkSurfaceOn, logoCandidatesOf, selectInkedLogo, type LogoFiles } from '../../core/logo/judge.js';
+import { modeModifier } from './theme/contexts';
+import type { Mode } from './theme/theme';
+import { darkSurfaceOn, logoCandidatesOf, logoVariantFor, selectInkedLogo, type LogoFiles } from '../../core/logo/judge.js';
 
 /** Token types shown on the Motion page and on the Strokes & effects page. */
 export const MOTION_TYPES: readonly string[] = ['duration', 'cubicBezier', 'transition'];
@@ -100,6 +102,26 @@ export function assetKind(data: BlazonData, asset: Asset): CategoryKind | undefi
 export function logoFor(data: BlazonData, background: 'light' | 'dark'): string | undefined {
   if (!data.logo) return undefined;
   return background === 'dark' ? data.logo.onDark : data.logo.onLight;
+}
+
+/**
+ * Whether the page the reader sees is dark: the `background` theme role as the chosen contexts resolve it, judged by `logoVariantFor`, the rule
+ * `blazon check` holds the logo to in every context. The mode answers when the brand maps no background, and in dark mode without a `theme` modifier, where the viewer's own dark
+ * palette paints the page and the brand's background does not describe it.
+ */
+export function isDarkPage(view: BlazonData, mode: Mode): boolean {
+  const { background } = view.theme;
+  if (!background || (mode === 'dark' && modeModifier(view) === undefined)) return mode === 'dark';
+  return logoVariantFor(view.theme) === 'onDark';
+}
+
+/**
+ * The logo variant for the page the reader sees, from `view`, the brand as the chosen contexts resolve it. A brand with one variant keeps the
+ * mode's choice, as `logoFor` makes it, since the page's darkness cannot pick between two files.
+ */
+export function logoForPage(view: BlazonData, mode: Mode): string | undefined {
+  const hasBoth = view.logo?.onLight !== undefined && view.logo.onDark !== undefined;
+  return logoFor(view, hasBoth && isDarkPage(view, mode) ? 'dark' : hasBoth ? 'light' : mode);
 }
 
 /** The token that fills a theme role (`background`, `inverse`, `accent`), when the brand maps it. */

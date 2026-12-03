@@ -151,7 +151,7 @@ export function App() {
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
             <div className="flex shrink-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
               <MenuButton />
-              <Brand data={data} mode={mode} />
+              <Brand data={view} mode={mode} />
             </div>
             <Breadcrumb className="hidden min-w-0 md:flex">
               <BreadcrumbList>
@@ -185,6 +185,7 @@ export function App() {
           <div className="flex flex-1">
             <AppSidebar
               data={data}
+              view={view}
               hash={hash}
               mode={mode}
               favicons={favicons}

@@ -267,6 +267,7 @@ A new command, which also runs at the start of `blazon build`:
 | `logo-contrast-insufficient` | warning | A logo variant draws the color of the surface it is shown on. |
 | `logo-missing` | error | No logo is configured, or the configured logo is not an image file in the project. |
 | `logo-rule-invalid` | error | A logo rule on a token is not in the shape blazon reads. |
+| `logo-variant-missing` | warning | A background the book shows asks for a logo variant the brand has not configured. |
 | `logo-variant-unknown` | error | A logo rule denies a variant the logo does not have. |
 | `output-dirs-overlap` | error | An output folder is or holds an input, or is inside one. |
 | `page-frontmatter-invalid` | error | A page front matter is not valid YAML or has a field of the wrong type. |
