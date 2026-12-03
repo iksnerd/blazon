@@ -6,6 +6,24 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.12.0 (2026-12-03)
+
+### Breaking
+
+- A plugin whose config entry grants it a `BLAZON_SECRET_` variable in `env`
+  is refused unless its manifest lists that variable in `secret_env`, even
+  when the manifest does not list it in `env` at all. Before, such a grant was
+  ignored and the plugin started (RFC 0002 section 3.5).
+
+### Changed
+
+- `blazon` starts faster: `dev`, `build` and `preview` load the dev server, the site builder and Vite only when one of them runs, so `--version`, `check`, `get` and the other commands no longer pay for them (about 0.14 s less on `--version` from the built CLI).
+
+### Fixed
+
+- The MCP server depends on cross-spawn 7.1.2 instead of 7.0.6, which could run an
+  injected command on Windows when it started a batch file (GHSA-ghv9-86vm-4v8m).
+
 ## 0.11.0 (2026-11-30)
 
 ### Added
