@@ -3,6 +3,9 @@ import type { BlazonData } from '../types/index.js';
 /** Id of the inline JSON script the prebuilt viewer reads its BlazonData from. */
 export const DATA_SCRIPT_ID = 'blazon-data';
 
+/** Attribute of that script that only `blazon dev` sets, to "dev": the page may then ask the dev server for its routes. */
+export const SERVED_ATTRIBUTE = 'data-served';
+
 /** JSON safe inside a <script> element: escaping "<" means no "</script>" or "<!--" can end it early. */
 export function serializeBlazonData(data: BlazonData): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');

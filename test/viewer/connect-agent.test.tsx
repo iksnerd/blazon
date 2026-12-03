@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { loadMcpConfig } from '../../src/viewer/lib/mcp-config';
 import { ConnectAgent } from '../../src/viewer/components/blazon/connect-agent';
 
 // The "Connect your agent" panel shows what the dev server's /__blazon/mcp-config gives it, and is absent when the site is static.
@@ -27,12 +28,22 @@ const answer = (response: Response) =>
     vi.fn(async () => response),
   );
 
+const markAsDevServed = () => {
+  const script = document.createElement('script');
+  script.id = 'blazon-data';
+  script.setAttribute('data-served', 'dev');
+  document.body.append(script);
+};
+
 afterEach(() => {
   cleanup();
+  document.getElementById('blazon-data')?.remove();
   vi.unstubAllGlobals();
 });
 
 describe('ConnectAgent', () => {
+  beforeEach(markAsDevServed);
+
   it('offers the panel, with the brand folder and a tab for each client', async () => {
     answer(new Response(JSON.stringify(CONFIG), { headers: { 'content-type': 'application/json' } }));
     render(<ConnectAgent />);
@@ -53,6 +64,15 @@ describe('ConnectAgent', () => {
     answer(response);
     const { container } = render(<ConnectAgent />);
     await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(container.textContent).toBe('');
+  });
+
+  it('makes no request and shows nothing on a page the dev server did not mark', async () => {
+    document.getElementById('blazon-data')?.remove();
+    answer(new Response(JSON.stringify(CONFIG)));
+    const { container } = render(<ConnectAgent />);
+    await expect(loadMcpConfig()).resolves.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
     expect(container.textContent).toBe('');
   });
 });

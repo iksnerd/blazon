@@ -14,10 +14,12 @@ export interface McpConfigData {
 }
 
 /**
- * The config for each client, or null when there is none to show. Only `blazon dev` answers; a static site, and a server that
+ * The config for each client, or null when there is none to show. Only `blazon dev` answers; a static site gets no request, and a server that
  * answers the page for any path, give no such JSON, and then the panel is not offered.
  */
 export async function loadMcpConfig(): Promise<McpConfigData | null> {
+  // The request is a 404 console error on a static site, so only a page the dev server marked makes it
+  if (document.getElementById('blazon-data')?.getAttribute('data-served') !== 'dev') return null;
   try {
     const response = await fetch('__blazon/mcp-config', { cache: 'no-store' });
     if (!response.ok) return null;
