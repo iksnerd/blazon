@@ -20,6 +20,8 @@ describe('blazon build with the prebuilt viewer', () => {
     const html = fs.readFileSync(path.join(siteOutDir, 'index.html'), 'utf-8');
     const json = html.match(/<script id="blazon-data" type="application\/json">(.*?)<\/script>/s)?.[1];
     expect(JSON.parse(json ?? 'null')).toMatchObject({ title: config.title });
+    // a static site has no dev server to ask for /__blazon/mcp-config
+    expect(html).not.toContain('data-served');
 
     const entry = html.match(/src="\.\/(assets\/[^"]+\.js)"/)?.[1];
     expect(entry, html.replace(json ?? '', '[data]')).toBeDefined();

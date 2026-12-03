@@ -8,7 +8,7 @@ import { serveIconSets } from './icon-sets.js';
 import { categoryDirs as categoryDirsOf } from '../core/assets/categories.js';
 import { formatBrandJson } from '../core/brand/export.js';
 import { BRAND_SCHEMA_FILE, formatBrandSchema } from '../core/brand/schema.js';
-import { DATA_SCRIPT_ID, serializeBlazonData, withBrandHead } from './data-script.js';
+import { DATA_SCRIPT_ID, SERVED_ATTRIBUTE, serializeBlazonData, withBrandHead } from './data-script.js';
 import { CONFIG_FILE, loadConfig } from '../core/config/index.js';
 import { DevChecks } from '../plugins/roles/dev.js';
 import { coalesce } from './coalesce.js';
@@ -262,7 +262,8 @@ export function createBlazonVitePlugin(initialConfig: BlazonConfig, cwd: string 
         const tags: HtmlTagDescriptor[] = [
           {
             tag: 'script',
-            attrs: { id: DATA_SCRIPT_ID, type: 'application/json' },
+            // Only a page this server serves can ask it for /__blazon/mcp-config; a static build has no such route
+            attrs: { id: DATA_SCRIPT_ID, type: 'application/json', ...(server ? { [SERVED_ATTRIBUTE]: 'dev' } : {}) },
             children: serializeBlazonData(withPlugins(data, pluginFindings)),
             injectTo: 'head',
           },

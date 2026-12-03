@@ -86,7 +86,7 @@ async function dev(plugins: Parameters<typeof install>[0]): Promise<Dev> {
 
   const page = async (): Promise<Finding[]> => {
     const html = await (await fetch(url('/'))).text();
-    return JSON.parse(html.match(/<script id="blazon-data" type="application\/json">(.*?)<\/script>/s)![1]!).findings;
+    return JSON.parse(html.match(/<script id="blazon-data" type="application\/json"[^>]*>(.*?)<\/script>/s)![1]!).findings;
   };
   let n = 0;
   const colors = path.join(root, 'tokens/colors.json');

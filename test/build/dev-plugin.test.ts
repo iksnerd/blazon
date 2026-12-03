@@ -38,8 +38,10 @@ describe('blazon dev: the Vite plugin', () => {
   it('serves index.html with the brand book data and a live-update bridge', async () => {
     const html = await (await fetch(url('/'))).text();
 
-    const json = html.match(/<script id="blazon-data" type="application\/json">(.*?)<\/script>/s)?.[1];
+    const json = html.match(/<script id="blazon-data" type="application\/json" data-served="dev">(.*?)<\/script>/s)?.[1];
     expect(JSON.parse(json ?? 'null').tokens.items.length).toBeGreaterThan(10);
+    // only the dev server marks the page, so the viewer asks it for /__blazon/mcp-config and a static site does not
+    expect(html).toContain('data-served="dev"');
     // the page names itself before any script runs: the brand's title, not the viewer's stand-in
     expect(html).toContain(`<title>${(await loadConfig(project)).title}</title>`);
     expect(html).not.toContain('<title>Brand Book</title>');
