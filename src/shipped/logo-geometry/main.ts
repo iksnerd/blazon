@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Browser } from 'playwright-core';
-import { launchChrome } from '../shared/chrome.js';
+import { closeChrome, launchChrome } from '../shared/chrome.js';
 import { Cannot, runPlugin } from '../shared/plugin.js';
 import { siteFile } from '../shared/site.js';
 import { defaultLogos, readBrand } from './brand.js';
@@ -152,7 +152,7 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
           }
         }
       } finally {
-        await browser.close();
+        await closeChrome(browser);
       }
     }
   }

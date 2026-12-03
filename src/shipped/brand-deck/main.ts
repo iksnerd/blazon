@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { deckFileName, readBrand, type Brand } from './brand.js';
 import { launch } from './browser.js';
+import { closeChrome } from '../shared/chrome.js';
 import { readOptions, type Finding } from './checks.js';
 import { takeBlocked } from '../shared/network.js';
 import { DeckError, readFavicons } from './favicons.js';
@@ -35,7 +36,7 @@ async function draw(brand: Brand, siteDir: string, favicons: ReturnType<typeof r
   try {
     return await drawDeck(browser, { brand, siteDir, favicons, table, skip });
   } finally {
-    await browser.close();
+    await closeChrome(browser);
   }
 }
 

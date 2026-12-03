@@ -4,6 +4,7 @@ import { readBrand, type BrandRead } from './brand.js';
 import { boundFindings } from './bound.js';
 import { takeBlocked } from '../shared/network.js';
 import { launch } from './browser.js';
+import { closeChrome } from '../shared/chrome.js';
 import type { Finding } from './checks.js';
 import { parseOptions, type Known } from './options.js';
 import { drawCards } from './render.js';
@@ -39,7 +40,7 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
   try {
     drawn = await drawCards(browser, job, brand, cards, scale);
   } finally {
-    await browser.close();
+    await closeChrome(browser);
   }
   // Written once, whole, after the browser is done: a call that ends earlier leaves out_dir empty
   for (const card of drawn) {

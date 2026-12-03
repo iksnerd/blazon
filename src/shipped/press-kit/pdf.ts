@@ -1,5 +1,5 @@
 import { PDFDocument } from 'pdf-lib';
-import { launchChrome } from '../shared/chrome.js';
+import { closeChrome, launchChrome } from '../shared/chrome.js';
 import { guardNetwork } from '../shared/network.js';
 import { luminance, parseColor } from '../shared/color.js';
 import { fontOf } from '../shared/font-stack.js';
@@ -138,6 +138,6 @@ export async function drawPdf(input: PageInput, env: NodeJS.ProcessEnv): Promise
     pdf.setModificationDate(new Date(0));
     return Buffer.from(await pdf.save({ useObjectStreams: false }));
   } finally {
-    await browser.close();
+    await closeChrome(browser);
   }
 }
