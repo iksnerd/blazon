@@ -1,0 +1,1 @@
+The brand book's top bar and drawer show the contexts of a resolver modifier with 2 to 4 contexts as tabs, with the default marked "(default)", and the modifier's resolver `description` as the tooltip. A modifier with more contexts keeps its select. `tokens.modifiers` in the brand data carries the `description`.

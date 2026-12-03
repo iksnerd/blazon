@@ -91,6 +91,6 @@ export interface ParsedTokens {
   unresolved?: string[];
   /** With a resolver document: every non-default context, one modifier at a time */
   contexts?: TokenContext[];
-  /** With a resolver document: each modifier, its default context and all its contexts */
-  modifiers?: { name: string; default: string; contexts: string[] }[];
+  /** With a resolver document: each modifier, its default context and all its contexts, and its `description` when it has one */
+  modifiers?: { name: string; default: string; contexts: string[]; description?: string }[];
 }
