@@ -1,0 +1,94 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { blazon } from '../support/blazon-src';
+import { surfaceProject } from '../support/surface-project';
+
+// `can`, `get`, `list` and `contrast` with --context <modifier>=<name>: any context of any resolver modifier, one at a time.
+
+let root: string;
+beforeAll(() => {
+  root = surfaceProject();
+});
+
+const json = (...args: string[]) => JSON.parse(blazon(...args, '--json').stdout);
+
+describe('--context', () => {
+  it('can judges a pair in a context of another modifier, and the answer differs from the default tokens', () => {
+    const plain = blazon('can', 'color.ink', 'color.paper', root, '--json');
+    expect(plain.status, plain.stderr).toBe(0);
+    expect(JSON.parse(plain.stdout)).toMatchObject({ allowed: true });
+    const landing = blazon('can', 'color.ink', 'color.paper', root, '--context', 'surface=landing', '--json');
+    expect(landing.status, landing.stderr).toBe(1);
+    const answer = JSON.parse(landing.stdout);
+    expect(answer).toMatchObject({ allowed: false, context: 'surface=landing' });
+    expect(answer.theme).toBeUndefined();
+  }, 120_000);
+
+  it('get reads a token as the context resolves it, and names the default value', () => {
+    const { token } = json('get', 'color.paper', root, '--context', 'surface=landing');
+    expect(token).toMatchObject({ value: '#1a1a1a', defaultValue: '#ffffff', context: 'surface=landing' });
+    expect(token.theme).toBeUndefined();
+  }, 120_000);
+
+  it('list resolves the values and names every context of the brand', () => {
+    const list = json('list', 'color', root, '--context', 'surface=landing');
+    expect(list.context).toBe('surface=landing');
+    expect(list.contexts).toEqual(['theme=light', 'theme=dark', 'surface=app', 'surface=landing']);
+    expect(list.tokens.find((t: { path: string }) => t.path === 'color.paper')).toMatchObject({ value: '#1a1a1a', defaultValue: '#ffffff' });
+  }, 120_000);
+
+  it('contrast measures in the context', () => {
+    const plain = json('contrast', 'color.ink', 'color.paper', root);
+    const landing = json('contrast', 'color.ink', 'color.paper', root, '--context', 'surface=landing');
+    expect(landing.context).toBe('surface=landing');
+    expect(landing.ratio).toBeLessThan(plain.ratio);
+  }, 120_000);
+
+  it('--theme dark and --context theme=dark give identical output, for every command', () => {
+    const asked = (flag: string[]) => [
+      blazon('can', 'color.ink', 'color.paper', root, ...flag, '--json').stdout,
+      blazon('get', 'color.paper', root, ...flag, '--json').stdout,
+      blazon('list', root, ...flag, '--json').stdout,
+      blazon('contrast', 'color.ink', 'color.paper', root, ...flag, '--json').stdout,
+    ];
+    const viaTheme = asked(['--theme', 'dark']);
+    expect(viaTheme.every((out) => out.length > 0)).toBe(true);
+    expect(asked(['--context', 'theme=dark'])).toEqual(viaTheme);
+    expect(JSON.parse(viaTheme[0]!)).toMatchObject({ theme: 'dark', context: 'theme=dark' });
+  }, 120_000);
+});
+
+describe('--context refusals', () => {
+  const refused = (args: string[], message: string | RegExp) => {
+    const ran = blazon('can', 'color.ink', 'color.paper', root, ...args);
+    expect(ran.status, ran.stderr).toBe(2);
+    expect(ran.stderr).toMatch(message);
+  };
+
+  it('refuses --theme with --context', () => {
+    refused(['--theme', 'dark', '--context', 'surface=landing'], /--theme and --context/);
+  }, 120_000);
+
+  it('refuses a repeated --context: combinations are not compiled', () => {
+    refused(['--context', 'surface=landing', '--context', 'theme=dark'], /combinations of contexts are not compiled; ask about one context at a time/);
+  }, 120_000);
+
+  it('refuses an unknown modifier and lists the valid pairs', () => {
+    refused(['--context', 'locale=ja'], /no resolver "locale" modifier.*"theme=light", "theme=dark", "surface=app", "surface=landing"/);
+  }, 120_000);
+
+  it('refuses an unknown context of a known modifier and lists the valid pairs', () => {
+    refused(['--context', 'surface=kiosk'], /no context "surface=kiosk".*"surface=app", "surface=landing"/);
+  }, 120_000);
+
+  it('refuses a value that is not modifier=name', () => {
+    for (const bad of ['landing', 'surface=', '=landing', '=']) refused(['--context', bad], /--context takes modifier=name/);
+  }, 120_000);
+
+  it('refuses the same way on get, list and contrast', () => {
+    for (const args of [['get', 'color.paper'], ['list'], ['contrast', 'color.ink', 'color.paper']]) {
+      const ran = blazon(...args, root, '--context', 'surface=kiosk');
+      expect(ran.status, args.join(' ')).toBe(2);
+      expect(ran.stderr).toContain('"surface=app", "surface=landing"');
+    }
+  }, 120_000);
+});

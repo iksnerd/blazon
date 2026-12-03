@@ -236,7 +236,7 @@ The colors inside a logo file are part of the file. Changing a color token does 
 
 - For every text color and background in the site, ask `blazon can <text token> <background token>`. It exits 0 when the combination is allowed and 1 when it is not, and says which rule decided. When the brand lists pairs, a pair that is not listed is not allowed, even if it looks fine.
 - For a focus ring, a border or an icon stroke, ask `blazon can <token> <background token> --role ui`. Those are not text, so the brand's text pairs do not apply and the bar is the 3:1 contrast of WCAG 1.4.11. Without `--role ui` such a check reports a text pair and can deny a combination that is fine.
-- For a site with a dark theme, ask in each theme: `blazon can text.primary surface.canvas --theme dark`. Without `--theme` the answer is for the default tokens, whatever the page paints under `[data-theme="dark"]`.
+- For a site with a dark theme, ask in each theme: `blazon can text.primary surface.canvas --theme dark`. Without `--theme` the answer is for the default tokens, whatever the page paints under `[data-theme="dark"]`. For a modifier that is not `theme`, such as a `surface` with a `landing` context, ask with `--context surface=landing`.
 - Look for a denied color in a text role, and a denied logo on a surface.
 - Open the site at a phone width and at a desktop width, and compare it with the brand's own pages.
 

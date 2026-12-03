@@ -2,7 +2,7 @@ import pc from '../core/colors.js';
 import { compileBlazonData } from '../core/index.js';
 import { blazonPinState, pinMismatchLine } from '../core/blazon-pin.js';
 import { brandErrors } from '../core/checker/index.js';
-import { LookupError } from '../core/read/index.js';
+import { LookupError, THEME_MODIFIER, type ReadContext } from '../core/read/index.js';
 import type { BlazonConfig, BlazonData } from '../types/index.js';
 import { UsageError } from './errors.js';
 import { loadProject } from './project.js';
@@ -21,6 +21,29 @@ export async function readBrand(dir: string): Promise<{ config: BlazonConfig; da
   if (mismatch) console.error(pc.yellow(pinMismatchLine(mismatch)));
   return { config, data };
 }
+
+/**
+ * The one context a read command was asked about, from `--theme <name>` (which is `--context theme=<name>`) and `--context <modifier>=<name>`; undefined when
+ * neither was typed. Both together, a repeated `--context` and a value that is not `modifier=name` are wrong uses of the command line. Whether the context
+ * exists is for the read to say, with the same refusal for a theme and any other context.
+ */
+export function readContext(theme: unknown, context: unknown): ReadContext | undefined {
+  if (theme !== undefined && context !== undefined)
+    throw new UsageError('--theme and --context both name a context; give one. --theme dark is --context theme=dark.', undefined, 'conflicting-options');
+  if (theme !== undefined) return { modifier: THEME_MODIFIER, name: String(theme) };
+  if (context === undefined) return undefined;
+  if (Array.isArray(context))
+    throw new UsageError('combinations of contexts are not compiled; ask about one context at a time, with one --context.', undefined, 'invalid-option-value');
+  const text = String(context);
+  const at = text.indexOf('=');
+  const [modifier, name] = at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];
+  if (!modifier || !name) throw new UsageError(`--context takes modifier=name, such as surface=landing; got "${text}".`, undefined, 'invalid-option-value');
+  return { modifier, name };
+}
+
+/** " (theme dark)" or " (context surface=landing)" for the line of a text answer that was resolved in a context, and nothing for the default tokens. */
+export const contextNote = (answer: { theme?: string; context?: string }): string =>
+  answer.theme ? ` (theme ${answer.theme})` : answer.context ? ` (context ${answer.context})` : '';
 
 /** Runs a lookup. A token that is not there, or not a color, is a wrong use of the command line: exit 2, nothing printed on standard output. */
 export function asked<T>(lookup: () => T): T {

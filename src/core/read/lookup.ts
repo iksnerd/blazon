@@ -1,5 +1,6 @@
 import type { BlazonData, TokenItem } from '../../types/index.js';
 import { closest } from '../suggest.js';
+import { contextPhrase, type ContextRef } from './theme.js';
 
 /** What the read commands cannot answer because of what they were asked: no such token, or not a color. The CLI ends these with exit 2. */
 export class LookupError extends Error {}
@@ -57,8 +58,8 @@ export function didYouMean(data: BlazonData, wanted: string, candidates: string[
   return sharing.length > 0 ? `; did you mean ${quoted(sharing)}?` : '.';
 }
 
-/** The token at `typed` (in the theme `theme` when the data is one, for the message), or a LookupError that names the closest path when there is one near. */
-export function findToken(data: BlazonData, typed: string, theme?: string): TokenItem {
+/** The token at `typed` (in the context `context` when the data is one, for the message), or a LookupError that names the closest path when there is one near. */
+export function findToken(data: BlazonData, typed: string, context?: ContextRef): TokenItem {
   const wanted = cleanPath(typed);
   const item = data.tokens.byPath.get(wanted);
   if (item) return item;
@@ -66,7 +67,7 @@ export function findToken(data: BlazonData, typed: string, theme?: string): Toke
   throw new LookupError(
     isGroup
       ? `"${wanted}" is a group, not a token; \`blazon rules ${wanted}\` shows its rules.`
-      : `no token "${wanted}"${theme === undefined ? '' : ` in theme "${theme}"`}${didYouMean(
+      : `no token "${wanted}"${context === undefined ? '' : ` in ${contextPhrase(context)}`}${didYouMean(
           data,
           wanted,
           data.tokens.items.map((token) => token.path),

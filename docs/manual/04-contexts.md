@@ -33,6 +33,20 @@ By default it is `blazon.resolver.json` in the project folder. Set `resolver` in
 - **Combinations are not compiled.** Japanese and dark at once is not a context of its own. Both blocks apply in the browser, and where they set the same variable the CSS cascade decides. The brand book with two contexts chosen shows each token with every change either makes, a value from one and a description from the other.
 - **The check runs in every context.** A finding that only occurs in one is tagged with it.
 
+## Reading a context
+
+`blazon can`, `get`, `list` and `contrast` answer for the default tokens unless you name a context. `--context <modifier>=<name>` names one context of any modifier: `blazon can text.primary surface.canvas --context surface=landing` judges the pair as the `landing` context of a `surface` modifier resolves it. `--theme dark` is the same as `--context theme=dark`; give one of the two, not both.
+
+```
+blazon get surface.canvas --context surface=landing
+blazon list color --context locale=ja --json
+```
+
+- **One context per call.** Combinations are not compiled, so a repeated `--context` is refused. Ask about one context at a time.
+- **An unknown modifier or context exits 2.** The message lists every valid `modifier=name` pair. A value with no `=`, or with nothing on one side of it, exits 2 too.
+- **The answer names the context.** `--json` carries `context` (`surface=landing`), and also `theme` when the context is one of the `theme` modifier. `blazon list` adds `contexts`: every `modifier=name` pair the brand has, defaults included, like `themes`.
+- **The MCP tools take it as `context`.** `can_use`, `get_token`, `list_tokens` and `measure_contrast` accept `context` as the same string, not together with `theme`.
+
 ## What blazon writes
 
 | Output | Contains |

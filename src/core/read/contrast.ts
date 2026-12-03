@@ -4,7 +4,7 @@ import { alphaOf, blendOver, contrastBetween, matchingPairs, parseColor } from '
 import { levelOf, NON_TEXT_MINIMUM } from './can.js';
 import { findToken, LookupError } from './lookup.js';
 import { allPairs, type PairRule } from './rules.js';
-import { inTheme } from './theme.js';
+import { contextFields, inContext, type ContextRef, type ReadContext } from './theme.js';
 
 /** What every answer says, word for word: the operation measures, and only `can_use` says whether the brand allows a pair. */
 export const MEASURE_NOTE = 'a measurement, not a brand approval';
@@ -18,6 +18,9 @@ export interface ContrastMeasure {
   withAlpha?: number;
   /** The foreground's own opacity, 0 to 1, when given: the same `alpha` as `blazon can` takes */
   alpha?: number;
+  /** The context it was measured in, as `modifier=name`; absent for the default tokens */
+  context?: string;
+  /** The theme it was measured in, when that context is one of the `theme` modifier */
   theme?: string;
   ratio: number;
   level: ContrastLevel | 'fail';
@@ -69,18 +72,19 @@ function colorOf(item: TokenItem, label: string): Color {
  * What contrast the foreground token has on the background token, with one translucent token optionally blended over the background first.
  * A measurement of what would be rendered; it carries no verdict. Only `canUse` says whether the brand allows a pair, and a blend is never a
  * listed pair. Refuses (LookupError) what it cannot measure rather than guessing: a translucent `bg`, a `with` that is not a readable color, an
- * unknown or theme-removed token, an alpha outside 0 to 1, `with` without `withAlpha` or the reverse.
+ * unknown or context-removed token, an alpha outside 0 to 1, `with` without `withAlpha` or the reverse.
  */
 export function measureContrast(
   data: BlazonData,
-  input: { fg: string; bg: string; with?: string; withAlpha?: number; alpha?: number; theme?: string },
-  inThemeNamed?: string,
+  input: { fg: string; bg: string; with?: string; withAlpha?: number; alpha?: number; theme?: string; context?: ReadContext },
+  inContextNamed?: ContextRef,
 ): ContrastMeasure {
-  if (input.theme !== undefined) return { ...measureContrast(inTheme(data, input.theme), { ...input, theme: undefined }, input.theme), theme: input.theme };
+  const context = input.context ?? input.theme;
+  if (context !== undefined) return { ...measureContrast(inContext(data, context), { ...input, theme: undefined, context: undefined }, context), ...contextFields(context) };
   if ((input.with === undefined) !== (input.withAlpha === undefined)) throw new LookupError('with and withAlpha go together: give both, or neither.');
-  const fg = findToken(data, input.fg, inThemeNamed);
-  const bg = findToken(data, input.bg, inThemeNamed);
-  const tint = input.with === undefined ? undefined : findToken(data, input.with, inThemeNamed);
+  const fg = findToken(data, input.fg, inContextNamed);
+  const bg = findToken(data, input.bg, inContextNamed);
+  const tint = input.with === undefined ? undefined : findToken(data, input.with, inContextNamed);
   const withAlpha = input.withAlpha === undefined ? undefined : unit('withAlpha', input.withAlpha);
   const alpha = input.alpha === undefined ? undefined : unit('alpha', input.alpha);
   const fgColor = colorOf(fg, 'foreground');

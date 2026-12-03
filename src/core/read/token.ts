@@ -2,7 +2,7 @@ import type { BlazonData, TokenItem, TokenType } from '../../types/index.js';
 import { tokenVariables } from '../tokens/formatters/css.js';
 import { typographyClassName } from '../tokens/names.js';
 import { findToken } from './lookup.js';
-import { inTheme } from './theme.js';
+import { contextFields, inContext, type ContextRef } from './theme.js';
 import { tokenRules, type TokenRules } from './rules.js';
 
 /** The names a token has in the CSS files `blazon tokens` writes. */
@@ -28,11 +28,13 @@ export function tokenNames(data: BlazonData, item: TokenItem): TokenNames {
 export interface TokenDescription {
   path: string;
   type?: TokenType;
-  /** CSS-ready, aliases resolved; with a theme, as that theme resolves it */
+  /** CSS-ready, aliases resolved; with a context, as that context resolves it */
   value: string | number;
-  /** With a theme: the value in the default tokens, only when the theme changes it */
+  /** With a context: the value in the default tokens, only when the context changes it */
   defaultValue?: string | number;
-  /** The theme the value is resolved in; absent for the default tokens */
+  /** The context the value is resolved in, as `modifier=name`; absent for the default tokens */
+  context?: string;
+  /** The theme the value is resolved in, when that context is one of the `theme` modifier */
   theme?: string;
   /** A composite token's parts, CSS-ready */
   parts?: Record<string, string | number>;
@@ -50,9 +52,9 @@ export interface TokenDescription {
 }
 
 /** Everything the brand says about one token, from the same compile every other command uses. */
-export function describeToken(data: BlazonData, typedPath: string, theme?: string): TokenDescription {
-  const item = findToken(theme === undefined ? data : inTheme(data, theme), typedPath, theme);
-  const was = theme === undefined ? undefined : findToken(data, typedPath);
+export function describeToken(data: BlazonData, typedPath: string, context?: ContextRef): TokenDescription {
+  const item = findToken(context === undefined ? data : inContext(data, context), typedPath, context);
+  const was = context === undefined ? undefined : findToken(data, typedPath);
   const contexts = (data.tokens.contexts ?? []).flatMap((c) =>
     c.tokens.filter((t) => t.path === item.path).map((t) => ({ modifier: c.modifier, context: c.context, selector: c.selector, value: t.value })),
   );
@@ -61,7 +63,7 @@ export function describeToken(data: BlazonData, typedPath: string, theme?: strin
     ...(item.type && { type: item.type }),
     value: item.value,
     ...(was && was.value !== item.value && { defaultValue: was.value }),
-    ...(theme !== undefined && { theme }),
+    ...(context !== undefined && contextFields(context)),
     ...(item.parts && { parts: item.parts }),
     ...(item.description && { description: item.description }),
     ...(item.deprecated && { deprecated: item.deprecated }),

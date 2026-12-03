@@ -1,7 +1,7 @@
 import pc from '../../core/colors.js';
 import { describeToken, isGroupPath, type TokenDescription } from '../../core/read/index.js';
 import { UsageError } from '../errors.js';
-import { asked, printRows, readBrand } from '../read.js';
+import { asked, printRows, readBrand, readContext } from '../read.js';
 import { ruleLines } from './rules.js';
 import type { Handler } from './types.js';
 
@@ -9,11 +9,12 @@ import type { Handler } from './types.js';
  * `get_token`, `blazon get <path>`: one token, as the brand states it. A group path is a list, and `blazon list` prints those.
  * Prints only; exits 0, or 2 when there is no such token or the path is a group.
  */
-export const getTokenHandler: Handler = async ({ path: typedPath, theme }, { dir }) => {
+export const getTokenHandler: Handler = async ({ path: typedPath, theme, context }, { dir }) => {
+  const inContext = readContext(theme, context);
   const { data } = await readBrand(dir);
   if (isGroupPath(data, String(typedPath)))
     throw new UsageError(`"${String(typedPath)}" is a group of tokens, not one token; \`blazon list ${String(typedPath)}\` lists its tokens.`, undefined, 'not-a-token');
-  const token = asked(() => describeToken(data, String(typedPath), theme as string | undefined));
+  const token = asked(() => describeToken(data, String(typedPath), inContext));
   return { command: 'get', passed: true, status: 0, body: { token }, text: () => printToken(token) };
 };
 
@@ -24,6 +25,7 @@ function printToken(token: TokenDescription): void {
     ['value', String(token.value)],
     ['default', token.defaultValue === undefined ? undefined : String(token.defaultValue)],
     ['theme', token.theme],
+    ['context', token.theme === undefined ? token.context : undefined],
     ['type', token.type],
     ['alias of', token.aliasOf && `{${token.aliasOf}}`],
     ['tier', token.tier],

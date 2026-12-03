@@ -4,7 +4,7 @@ export { LookupError, cleanPath, findToken } from './lookup.js';
 export { describeToken, tokenNames, type TokenDescription, type TokenNames } from './token.js';
 export { listTokens, isGroupPath, TIERS, type TokenList, type TokenListing } from './list.js';
 export { ruleEntries, tokenRules, allPairs, type RuleEntry, type TokenRules, type PairRule, type UsageRule, type LogoRule, type ReviewRule } from './rules.js';
-export { inTheme, themeNames, THEME_MODIFIER } from './theme.js';
+export { contextFields, contextLabel, contextLabels, contextPhrase, inContext, themeNames, THEME_MODIFIER, type ContextRef, type ReadContext } from './theme.js';
 export { measureContrast, measureColors, MEASURE_NOTE, type ContrastMeasure } from './contrast.js';
 export { canUse, canUseMany, withoutChecks, levelOf, CAN_ROLES, NON_TEXT_MINIMUM, type CanAnswer, type CanCheck, type CanRole } from './can.js';
 export { describeFonts, fontFaceCss, type FontsDescription, type FamilyUse, type FontFileEntry } from './fonts.js';
