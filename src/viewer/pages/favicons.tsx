@@ -35,7 +35,28 @@ function noteFor(view: { id: string }, favicons: Favicons): string | undefined {
  * files and the head snippet with the colors the set is drawn in, as the brand deck shows them. The images and the data
  * are the plugin's copy in the built site (favicons/), read at runtime.
  */
-export function FaviconsPage({ data, favicons }: { data: BlazonData; favicons: Favicons }) {
+export function FaviconsPage({ data, favicons, print = false }: { data: BlazonData; favicons: Favicons; print?: boolean }) {
+  // On screen the files table scrolls in its own box on a phone; the print book is paged and measured, and gets the bare table
+  const filesTable = favicons.files && favicons.files.length > 0 && (
+    <table data-favicons-files="" className="w-full text-left text-sm">
+      <thead>
+        <tr className="border-b">
+          <th className="py-2 pr-4 font-semibold">File</th>
+          <th className="py-2 pr-4 font-semibold">Size</th>
+          <th className="py-2 font-semibold">Use</th>
+        </tr>
+      </thead>
+      <tbody>
+        {favicons.files.map((row) => (
+          <tr key={row.file} className="border-b last:border-b-0">
+            <td className="py-2 pr-4 font-mono text-[13px]">{row.file}</td>
+            <td className="py-2 pr-4 text-muted-foreground">{row.size}</td>
+            <td className="py-2 text-muted-foreground">{row.use}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   const colors = COLOR_LABELS.flatMap(([key, label]) => (favicons.colors?.[key] ? [{ key, label, value: favicons.colors[key]! }] : []));
   return (
     <>
@@ -57,26 +78,13 @@ export function FaviconsPage({ data, favicons }: { data: BlazonData; favicons: F
         ))}
         {favicons.files && favicons.files.length > 0 && (
           <Section heading="Files" wide>
-            <div className="overflow-x-auto" tabIndex={0}>
-              <table data-favicons-files="" className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th className="py-2 pr-4 font-semibold">File</th>
-                    <th className="py-2 pr-4 font-semibold">Size</th>
-                    <th className="py-2 font-semibold">Use</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {favicons.files.map((row) => (
-                    <tr key={row.file} className="border-b last:border-b-0">
-                      <td className="py-2 pr-4 font-mono text-[13px]">{row.file}</td>
-                      <td className="py-2 pr-4 text-muted-foreground">{row.size}</td>
-                      <td className="py-2 text-muted-foreground">{row.use}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {print ? (
+              filesTable
+            ) : (
+              <div className="overflow-x-auto" tabIndex={0}>
+                {filesTable}
+              </div>
+            )}
           </Section>
         )}
         {favicons.head && (

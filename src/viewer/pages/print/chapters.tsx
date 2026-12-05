@@ -31,7 +31,7 @@ function referenceChapters(view: BlazonData): Chapter[] {
 
 /** The Favicons chapter, when the site has the plugin's data: after the guidelines, as the brand deck ends with it. */
 function faviconsChapters(data: BlazonData, favicons: Favicons | null | undefined): Chapter[] {
-  return favicons ? [{ id: 'favicons', title: 'Favicons', body: () => <FaviconsPage data={data} favicons={favicons} /> }] : [];
+  return favicons ? [{ id: 'favicons', title: 'Favicons', body: () => <FaviconsPage data={data} favicons={favicons} print /> }] : [];
 }
 
 /** The chapters a print hash asks for. */

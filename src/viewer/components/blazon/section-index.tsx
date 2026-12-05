@@ -59,6 +59,9 @@ export function SectionIndex() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the missing list is the point, as the comment above says
   useEffect(() => {
     const page = ref.current?.closest('main');
+    // The print book hides this bar (pages/print/css.ts) and must never wait on it: its tabs measure and re-render, and a
+    // page that does not stop changing is a page the browser cannot print
+    if (page?.hasAttribute('data-print-book')) return;
     const sections = [...(page?.querySelectorAll<HTMLElement>('section[data-section]') ?? [])];
     const counts = new Map<string, number>();
     for (const s of sections) counts.set(s.dataset.section!, (counts.get(s.dataset.section!) ?? 0) + 1);

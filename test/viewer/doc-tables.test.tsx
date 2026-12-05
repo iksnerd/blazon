@@ -9,6 +9,7 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, DocItem } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 import { DocPage } from '../../src/viewer/pages/doc';
+import { SectionIndex } from '../../src/viewer/components/blazon/section-index';
 import { scrollTables } from '../../src/viewer/lib/markup/scroll-tables';
 
 // A table wider than a phone must scroll inside its own box: 16 of 37 pages scrolled sideways at 390px because of one.
@@ -53,6 +54,30 @@ describe('tables in the print book', () => {
     const table = container.querySelector('table')!;
     expect(table.parentElement!.hasAttribute('data-print-split')).toBe(true);
     expect(container.querySelector('.overflow-x-auto')).toBeNull();
+  });
+});
+
+describe('the section index in the print book', () => {
+  it('builds no tabs, because the book hides the bar and must not wait on it', () => {
+    const sections = ['One', 'Two', 'Three', 'Four'].map((name) => <section key={name} id={name} data-section={name} />);
+    const { container } = render(
+      <main data-print-book="">
+        <SectionIndex />
+        {sections}
+      </main>,
+    );
+    expect(container.querySelector('[data-section-index]')).not.toBeNull();
+    expect(container.querySelector('[role="tab"]')).toBeNull();
+  });
+  it('still builds them on screen', () => {
+    const sections = ['One', 'Two', 'Three', 'Four'].map((name) => <section key={name} id={name} data-section={name} />);
+    const { container } = render(
+      <main>
+        <SectionIndex />
+        {sections}
+      </main>,
+    );
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(4);
   });
 });
 
