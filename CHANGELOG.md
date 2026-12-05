@@ -6,6 +6,20 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.13.1 (2026-12-05)
+
+### Fixed
+
+- The "On this page" row of section links is a proper tab list: arrow keys move
+  between the sections, the current one is announced as selected, and each link
+  is 44px tall on a narrow screen.
+- The viewer's dark-mode button reports its state with `aria-pressed`, the viewer follows the system's dark preference on a first visit, and the menu, search and dark-mode controls are 44px touch targets on small screens.
+- The viewer's top-bar search is a combobox: it announces itself and its open state to assistive technology and suggests matching pages and tokens as you type. Choosing one opens it; Enter still opens the full results.
+- A table in a doc page scrolls inside its own box on a phone instead of
+  widening the page, long inline code and links wrap, and the sidebar rail and
+  buttons animate only the properties that change.
+- The viewer's shadcn components name the properties they animate instead of `transition-all`, and the favicons file table scrolls inside its own box on a narrow screen instead of widening the page.
+
 ## 0.13.0 (2026-12-03)
 
 ### Added
