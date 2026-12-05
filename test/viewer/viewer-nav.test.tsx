@@ -46,12 +46,12 @@ describe.skipIf(!PRESENT)('section index', () => {
     await act(async () => {});
     const index = main().getByRole('navigation', { name: 'On this page' });
     const links = within(index)
-      .getAllByRole('button')
+      .getAllByRole('tab')
       .map((b) => b.textContent);
     expect(links).toEqual(expect.arrayContaining(['Neutral', 'Primary', 'Secondary']));
 
     await act(async () => {
-      fireEvent.click(within(index).getByRole('button', { name: 'Primary' }));
+      fireEvent.click(within(index).getByRole('tab', { name: 'Primary' }));
     });
     expect(scrolled).toEqual(['section-primary-color-primary']);
   });
@@ -61,7 +61,7 @@ describe.skipIf(!PRESENT)('section index', () => {
     await act(async () => {});
     const index = main().getByRole('navigation', { name: 'On this page' });
     const proportions = within(index)
-      .getAllByRole('button')
+      .getAllByRole('tab')
       .filter((b) => b.textContent?.startsWith('Proportions'));
     // One per group that documents a proportion (Auth0: the palette rule on color, and slide 84's web usage)
     const groups = data.tokens.groupMeta.filter((g) => g.blazon.proportion).map((g) => g.path);

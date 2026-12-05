@@ -181,7 +181,7 @@
   .blazon-prose p,
   .blazon-prose ul,
   .blazon-prose ol,
-  .blazon-prose table {
+  .blazon-table-scroll {
     margin: 0 0 1em;
   }
   .blazon-prose ul {
@@ -200,10 +200,16 @@
     color: var(--blazon-link);
     text-decoration: underline;
     text-underline-offset: 2px;
+    overflow-wrap: anywhere;
   }
+  /* A long unbroken identifier or URL wraps instead of widening the page; a code block keeps its line and scrolls */
   .blazon-prose code {
     font-family: var(--font-mono);
     font-size: 0.86em;
+    overflow-wrap: anywhere;
+  }
+  .blazon-prose pre code {
+    overflow-wrap: normal;
   }
   /* A long line of code scrolls inside its block instead of widening the page on a phone */
   .blazon-prose pre {
@@ -214,6 +220,11 @@
   }
   .blazon-prose img {
     max-width: 100%;
+  }
+  /* A table wider than the screen scrolls inside this wrapper (scroll-tables.ts); it is a tab stop so a keyboard can scroll it */
+  .blazon-table-scroll:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   .blazon-prose table {
     border-collapse: collapse;

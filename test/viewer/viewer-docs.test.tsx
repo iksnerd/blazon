@@ -556,15 +556,39 @@ describe('the jump links on a guideline page', () => {
     openViewer('#doc/guide', withDoc(four));
     await act(async () => {});
     const index = main().getByRole('navigation', { name: 'On this page' });
+    expect(within(index).getByRole('tablist')).toBeTruthy();
     expect(
       within(index)
-        .getAllByRole('button')
+        .getAllByRole('tab')
         .map((b) => b.textContent),
     ).toEqual(['One', 'Two b', 'Three', 'Four']);
+    expect(
+      within(index)
+        .getAllByRole('tab')
+        .filter((t) => t.getAttribute('aria-selected') === 'true'),
+    ).toHaveLength(1);
     await act(async () => {
-      fireEvent.click(within(index).getByRole('button', { name: 'Two b' }));
+      fireEvent.click(within(index).getByRole('tab', { name: 'Two b' }));
     });
     expect(scrolled).toEqual(['section-two-b']);
+  });
+
+  it('move focus between tabs with the arrow keys, without scrolling', async () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    openViewer('#doc/guide', withDoc(four));
+    await act(async () => {});
+    const tabs = within(main().getByRole('navigation', { name: 'On this page' })).getAllByRole('tab');
+    await act(async () => {
+      tabs[0]!.focus();
+    });
+    await act(async () => {
+      fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(scrolled).toEqual([]);
   });
 
   it('give two sections with the same heading, and a heading of only symbols, ids of their own, and each link goes to its own', async () => {
@@ -579,7 +603,7 @@ describe('the jump links on a guideline page', () => {
     expect(ids.every(Boolean)).toBe(true);
     expect(ids[0]).toBe('section-examples');
     expect(ids[1]).toBe('section-examples-2');
-    const buttons = within(main().getByRole('navigation', { name: 'On this page' })).getAllByRole('button');
+    const buttons = within(main().getByRole('navigation', { name: 'On this page' })).getAllByRole('tab');
     for (const button of [buttons[1]!, buttons[2]!]) {
       await act(async () => {
         fireEvent.click(button);

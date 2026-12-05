@@ -1,0 +1,1 @@
+The viewer's top-bar search is a combobox: it announces itself and its open state to assistive technology and suggests matching pages and tokens as you type. Choosing one opens it; Enter still opens the full results.

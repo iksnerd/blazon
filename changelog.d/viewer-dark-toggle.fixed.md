@@ -1,0 +1,1 @@
+The viewer's dark-mode button reports its state with `aria-pressed`, the viewer follows the system's dark preference on a first visit, and the menu, search and dark-mode controls are 44px touch targets on small screens.

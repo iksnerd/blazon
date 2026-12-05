@@ -200,7 +200,9 @@ describe.skipIf(!PRESENT)('all tokens and search', () => {
   it('searches tokens and pages from the sidebar', async () => {
     openViewer('#tokens/colors');
     await act(async () => {
-      fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'Indigo' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'Indigo' } });
+      // Enter closes the suggestions, which hide the page from assistive technology while open
+      fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search' }), { key: 'Enter' });
     });
     expect(main().getByRole('heading', { level: 1, name: 'Search: indigo' })).toBeTruthy();
     // In the table and in the phone list; CSS shows one of them
@@ -211,14 +213,70 @@ describe.skipIf(!PRESENT)('all tokens and search', () => {
   it('ends the search when the reader picks a page', async () => {
     openViewer('#tokens/colors');
     await act(async () => {
-      fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'indigo' } });
+      fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'indigo' } });
     });
     await act(async () => {
       window.location.hash = '#review';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
     expect(main().getByRole('heading', { level: 1, name: 'Review' })).toBeTruthy();
-    expect((screen.getByRole('searchbox', { name: 'Search' }) as HTMLInputElement).value).toBe('');
+    expect((screen.getByRole('combobox', { name: 'Search' }) as HTMLInputElement).value).toBe('');
+  });
+});
+
+describe('site search', () => {
+  const box = () => screen.getByRole('combobox', { name: 'Search' });
+
+  it('opens a list of suggestions as the reader types', async () => {
+    openViewer('#tokens/colors');
+    expect(box().getAttribute('aria-expanded')).toBe('false');
+    await act(async () => {
+      fireEvent.change(box(), { target: { value: data.docs[0]!.title.slice(0, 3) } });
+    });
+    expect(box().getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('listbox')).toBeTruthy();
+  });
+
+  it('says so when nothing matches', async () => {
+    openViewer('#tokens/colors');
+    await act(async () => {
+      fireEvent.change(box(), { target: { value: 'zzzz-no-such-thing' } });
+    });
+    expect(await screen.findByText('No matches')).toBeTruthy();
+  });
+
+  it('opens a chosen page and ends the search', async () => {
+    openViewer('#tokens/colors');
+    const doc = data.docs[0]!;
+    await act(async () => {
+      fireEvent.change(box(), { target: { value: doc.title } });
+    });
+    await click(screen.getAllByRole('option', { name: doc.title })[0]!);
+    expect(window.location.hash).toBe(`#doc/${doc.slug}`);
+    expect((box() as HTMLInputElement).value).toBe('');
+  });
+
+  it('opens a chosen token on the page that holds it', async () => {
+    openViewer('#doc/' + data.docs[0]!.slug);
+    const token = data.tokens.items.find((t) => t.type === 'color')!;
+    await act(async () => {
+      fireEvent.change(box(), { target: { value: token.path } });
+    });
+    await click(screen.getAllByRole('option', { name: token.path })[0]!);
+    expect(window.location.hash).toBe(`#tokens/colors?token=${token.path}`);
+    expect((box() as HTMLInputElement).value).toBe('');
+  });
+
+  it('keeps Enter on the full results when no suggestion is highlighted', async () => {
+    openViewer('#tokens/colors');
+    const query = data.docs[0]!.title;
+    await act(async () => {
+      fireEvent.change(box(), { target: { value: query } });
+    });
+    await act(async () => {
+      fireEvent.keyDown(box(), { key: 'Enter' });
+    });
+    expect(main().getByRole('heading', { level: 1, name: `Search: ${query.toLowerCase()}` })).toBeTruthy();
   });
 });
 
@@ -453,8 +511,35 @@ describe.skipIf(!PRESENT)('the brand book wears the brand', () => {
     expect(screen.getByAltText(data.title).getAttribute('src')).toBe(data.logo!.onDark);
     expect(localStorage.getItem('blazon-mode')).toBe('dark');
 
-    await click(screen.getByRole('button', { name: 'Light mode' }));
+    await click(screen.getByRole('button', { name: 'Dark mode' }));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('reports the mode on the toggle with aria-pressed and keeps its name', async () => {
+    localStorage.clear();
+    openViewer('#tokens/colors');
+    const toggle = () => screen.getByRole('button', { name: 'Dark mode' });
+    expect(toggle().getAttribute('aria-pressed')).toBe('false');
+    await click(toggle());
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('starts dark when the system prefers dark and no choice is stored, and lets a stored choice win', () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...original(query), matches: query === '(prefers-color-scheme: dark)' })) as typeof window.matchMedia;
+    try {
+      localStorage.clear();
+      openViewer('#tokens/colors');
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(screen.getByRole('button', { name: 'Dark mode' }).getAttribute('aria-pressed')).toBe('true');
+      cleanup();
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('blazon-mode', 'light');
+      openViewer('#tokens/colors');
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it('shows fresh data when blazon dev pushes an update', async () => {
@@ -467,17 +552,21 @@ describe.skipIf(!PRESENT)('the brand book wears the brand', () => {
 });
 
 describe.skipIf(!PRESENT)('resolver contexts', () => {
+  // The Locale and Theme contexts are tabs when a modifier has 2 to 4 of them (context-switcher.tsx)
+  const tab = (label: string, value: string) => within(screen.getByRole('tablist', { name: label })).getByRole('tab', { name: new RegExp(`^${value}`, 'i') });
   async function choose(label: string, value: string) {
-    await act(async () => {
-      fireEvent.change(screen.getByRole('combobox', { name: label }), { target: { value } });
-    });
+    await click(tab(label, value));
   }
 
-  it('offers one select per modifier, the default labelled', () => {
+  it('offers one tab list per modifier, the default labelled', () => {
     openViewer('#tokens/typography');
-    const locale = screen.getByRole('combobox', { name: 'Locale' }) as HTMLSelectElement;
-    expect([...locale.options].map((o) => o.text)).toEqual(['en (default)', 'ja', 'de', 'fr']);
-    expect(locale.value).toBe('en');
+    const locale = screen.getByRole('tablist', { name: 'Locale' });
+    expect(
+      within(locale)
+        .getAllByRole('tab')
+        .map((o) => o.textContent),
+    ).toEqual(['En (default)', 'Ja', 'De', 'Fr']);
+    expect(tab('Locale', 'en').getAttribute('aria-selected')).toBe('true');
   });
 
   it('shows the tokens as the chosen context resolves them, and remembers the choice', async () => {
@@ -490,7 +579,7 @@ describe.skipIf(!PRESENT)('resolver contexts', () => {
 
     cleanup();
     openViewer('#tokens/typography');
-    expect((screen.getByRole('combobox', { name: 'Locale' }) as HTMLSelectElement).value).toBe('de');
+    expect(tab('Locale', 'de').getAttribute('aria-selected')).toBe('true');
     expect(main().getByText('Inter Semibold 56/64px')).toBeTruthy();
   });
 
@@ -538,7 +627,7 @@ describe.skipIf(!PRESENT)('resolver contexts', () => {
 
   it('shows no switcher for a brand without a resolver document', () => {
     openViewer('#tokens/typography', { ...data, tokens: { ...data.tokens, modifiers: undefined, contexts: undefined } });
-    expect(screen.queryByRole('combobox', { name: 'Locale' })).toBeNull();
+    expect(screen.queryByRole('tablist', { name: 'Locale' })).toBeNull();
   });
 });
 
@@ -615,8 +704,8 @@ describe.skipIf(!PRESENT)('app shell (shadcn sidebar-07 layout)', () => {
     };
     openViewer('#tokens/colors', brand);
     const swatch = () => document.querySelector(`[data-token="${token.path}"]`)!.textContent;
-    expect(screen.queryByRole('combobox', { name: 'Theme' })).toBeNull();
-    expect(screen.getByRole('combobox', { name: 'Locale' })).toBeTruthy();
+    expect(screen.queryByRole('tablist', { name: 'Theme' })).toBeNull();
+    expect(screen.getByRole('tablist', { name: 'Locale' })).toBeTruthy();
     expect(swatch()).not.toContain('#010203');
 
     await click(screen.getByRole('button', { name: 'Dark mode' }));
@@ -674,7 +763,7 @@ describe.skipIf(!PRESENT)('app shell (shadcn sidebar-07 layout)', () => {
       openViewer('#tokens/colors');
       await click(screen.getByRole('button', { name: 'Menu' }));
       const drawer = within(await screen.findByRole('dialog'));
-      expect(drawer.getByRole('combobox', { name: 'Locale' })).toBeTruthy();
+      expect(drawer.getByRole('tablist', { name: 'Locale' })).toBeTruthy();
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
     }
@@ -683,10 +772,10 @@ describe.skipIf(!PRESENT)('app shell (shadcn sidebar-07 layout)', () => {
   it('keeps search, the contexts and the mode in the top bar, not in the sidebar', () => {
     openViewer('#tokens/colors');
     const topBar = within(screen.getByRole('navigation', { name: 'breadcrumb' }).closest('header')!);
-    expect(topBar.getByRole('searchbox', { name: 'Search' })).toBeTruthy();
+    expect(topBar.getByRole('combobox', { name: 'Search' })).toBeTruthy();
     expect(topBar.getByRole('button', { name: 'Dark mode' })).toBeTruthy();
     const sidebar = within(document.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]')!);
-    expect(sidebar.queryByRole('searchbox')).toBeNull();
+    expect(sidebar.queryByRole('combobox', { name: 'Search' })).toBeNull();
     expect(sidebar.queryByRole('button', { name: /mode/ })).toBeNull();
   });
 });

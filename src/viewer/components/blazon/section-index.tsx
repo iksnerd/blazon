@@ -1,3 +1,4 @@
+import { Tabs } from '@base-ui/react/tabs';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -8,6 +9,22 @@ interface Entry {
 
 /** Below this many sections a page is short enough to scroll. */
 const MIN_SECTIONS = 4;
+
+const XL_QUERY = '(min-width: 1280px)';
+
+/** Whether the viewport is xl wide, where the index is a column instead of a bar. matchMedia is missing in jsdom. */
+function useIsXl(): boolean {
+  const [isXl, setIsXl] = useState(() => window.matchMedia?.(XL_QUERY).matches ?? false);
+  useEffect(() => {
+    const query = window.matchMedia?.(XL_QUERY);
+    if (!query) return;
+    const onChange = () => setIsXl(query.matches);
+    onChange();
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+  return isXl;
+}
 
 /**
  * The section being read: the last whose top has reached its own scroll margin, which is where a jump to it puts it (the
@@ -36,6 +53,7 @@ export function SectionIndex() {
   const ref = useRef<HTMLElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [active, setActive] = useState<string>();
+  const isXl = useIsXl();
 
   // No dependency list: the page's sections change whenever it re-renders (new data, another context)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the missing list is the point, as the comment above says
@@ -71,10 +89,10 @@ export function SectionIndex() {
   // An id the page no longer lists marks nothing
   const marked = entries.some((entry) => entry.id === active) ? active : undefined;
 
-  // Keep the marked link in view when the bar is wider than the screen
+  // Keep the marked tab in view when the bar is wider than the screen
   useEffect(() => {
     const bar = ref.current?.firstElementChild;
-    const link = bar?.querySelector<HTMLElement>('[aria-current="true"]');
+    const link = bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (bar instanceof HTMLElement && link && (link.offsetLeft < bar.scrollLeft || link.offsetLeft + link.offsetWidth > bar.scrollLeft + bar.clientWidth)) {
       bar.scrollTo?.({ left: link.offsetLeft - 24 });
     }
@@ -90,30 +108,38 @@ export function SectionIndex() {
       className="sticky top-14 z-[5] border-b bg-background/95 backdrop-blur xl:h-0 xl:border-b-0 xl:bg-transparent xl:backdrop-blur-none"
     >
       {entries.length >= MIN_SECTIONS && (
-        // The page gutter (GUTTER in page.tsx, which imports this file)
-        <div className="flex gap-1.5 overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:flex-col xl:gap-0 xl:overflow-y-auto xl:px-0 xl:py-0">
+        // The page gutter (GUTTER in page.tsx, which imports this file). The primitives are used instead of ui/tabs.tsx: its
+        // wrappers hard-code the h-8 height and the bg-muted pill, which group-data variants cannot override cleanly.
+        // There is no panel: a tab jumps to its section, and the sections are the content. Arrowing moves focus only
+        // (activateOnFocus stays off) so it does not scroll the page.
+        <Tabs.Root
+          value={marked ?? null}
+          orientation={isXl ? 'vertical' : 'horizontal'}
+          className="overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto xl:px-0 xl:py-0"
+        >
           <p className="hidden pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase xl:block">On this page</p>
-          {entries.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-current={entry.id === marked ? 'true' : undefined}
-              className={cn(
-                'shrink-0 rounded-[2px] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
-                'xl:rounded-none xl:border-0 xl:border-l-2 xl:border-transparent xl:py-1.5 xl:text-left xl:whitespace-normal xl:text-muted-foreground xl:hover:bg-transparent xl:hover:text-foreground',
-                entry.id === marked &&
-                  'border-primary bg-primary text-primary-foreground hover:bg-primary xl:border-l-primary xl:bg-transparent xl:font-semibold xl:text-foreground',
-              )}
-              onClick={() =>
-                document
-                  .getElementById(entry.id)
-                  ?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-              }
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+          <Tabs.List className="flex gap-1.5 xl:flex-col xl:gap-0">
+            {entries.map((entry) => (
+              <Tabs.Tab
+                key={entry.id}
+                value={entry.id}
+                // onClick, not onValueChange: that does not fire for the tab already marked, which must still scroll back to its section
+                onClick={() =>
+                  document
+                    .getElementById(entry.id)
+                    ?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+                }
+                className={cn(
+                  'min-h-11 shrink-0 rounded-[2px] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
+                  'xl:min-h-0 xl:rounded-none xl:border-0 xl:border-l-2 xl:border-transparent xl:py-1.5 xl:text-left xl:whitespace-normal xl:text-muted-foreground xl:hover:bg-transparent xl:hover:text-foreground',
+                  'data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary xl:data-active:border-l-primary xl:data-active:bg-transparent xl:data-active:font-semibold xl:data-active:text-foreground',
+                )}
+              >
+                {entry.label}
+              </Tabs.Tab>
+            ))}
+          </Tabs.List>
+        </Tabs.Root>
       )}
     </nav>
   );

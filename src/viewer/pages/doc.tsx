@@ -17,6 +17,7 @@ import { badgeColorCodes } from '@/lib/theme/color-badges';
 import { linkTokenPaths } from '@/lib/tokens/token-links';
 import { splitCodeBlocks } from '@/lib/markup/code-fences';
 import { alignNumericColumns } from '@/lib/markup/numeric-columns';
+import { scrollTables } from '@/lib/markup/scroll-tables';
 import { DocCode } from '@/components/blazon/doc-code';
 import { EmailSignature } from '@/components/blazon/email-signature';
 import { ColorText } from '@/components/blazon/color-text';
@@ -127,7 +128,9 @@ function DocBody({ html, data }: { html: string; data: BlazonData }) {
     splitCodeBlocks(prose).forEach((piece, j) => {
       if ('code' in piece) blocks.push(<DocCode key={`${i}-${j}`} code={piece.code} language={piece.language} />);
       else if (piece.html)
-        blocks.push(<div key={`${i}-${j}`} data-print-split="" dangerouslySetInnerHTML={{ __html: badgeColorCodes(linkTokenPaths(alignNumericColumns(piece.html), data)) }} />);
+        blocks.push(
+          <div key={`${i}-${j}`} data-print-split="" dangerouslySetInnerHTML={{ __html: badgeColorCodes(linkTokenPaths(scrollTables(alignNumericColumns(piece.html)), data)) }} />,
+        );
     });
     const kind = parts[i + 1];
     const args = (parts[i + 2] ?? '').split(/\s+/).filter(Boolean);
@@ -250,7 +253,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
       )}
       {/* The print book is one long flow cut into slides: an index and the room it asks for would only narrow the measure */}
       {!print && <SectionIndex />}
-      <article data-page-body="" className={GUTTER}>
+      <article data-page-body="" className={cn(GUTTER, 'min-w-0')}>
         {sections.map(({ section, text, id }, index) => {
           return (
             <section

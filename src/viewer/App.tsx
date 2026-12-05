@@ -6,15 +6,16 @@ import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } fro
 import { notify } from '@/lib/copy';
 import { useFavicons, type Favicons } from '@/lib/favicons';
 import { contextFor, effectiveData, modeModifier, useSelectedContexts, withMode } from '@/lib/theme/contexts';
-import { MenuIcon, MoonIcon, SearchIcon, SunIcon } from 'lucide-react';
+import { MenuIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
+import { SiteSearch } from '@/components/blazon/site-search';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/toast';
+import { Toggle } from '@/components/ui/toggle';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DocPage } from '@/pages/doc';
 import { SearchPage } from '@/pages/tokens';
@@ -83,7 +84,7 @@ const KEEP_OPEN = () => undefined;
 function MenuButton() {
   const { toggleSidebar } = useSidebar();
   return (
-    <Button variant="ghost" size="icon" aria-label="Menu" className="-ml-1 lg:hidden" onClick={toggleSidebar}>
+    <Button variant="ghost" size="icon" aria-label="Menu" className="-ml-1 size-11 md:size-8 lg:hidden" onClick={toggleSidebar}>
       <MenuIcon />
     </Button>
   );
@@ -164,22 +165,12 @@ export function App() {
             </Breadcrumb>
             {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
             <div className="ml-auto flex min-w-0 items-center gap-2">
-              <label className="relative min-w-0">
-                <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search tokens and pages"
-                  aria-label="Search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="h-8 w-[clamp(140px,28vw,320px)] pl-8"
-                />
-              </label>
+              <SiteSearch data={view} query={query} onQueryChange={setQuery} />
               <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
               <ConnectAgent />
-              <Button variant="ghost" size="icon" aria-label={mode === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')}>
+              <Toggle aria-label="Dark mode" pressed={mode === 'dark'} onPressedChange={(pressed) => setMode(pressed ? 'dark' : 'light')} className="size-11 md:size-8">
                 {mode === 'dark' ? <SunIcon /> : <MoonIcon />}
-              </Button>
+              </Toggle>
             </div>
           </header>
           <div className="flex flex-1">

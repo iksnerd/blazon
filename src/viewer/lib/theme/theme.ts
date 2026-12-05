@@ -82,24 +82,31 @@ const MODE_KEY = 'blazon-mode';
 
 function readMode(): Mode {
   try {
-    return localStorage.getItem(MODE_KEY) === 'dark' ? 'dark' : 'light';
+    const stored = localStorage.getItem(MODE_KEY);
+    if (stored) return stored === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'light';
+    // Storage can be refused; the system's preference decides.
   }
+  // jsdom and old engines have no matchMedia
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** Light or dark, remembered per viewer. Dark is the brand's inverse pair. */
+/** Light or dark. A stored choice wins; before one is made the system's preference decides, and only a choice is stored. Dark is the brand's inverse pair. */
 export function useMode(): [Mode, (mode: Mode) => void] {
   const [mode, setMode] = useState(readMode);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', mode === 'dark');
+  }, [mode]);
+
+  const chooseMode = (chosen: Mode) => {
+    setMode(chosen);
     try {
-      localStorage.setItem(MODE_KEY, mode);
+      localStorage.setItem(MODE_KEY, chosen);
     } catch {
       // Private windows can refuse storage; the mode still applies for this visit.
     }
-  }, [mode]);
+  };
 
-  return [mode, setMode];
+  return [mode, chooseMode];
 }

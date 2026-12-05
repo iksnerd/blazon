@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { hasReference, referencePath } from '../support/reference';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
@@ -64,7 +64,7 @@ describe.skipIf(!PRESENT)('a guideline page in a context', () => {
     render(<App />);
     const display = () => document.querySelector<HTMLElement>('main [data-token="font.family.display"]')!.textContent!;
     expect(display()).not.toContain('Kinto');
-    fireEvent.change(screen.getByLabelText('Locale'), { target: { value: 'ja' } });
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Locale' })).getByRole('tab', { name: /^ja/i }));
     await waitFor(() => expect(display()).toContain('Kinto'));
   });
 });
