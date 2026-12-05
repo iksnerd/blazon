@@ -64,7 +64,7 @@ The brand book looks like the brand it documents. Each theme role takes its valu
 
 A role that points at a token that does not exist is an error (`theme-unresolved`). A role you leave out takes blazon's neutral default: white, black and grey with an indigo-blue accent.
 
-The brand book has a light and a dark mode, switched at the right of the top bar. Dark mode uses your `inverse` as the background and `inverseText` as the text.
+The brand book has a light and a dark mode, switched at the right of the top bar. A reader who has not chosen yet gets the mode their operating system asks for (`prefers-color-scheme`); the choice, once made, is remembered in the browser and wins. Dark mode uses your `inverse` as the background and `inverseText` as the text.
 
 When the resolver has a modifier named `theme` with a `light` and a `dark` context ([chapter 4](04-contexts.md)), the same switch picks that context, so the brand's own dark tokens show whenever the book is dark, and the modifier gets no select of its own. The roles are then already the dark values, so dark mode is painted from `background` and `text` as that context sets them, and not from `inverse`: a dark context that changes the `inverse` token cannot turn the page light.
 
