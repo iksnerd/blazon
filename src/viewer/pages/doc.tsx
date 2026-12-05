@@ -118,8 +118,12 @@ function expandDirectives(html: string, data: BlazonData): string {
 
 const PLACEHOLDER = new RegExp(`<div data-blazon-(${ARGUED})="([^"]*)"></div>`, 'g');
 
-/** A section body: prose, with token paths linked, and live token cards or asset figures where the doc asked for them. */
-function DocBody({ html, data }: { html: string; data: BlazonData }) {
+/**
+ * A section body: prose, with token paths linked, and live token cards or asset figures where the doc asked for them. A
+ * table scrolls in its own box on screen; the print book gets none, because its splitter cuts a table by its rows and the
+ * box would stand between the block and them.
+ */
+function DocBody({ html, data, print = false }: { html: string; data: BlazonData; print?: boolean }) {
   // split() with two capture groups repeats [prose, kind, args]; the prose comes first and last
   const parts = html.split(PLACEHOLDER);
   const blocks = [];
@@ -129,7 +133,11 @@ function DocBody({ html, data }: { html: string; data: BlazonData }) {
       if ('code' in piece) blocks.push(<DocCode key={`${i}-${j}`} code={piece.code} language={piece.language} />);
       else if (piece.html)
         blocks.push(
-          <div key={`${i}-${j}`} data-print-split="" dangerouslySetInnerHTML={{ __html: badgeColorCodes(linkTokenPaths(scrollTables(alignNumericColumns(piece.html)), data)) }} />,
+          <div
+            key={`${i}-${j}`}
+            data-print-split=""
+            dangerouslySetInnerHTML={{ __html: badgeColorCodes(linkTokenPaths(print ? alignNumericColumns(piece.html) : scrollTables(alignNumericColumns(piece.html)), data)) }}
+          />,
         );
     });
     const kind = parts[i + 1];
@@ -271,7 +279,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
                   <h2 className="text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: section.heading }} />
                 </div>
               )}
-              <DocBody html={section.body} data={data} />
+              <DocBody html={section.body} data={data} print={print} />
             </section>
           );
         })}

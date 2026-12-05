@@ -181,8 +181,15 @@
   .blazon-prose p,
   .blazon-prose ul,
   .blazon-prose ol,
+  .blazon-prose table {
+    margin: 0 0 1em;
+  }
+  /* On screen the box carries the table's margin; the print book has no box, so its tables keep their own */
   .blazon-table-scroll {
     margin: 0 0 1em;
+  }
+  .blazon-table-scroll > table {
+    margin: 0;
   }
   .blazon-prose ul {
     list-style: disc;
@@ -200,15 +207,18 @@
     color: var(--blazon-link);
     text-decoration: underline;
     text-underline-offset: 2px;
-    overflow-wrap: anywhere;
   }
-  /* A long unbroken identifier or URL wraps instead of widening the page; a code block keeps its line and scrolls */
   .blazon-prose code {
     font-family: var(--font-mono);
     font-size: 0.86em;
+  }
+  /* A long unbroken identifier or URL wraps instead of widening the page; a code block keeps its line and scrolls. Not in
+     the print book, whose pages are counted and set by what the text did before. */
+  main:not([data-print-book]) .blazon-prose a,
+  main:not([data-print-book]) .blazon-prose code {
     overflow-wrap: anywhere;
   }
-  .blazon-prose pre code {
+  main:not([data-print-book]) .blazon-prose pre code {
     overflow-wrap: normal;
   }
   /* A long line of code scrolls inside its block instead of widening the page on a phone */

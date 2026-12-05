@@ -8,6 +8,7 @@ import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, DocItem } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
+import { DocPage } from '../../src/viewer/pages/doc';
 import { scrollTables } from '../../src/viewer/lib/markup/scroll-tables';
 
 // A table wider than a phone must scroll inside its own box: 16 of 37 pages scrolled sideways at 390px because of one.
@@ -41,6 +42,17 @@ describe('tables in a doc page', () => {
     const box = table.parentElement!;
     expect(box.classList.contains('overflow-x-auto')).toBe(true);
     expect(box.getAttribute('tabindex')).toBe('0');
+  });
+});
+
+describe('tables in the print book', () => {
+  // The print splitter cuts a table by its rows, so a box between the block and the table made every book wait forever
+  it('have no scroll box, so the splitter finds the table directly under its block', () => {
+    const doc: DocItem = { slug: 'guide', filePath: 'docs/guide.md', title: 'Guide', order: 99, meta: {}, sections: [], markdown: '', html: `<h2>Tokens</h2>${TABLE}` };
+    const { container } = render(<DocPage data={data} doc={doc} mode="light" print />);
+    const table = container.querySelector('table')!;
+    expect(table.parentElement!.hasAttribute('data-print-split')).toBe(true);
+    expect(container.querySelector('.overflow-x-auto')).toBeNull();
   });
 });
 
