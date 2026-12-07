@@ -6,6 +6,19 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.14.0 (2026-12-07)
+
+### Added
+
+- `blazon.press-kit` writes `press-kit.json`, a manifest of every file in the kit
+  (kind, role, type, size, SHA-256, image size and alt), in the kit and the zip,
+  with a JSON Schema and a `<name>.manifest.json` beside the zip that adds the
+  zip's own hash. The new `include` option bundles the brand book PDF
+  (`blazon.print-book`) and the social cards (`blazon.social-cards`) into
+  `books/` and `social/`, and the `press` asset category is copied to `press/`.
+- An asset sidecar can state `alt`, one plain line of up to 200 characters that
+  says what the image shows. Any category may have it.
+
 ## 0.13.1 (2026-12-05)
 
 ### Fixed
