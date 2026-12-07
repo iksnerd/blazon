@@ -1,0 +1,15 @@
+{
+  "description": "Ink on light surfaces: the lantern and the wordmark. Clear space is the height of the lantern's roof, 6 of the mark's 40 units, 12px at the file's 80px height.",
+  "lockup": "horizontal",
+  "background": "light",
+  "clearSpace": {
+    "value": 12,
+    "unit": "px"
+  },
+  "minSize": {
+    "height": {
+      "value": 28,
+      "unit": "px"
+    }
+  }
+}

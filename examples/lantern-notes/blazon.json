@@ -1,0 +1,89 @@
+{
+  "title": "Lantern Notes Brand Book",
+  "description": "The identity of Lantern Notes, a note-taking app: logo, color, type, icons and voice.",
+  "sections": [
+    "intro",
+    "logo",
+    "color",
+    "typography",
+    "icons",
+    "voice"
+  ],
+  "customSections": [
+    {
+      "id": "voice",
+      "title": "Voice"
+    }
+  ],
+  "tokensDir": "./tokens",
+  "docsDir": "./docs",
+  "assetsDir": "./assets",
+  "outDir": "./dist/site",
+  "tokensOutDir": "./dist/tokens",
+  "port": 3000,
+  "logo": {
+    "onLight": "./assets/logos/lantern-ink.svg",
+    "onDark": "./assets/logos/lantern-paper.svg"
+  },
+  "theme": {
+    "background": "surface.background",
+    "canvas": "surface.canvas",
+    "text": "text.primary",
+    "muted": "text.muted",
+    "border": "rule.default",
+    "accent": "interactive.primary",
+    "accentText": "text.onSignal",
+    "inverse": "surface.inverse",
+    "inverseText": "text.inverse",
+    "fontDisplay": "font.family.sans",
+    "fontBody": "font.family.sans",
+    "fontMono": "font.family.mono",
+    "radius": "radius.small"
+  },
+  "fonts": [
+    {
+      "family": "Geist",
+      "file": "fonts/Geist-latin-variable.woff2",
+      "weight": "100 900"
+    }
+  ],
+  "plugins": [
+    {
+      "name": "blazon.copy",
+      "options": {
+        "avoid": [
+          {
+            "terms": [
+              "powerful",
+              "seamless",
+              "robust",
+              "effortless",
+              "leverage",
+              "comprehensive"
+            ],
+            "say": "a number, or nothing"
+          },
+          {
+            "terms": [
+              "\u2014",
+              "\u2013"
+            ],
+            "say": "a period, a colon or parentheses"
+          }
+        ],
+        "headings": "sentence",
+        "sentences": {
+          "maxWords": 25
+        }
+      }
+    },
+    {
+      "name": "blazon.press-kit",
+      "env": [
+        "BLAZON_CHROME",
+        "HOME",
+        "TMPDIR"
+      ]
+    }
+  ]
+}

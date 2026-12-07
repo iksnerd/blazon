@@ -1,0 +1,32 @@
+{
+  "text": {
+    "primary": {
+      "$value": "{color.base.paper}"
+    },
+    "muted": {
+      "$value": "{color.base.parchment}"
+    },
+    "inverse": {
+      "$value": "{color.ink.ink}"
+    }
+  },
+  "surface": {
+    "background": {
+      "$value": "{color.ink.ink}"
+    },
+    "canvas": {
+      "$value": "{color.base.night}"
+    },
+    "inverse": {
+      "$value": "{color.base.paper}"
+    }
+  },
+  "rule": {
+    "default": {
+      "$value": "{color.base.parchment}"
+    },
+    "quiet": {
+      "$value": "{color.ink.slate}"
+    }
+  }
+}

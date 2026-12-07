@@ -1,0 +1,168 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "Six colors. Semantic roles below alias them.",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive",
+        "proportion": {
+          "color.base": 0.7,
+          "color.ink": 0.2,
+          "color.signal": 0.1
+        }
+      }
+    },
+    "base": {
+      "$description": "Warm paper and the night behind the lantern: the surfaces",
+      "paper": {
+        "$value": "#FBF6EA",
+        "$description": "Paper: the page in the light theme"
+      },
+      "parchment": {
+        "$value": "#D9CCAE",
+        "$description": "Parchment: the canvas in the light theme, and muted text in the dark theme"
+      },
+      "night": {
+        "$value": "#11141F",
+        "$description": "Night: the canvas in the dark theme"
+      }
+    },
+    "ink": {
+      "$description": "Ink and slate: text and rules",
+      "ink": {
+        "$value": "#1D2233",
+        "$description": "Ink: text in the light theme, the page in the dark theme"
+      },
+      "slate": {
+        "$value": "#4B5468",
+        "$description": "Slate: muted text and quiet rules in the light theme"
+      }
+    },
+    "signal": {
+      "$description": "The lantern light: actions and the flame in the mark, never body text",
+      "$extensions": {
+        "dev.blazon": {
+          "usage": {
+            "deny": [
+              "text"
+            ]
+          }
+        }
+      },
+      "glow": {
+        "$value": "#F0A030",
+        "$description": "Glow: the one warm color",
+        "$extensions": {
+          "dev.blazon": {
+            "logo": {
+              "deny": [
+                "onLight",
+                "onDark"
+              ],
+              "reason": "The flame of the mark is Glow, so on Glow it is not there"
+            }
+          }
+        }
+      }
+    }
+  },
+  "text": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "text",
+        "pairs": [
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.background}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.canvas}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.muted}",
+            "bg": "{surface.background}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.muted}",
+            "bg": "{surface.canvas}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.onSignal}",
+            "bg": "{color.signal.glow}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.inverse}",
+            "bg": "{surface.inverse}",
+            "min": "AAA"
+          }
+        ]
+      }
+    },
+    "primary": {
+      "$value": "{color.ink.ink}"
+    },
+    "muted": {
+      "$value": "{color.ink.slate}"
+    },
+    "inverse": {
+      "$value": "{color.base.paper}"
+    },
+    "onSignal": {
+      "$value": "{color.ink.ink}",
+      "$description": "Labels on Glow are Ink, never white"
+    }
+  },
+  "surface": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    "background": {
+      "$value": "{color.base.paper}"
+    },
+    "canvas": {
+      "$value": "{color.base.parchment}"
+    },
+    "inverse": {
+      "$value": "{color.ink.ink}"
+    }
+  },
+  "interactive": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "interactive"
+      }
+    },
+    "primary": {
+      "$value": "{color.signal.glow}"
+    }
+  },
+  "rule": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    "default": {
+      "$value": "{color.ink.ink}"
+    },
+    "quiet": {
+      "$value": "{color.ink.slate}"
+    }
+  }
+}

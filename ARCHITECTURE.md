@@ -107,7 +107,7 @@ sequenceDiagram
 - `src/plugins/host/`: how a plugin program is admitted and called. `wire/` is the protocol (manifest, limits, environment), `roles/` is what each role may do, `pins/` is how a plugin is pinned.
 - `src/shipped/<name>/`: one folder per shipped plugin, each with its own `main.ts`; `shared/` holds what they have in common. `plugins/` at the repo root holds each one's folder: `scripts/build-plugins.mjs` bundles `main.ts` and everything it imports into the one file `bin/blazon-<name>.🔌`, and writes `shipped.lock` over the folders. Both are build output.
 - `src/viewer/`: the brand book's React app. `vite.viewer.config.ts` builds it into `dist/ui`, which an installed blazon serves.
-- `examples/blazon/` is blazon's own brand book and the starter `blazon init` copies; `examples/conformance/` is the conformance fixture; `examples/plugins/` holds reference plugins.
+- `examples/blazon/` is blazon's own brand book and the starter `blazon init` copies; `examples/lantern-notes/` is a finished made-up brand with press images, which the press kit example builds from; `examples/conformance/` is the conformance fixture; `examples/plugins/` holds reference plugins.
 
 ## Invariants
 

@@ -1,0 +1,9 @@
+{
+  "title": "The mark, measured",
+  "description": "The lantern on its 4-unit grid. The dashed square is the 40-unit box; the dashed line is the vertical axis the ring, roof, glass and flame all sit on.",
+  "traits": [
+    "Mirrors left to right",
+    "The flame sits on the axis",
+    "The flame is a separate shape from the lantern body"
+  ]
+}

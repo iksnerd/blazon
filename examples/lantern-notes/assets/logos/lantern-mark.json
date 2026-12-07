@@ -1,0 +1,9 @@
+{
+  "description": "The lantern alone, for favicons and app icons. Use it at 24px high or more.",
+  "lockup": "mark",
+  "background": "light",
+  "clearSpace": {
+    "value": 12,
+    "unit": "px"
+  }
+}

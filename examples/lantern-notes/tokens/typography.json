@@ -1,0 +1,176 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "primitive"
+        }
+      },
+      "sans": {
+        "$value": [
+          "Geist",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Headlines and reading text, in one family",
+        "$extensions": {
+          "dev.blazon": {
+            "font": {
+              "source": "https://github.com/vercel/geist-font",
+              "license": "OFL-1.1",
+              "licenseUrl": "https://github.com/vercel/geist-font/blob/main/OFL.txt"
+            }
+          }
+        }
+      },
+      "mono": {
+        "$value": [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace"
+        ],
+        "$description": "Code, shortcuts and file names: the system monospace, nothing to load"
+      }
+    },
+    "weight": {
+      "$type": "fontWeight",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "primitive"
+        }
+      },
+      "regular": {
+        "$value": 400
+      },
+      "medium": {
+        "$value": 500
+      },
+      "bold": {
+        "$value": 700
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "$description": "Geist for headlines and text; the system monospace for code",
+    "display": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 64,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.025,
+          "unit": "em"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "64/70px"
+    },
+    "h1": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 44,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.02,
+          "unit": "em"
+        },
+        "lineHeight": 1.15
+      },
+      "$description": "44/51px"
+    },
+    "h2": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 30,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.015,
+          "unit": "em"
+        },
+        "lineHeight": 1.2
+      },
+      "$description": "30/36px"
+    },
+    "h3": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 20,
+          "unit": "px"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": -0.005,
+          "unit": "em"
+        },
+        "lineHeight": 1.4
+      },
+      "$description": "20/28px"
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 17,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.6
+      },
+      "$description": "17/27px"
+    },
+    "small": {
+      "$value": {
+        "fontFamily": "{font.family.sans}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "14/21px"
+    },
+    "code": {
+      "$value": {
+        "fontFamily": "{font.family.mono}",
+        "fontSize": {
+          "value": 14,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "14/21px"
+    }
+  }
+}

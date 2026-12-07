@@ -1,0 +1,88 @@
+{
+  "radius": {
+    "$type": "dimension",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "small": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "Inputs and tags"
+    },
+    "medium": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "Cards and buttons"
+    }
+  },
+  "border": {
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic"
+      }
+    },
+    "$type": "border",
+    "rule": {
+      "$value": {
+        "color": "{rule.default}",
+        "width": {
+          "value": 1.5,
+          "unit": "px"
+        },
+        "style": "solid"
+      },
+      "$description": "Cards and inputs"
+    },
+    "hairline": {
+      "$value": {
+        "color": "{rule.quiet}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      },
+      "$description": "Dividers inside a card"
+    }
+  },
+  "motion": {
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "duration": {
+      "$type": "duration",
+      "quick": {
+        "$value": {
+          "value": 150,
+          "unit": "ms"
+        }
+      },
+      "calm": {
+        "$value": {
+          "value": 300,
+          "unit": "ms"
+        }
+      }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "settle": {
+        "$value": [
+          0.3,
+          0,
+          0.2,
+          1
+        ],
+        "$description": "Starts at once, slows to a stop"
+      }
+    }
+  }
+}

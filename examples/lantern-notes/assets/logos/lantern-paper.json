@@ -1,0 +1,15 @@
+{
+  "description": "Paper on dark surfaces. The lantern's window is cut out of the body so the flame sits on the dark surface. Clear space is 6 of 40 units, 12px at 80px high.",
+  "lockup": "horizontal",
+  "background": "dark",
+  "clearSpace": {
+    "value": 12,
+    "unit": "px"
+  },
+  "minSize": {
+    "height": {
+      "value": 28,
+      "unit": "px"
+    }
+  }
+}

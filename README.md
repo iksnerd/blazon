@@ -226,6 +226,7 @@ Every option and the theme roles are in [Theme and configuration](docs/manual/07
 ## Examples
 
 - [`examples/blazon/`](examples/blazon/): blazon's own brand book, made from scratch: 79 tokens, a light and a dark theme, twelve pages, and `blazon check examples/blazon` reports no findings (a copy made with `blazon init` also notes each starter file and warns about the two logos until you replace them). It is also the starter `blazon init` copies.
+- [`examples/lantern-notes/`](examples/lantern-notes/): a made-up note-taking app's finished brand: 42 tokens, a light and a dark theme, six pages, a logo with its construction grid, icons, and five screenshots in a `press` category with alt text. It runs `blazon.press-kit`, so `blazon build` writes a press kit with its `press-kit.json` manifest. The screenshots are generated, unlike the hand-drawn SVG of `examples/blazon/`.
 - [`examples/conformance/`](examples/conformance/): a small fictional brand for the parts of the data model the starter does not reach: review approvals, font metadata, a logo initiative and an experimental asset category. It is the conformance fixture for the tests.
 
 Brand books made from other companies' guidelines are not shipped in this repository, because their art and text belong to those companies. A maintainer can keep them locally; see [CONTRIBUTING](CONTRIBUTING.md#reference-material-maintainers-only).
