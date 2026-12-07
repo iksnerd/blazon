@@ -50,13 +50,17 @@ const PARTS: { match: (path: string) => boolean; says: string }[] = [
     match: (path) => path.startsWith('logos/'),
     says: 'The logo files as they are. Use the ones in on-light-backgrounds/ on a light background and the ones in on-dark-backgrounds/ on a dark one. logos.txt says what the brand states about each.',
   },
+  { match: (path) => path.startsWith('press/'), says: 'Photos and screenshots to use, as they are. press-kit.json gives what each one shows.' },
+  { match: (path) => path.startsWith('books/'), says: 'The brand book as a PDF, made by blazon.print-book.' },
+  { match: (path) => path.startsWith('social/'), says: 'Social cards as images, made by blazon.social-cards.' },
   { match: (path) => path.startsWith('colors/'), says: 'The brand colors: colors.txt to read, colors.css for a web page, colors.json for a program.' },
   { match: (path) => path === 'fonts.txt', says: 'The fonts the brand uses, where each comes from, and under what license, where the brand states one.' },
   { match: (path) => path === 'about.txt', says: 'The brand name and a short description, to quote.' },
   {
-    match: (path) => path.endsWith('.pdf'),
+    match: (path) => !path.includes('/') && path.endsWith('.pdf'),
     says: "One page with the name, the description, up to ten colors (whole color groups, in the order of the brand's groups, each labelled with its group and step) and a logo.",
   },
+  { match: (path) => path === 'press-kit.json', says: 'Every file of the kit with its kind, type, size, SHA-256 and, for an image, its alt text: for a program to read.' },
 ];
 
 /** README.txt: what is in the kit, in plain words. It names only the parts that are there, and holds no date. */
@@ -67,7 +71,7 @@ export function readmeText(title: string, paths: string[], name: string, note?: 
   lines.push('What is in this folder', '');
   const listed = PARTS.flatMap(({ match, says }) => {
     const hit = paths.find(match);
-    return hit ? [{ shown: hit.startsWith('logos/') || hit.startsWith('colors/') ? `${hit.split('/')[0]}/` : hit, says }] : [];
+    return hit ? [{ shown: hit.includes('/') ? `${hit.split('/')[0]}/` : hit, says }] : [];
   });
   // The says column starts two spaces after the longest name, and never nearer than column 16 (the width every kit had before names could be long)
   const width = Math.max(16, ...listed.map(({ shown }) => shown.length + 2));

@@ -78,6 +78,8 @@ export function readRequest(text: string): Record<string, unknown> {
 export interface BuildJob {
   siteDir: string;
   outDir: string;
+  /** Where blazon wrote the token files, and where each earlier plugin's folder sits; absent in a request that does not carry it */
+  tokensDir?: string;
   brand: unknown;
   options: unknown;
 }
@@ -100,7 +102,8 @@ function buildRequest(text: string, site: 'needed' | 'unused'): Record<string, u
 /** The build request in `text`, or Cannot with the reason: version 2, the build role, a site_dir with an index.html and an out_dir that is a folder. With no site_dir (`blazon tokens`) it is NeedsSite. The brand and options are not checked here. */
 export function buildJob(text: string): BuildJob {
   const request = buildRequest(text, 'needed');
-  return { siteDir: request.site_dir as string, outDir: request.out_dir as string, brand: request.brand ?? {}, options: request.options ?? {} };
+  const tokensDir = typeof request.tokens_dir === 'string' ? request.tokens_dir : undefined;
+  return { siteDir: request.site_dir as string, outDir: request.out_dir as string, ...(tokensDir && { tokensDir }), brand: request.brand ?? {}, options: request.options ?? {} };
 }
 
 /** The build request in `text` for a plugin that reads no site, or Cannot with the reason: version 2, the build role and an out_dir that is a folder. A site_dir, when there is one, is ignored. */

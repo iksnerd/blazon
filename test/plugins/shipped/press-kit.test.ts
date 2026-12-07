@@ -536,6 +536,15 @@ describe('the text', () => {
     expect(aboutText({ title: 'Brand', named: false }).text).toBeUndefined();
   });
 
+  it('describes the root PDF as the summary, and a PDF in a folder only by its folder', () => {
+    const text = readmeText('Acme Co', ['books/brand-book.pdf', 'press/factsheet.pdf', 'press-kit.pdf', 'about.txt'], 'press-kit');
+    expect(text).toMatch(/^ {2}press-kit\.pdf +One page with the name/m);
+    expect(text).toMatch(/^ {2}books\/ +The brand book/m);
+    expect(text).toMatch(/^ {2}press\/ +Photos/m);
+    expect(text.match(/One page with the name/g)).toHaveLength(1);
+    expect(text).not.toMatch(/^ {2}(books|press)\/\S*\.pdf/m);
+  });
+
   it('lists only the parts that are in the kit, and holds no date', () => {
     const text = readmeText('Acme Co', ['logos/on-light-backgrounds/m.svg', 'colors/colors.txt', 'about.txt'], 'press-kit');
     expect(text).toMatch(/logos\/ +The logo files/);
@@ -592,7 +601,7 @@ describe('the entry', () => {
     const made = world({ options: { pdf: false } });
     const ran = plugin(made.request);
     expect(ran.status, ran.out + ran.err).toBe(0);
-    expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-co-press-kit', 'acme-co-press-kit.zip']);
+    expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-co-press-kit', 'acme-co-press-kit.manifest.json', 'acme-co-press-kit.zip']);
     const folder = path.join(made.outDir, 'acme-co-press-kit');
     expect(walk(folder)).toEqual(
       [
@@ -607,6 +616,7 @@ describe('the entry', () => {
         'logos/on-dark-backgrounds/ai-ok.svg',
         'logos/on-dark-backgrounds/mark-dark.svg',
         'logos/on-light-backgrounds/mark-light.svg',
+        'press-kit.json',
       ].sort(),
     );
     expect(fs.readFileSync(path.join(folder, 'logos/on-light-backgrounds/mark-light.svg'), 'utf-8')).toBe(SVG('#1E1F21'));
@@ -631,7 +641,7 @@ describe('the entry', () => {
       const made = world({ options: { pdf: false, name } });
       const ran = plugin(made.request);
       expect(ran.status).toBe(0);
-      expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-co-press-kit', 'acme-co-press-kit.zip']);
+      expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-co-press-kit', 'acme-co-press-kit.manifest.json', 'acme-co-press-kit.zip']);
       expect(fs.existsSync(path.join(path.dirname(made.outDir), 'escape'))).toBe(false);
     }
   }, 60_000);
@@ -662,7 +672,7 @@ describe('the entry', () => {
   it('names the folder and the zip by the name option, and takes the logos the option lists', () => {
     const made = world({ options: { pdf: false, name: 'acme-kit', logos: ['logos/mark-dark'] } });
     expect(plugin(made.request).status).toBe(0);
-    expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-kit', 'acme-kit.zip']);
+    expect(fs.readdirSync(made.outDir).sort()).toEqual(['acme-kit', 'acme-kit.manifest.json', 'acme-kit.zip']);
     expect(walk(path.join(made.outDir, 'acme-kit')).filter((file) => file.startsWith('logos/on-'))).toEqual(['logos/on-dark-backgrounds/mark-dark.svg']);
   });
 
@@ -676,17 +686,17 @@ describe('the entry', () => {
   ])('names the kit after the brand when there is no name option: %j gives %s', (title, name) => {
     const made = world({ brand: { brand: { title }, theme: {}, tokens: [], assets: [], logo: {} }, options: { pdf: false } });
     expect(plugin(made.request).status).toBe(0);
-    expect(fs.readdirSync(made.outDir).sort()).toEqual([name, `${name}.zip`]);
+    expect(fs.readdirSync(made.outDir).sort()).toEqual([name, `${name}.manifest.json`, `${name}.zip`]);
     expect(fs.readFileSync(path.join(made.outDir, name, 'README.txt'), 'utf-8')).toContain(`${name}.zip holds the same files.`);
   });
 
   it('keeps press-kit for a brand with no title, and lets the name option win over the title', () => {
     const made = world({ brand: { brand: {}, theme: {}, tokens: [], assets: [], logo: {} }, options: { pdf: false } });
     expect(plugin(made.request).status).toBe(0);
-    expect(fs.readdirSync(made.outDir).sort()).toEqual(['press-kit', 'press-kit.zip']);
+    expect(fs.readdirSync(made.outDir).sort()).toEqual(['press-kit', 'press-kit.manifest.json', 'press-kit.zip']);
     const named = world({ options: { pdf: false, name: 'kit' } });
     expect(plugin(named.request).status).toBe(0);
-    expect(fs.readdirSync(named.outDir).sort()).toEqual(['kit', 'kit.zip']);
+    expect(fs.readdirSync(named.outDir).sort()).toEqual(['kit', 'kit.manifest.json', 'kit.zip']);
   });
 
   it('answers a wrong option with a finding, exit 0, and writes the kit', () => {
@@ -722,7 +732,7 @@ describe('the entry', () => {
     const ran = plugin(made.request);
     expect(ran.status, ran.out + ran.err).toBe(0);
     expect(findingsOf(ran.out).map((f) => f.code)).toEqual([`${NAME}/logo-none`, `${NAME}/color-none`, `${NAME}/font-none`, `${NAME}/about-no-description`]);
-    expect(walk(path.join(made.outDir, 'bare-press-kit'))).toEqual(['README.txt', 'about.txt', 'index.html']);
+    expect(walk(path.join(made.outDir, 'bare-press-kit'))).toEqual(['README.txt', 'about.txt', 'index.html', 'press-kit.json']);
     expect(fs.readFileSync(path.join(made.outDir, 'bare-press-kit/about.txt'), 'utf-8')).toBe('Bare\n\nNo description is set in blazon.json.\n');
   });
 });
@@ -1094,18 +1104,19 @@ describe('the kit with no contact and no terms', () => {
   const sha = (body: Buffer | string) => createHash('sha256').update(body).digest('hex');
   const trimmed = { tokens: BRAND.tokens.slice(0, 3), assets: BRAND.assets.slice(0, 2) };
 
-  it('has the same bytes in every existing file, README.txt with one new line, and gains only index.html', () => {
+  it('has the same bytes in every existing file, README.txt with two new lines, and gains only index.html and press-kit.json', () => {
     const made = world({ brand: trimmed, options: { pdf: false } });
     const ran = plugin(made.request);
     expect(ran.status, ran.out + ran.err).toBe(0);
     const folder = path.join(made.outDir, 'acme-co-press-kit');
     const files = walk(folder);
-    expect(files.filter((file) => !(file in OLD_SHA) && file !== 'README.txt')).toEqual(['index.html']);
+    expect(files.filter((file) => !(file in OLD_SHA) && file !== 'README.txt')).toEqual(['index.html', 'press-kit.json']);
     for (const [file, hash] of Object.entries(OLD_SHA)) expect(sha(fs.readFileSync(path.join(folder, file))), file).toBe(hash);
     const readme = fs.readFileSync(path.join(folder, 'README.txt'), 'utf-8');
     const line = readme.split('\n').find((row) => row.startsWith('  index.html'))!;
     expect(line).toMatch(/^ {2}index\.html {6}\S/);
-    expect(readme.replace(`${line}\n`, '')).toBe(OLD_README.replace('press-kit.zip holds', 'acme-co-press-kit.zip holds'));
+    const manifestLine = readme.split('\n').find((row) => row.startsWith('  press-kit.json'))!;
+    expect(readme.replace(`${line}\n`, '').replace(`${manifestLine}\n`, '')).toBe(OLD_README.replace('press-kit.zip holds', 'acme-co-press-kit.zip holds'));
     expect(readme.indexOf(line)).toBe(OLD_README.indexOf('  logos/'));
     expect(readme).not.toContain('Terms of use');
   });

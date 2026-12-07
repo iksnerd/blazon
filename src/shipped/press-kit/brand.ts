@@ -13,8 +13,13 @@ export interface PressAsset {
   /** Where the file is, relative to the built site */
   file: string;
   format: string;
+  /** The image's size in pixels (an SVG's, as blazon measured it), when brand.json states it */
+  width?: number;
+  height?: number;
   meta: AssetMeta;
 }
+
+const pixels = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined);
 
 export interface ColorToken {
   path: string;
@@ -65,6 +70,8 @@ export interface BrandRead {
   /** The license files beside the font files the brand embeds, one per family */
   fontLicenses: FontLicenseRead[];
   assets: Map<string, PressAsset>;
+  /** The categories marked experimental or reference, which never go to outsiders */
+  notForOutsiders: ReadonlySet<string>;
   /** The files brand.json names as the logo for a light and for a dark surface */
   logo: { onLight?: string; onDark?: string };
 }
@@ -123,7 +130,8 @@ export function readBrand(brand: unknown): BrandRead {
   const records: PressAsset[] = [];
   for (const raw of Array.isArray(root.assets) ? root.assets : []) {
     const base = readBaseAsset(raw);
-    if (base && isObject(raw)) records.push({ ...base, meta: readMeta(raw) });
+    if (base && isObject(raw))
+      records.push({ ...base, ...(pixels(raw.width) && { width: raw.width as number }), ...(pixels(raw.height) && { height: raw.height as number }), meta: readMeta(raw) });
   }
   const assets = new Map<string, PressAsset>();
   const fixed = new Set<string>();
@@ -151,6 +159,11 @@ export function readBrand(brand: unknown): BrandRead {
         : [],
     ),
     assets,
+    notForOutsiders: new Set(
+      (Array.isArray(root.categories) ? root.categories : []).flatMap((raw): string[] =>
+        isObject(raw) && typeof raw.category === 'string' && (raw.experimental === true || raw.reference === true) ? [raw.category] : [],
+      ),
+    ),
     logo,
   };
 }

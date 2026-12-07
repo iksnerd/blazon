@@ -16,7 +16,13 @@ export interface Options {
   note?: string;
   /** What a recipient may do with the logos, in the brand's own words */
   terms?: Terms;
+  /** The outputs of other build plugins to put in the kit; absent, none */
+  include?: Include[];
 }
+
+/** The outputs of other plugins a kit may hold: blazon.print-book's brand book PDFs and blazon.social-cards' images */
+export const INCLUDES = ['brand-book', 'social-cards'] as const;
+export type Include = (typeof INCLUDES)[number];
 
 /** The brand's terms of use: its words, an address, or both. blazon writes no wording of its own. */
 export interface Terms {
@@ -65,7 +71,7 @@ export const LIMITS = {
   terms: 1000,
 };
 
-const KEYS = ['name', 'pdf', 'unreviewed', 'logos', 'company', 'note', 'terms'];
+const KEYS = ['name', 'pdf', 'unreviewed', 'logos', 'company', 'note', 'terms', 'include'];
 const COMPANY_KEYS = ['description', 'boilerplate', 'facts', 'contact'];
 const CONTACT_KEYS = ['name', 'role', 'email', 'phone', 'url'] as const;
 const TERMS_KEYS = ['text', 'url'] as const;
@@ -150,6 +156,7 @@ export function parseOptions(raw: unknown, logoIds: ReadonlySet<string>, default
     else options.note = (raw.note as string).trim();
   }
   if (raw.terms !== undefined) readTerms(raw.terms, options, findings);
+  if (raw.include !== undefined) readInclude(raw.include, options, findings);
   return { options, findings };
 }
 
@@ -218,6 +225,19 @@ function readContact(raw: unknown, findings: Finding[]): Contact | undefined {
     else contact[key] = (raw[key] as string).trim();
   }
   return Object.keys(contact).length > 0 ? contact : undefined;
+}
+
+/** The include option: a non-empty list of names from the closed set; a name outside it is its own finding and the good ones are kept */
+function readInclude(raw: unknown, options: Options, findings: Finding[]): void {
+  const at = 'options.include';
+  if (!Array.isArray(raw) || raw.length === 0) {
+    findings.push(invalid(`include must be a non-empty list of ${INCLUDES.map((name) => JSON.stringify(name)).join(', ')}`, at));
+    return;
+  }
+  for (const name of raw)
+    if (!(INCLUDES as readonly unknown[]).includes(name)) findings.push(invalid(`include names ${JSON.stringify(name)}; it takes ${INCLUDES.join(', ')}`, at));
+  const known = INCLUDES.filter((name) => raw.includes(name));
+  if (known.length > 0) options.include = known;
 }
 
 /** The terms option: a text, an address, or both */

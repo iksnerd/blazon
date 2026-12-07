@@ -19,6 +19,8 @@ export { Cannot };
 export interface Job {
   siteDir: string;
   outDir: string;
+  /** Where the folders of the plugins listed before this one are */
+  tokensDir?: string;
   brand: unknown;
   options: unknown;
 }

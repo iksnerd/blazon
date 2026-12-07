@@ -9,6 +9,9 @@ The source is `src/shipped/press-kit/`, and `npm run build` (`npm run build:plug
 | Part | From the brand |
 |---|---|
 | `logos/` | Assets that are logos (the `logos` category, or the files `logo.onLight` and `logo.onDark` name), as they are, in a folder for each background their sidecars name |
+| `press/` | The files of the `press` asset category (photos, screenshots), as they are; a file not yet reviewed is left out as a logo is, and one with no `alt` in its sidecar is kept with a `press-no-alt` warning |
+| `books/`, `social/` | With the `include` option: the `brand-book*.pdf` of `blazon.print-book` and the PNG files of `blazon.social-cards`, read from `dist/tokens/<plugin>/`, so those plugins are listed before this one |
+| `press-kit.json` | The manifest, at the root of the folder and the zip: each file with its `kind`, `role`, `mime`, `bytes`, `sha256`, size where known and `alt` where its sidecar states one, sorted by path, with no date. `press-kit.schema.json` in this folder is its JSON Schema. The zip's own hash cannot be inside the zip, so `<name>.manifest.json`, beside the zip, is the same manifest with a `zip` record |
 | `colors/` | The color tokens that are not aliases, as JSON, CSS and text; CMYK, Pantone and RAL only where a token states them |
 | `fonts.txt` | The brand's fonts: the front family of `fontDisplay`, `fontBody` and each font token, and the families the font stylesheets load, unless it is a system font nothing loads (then it is a fallback); a `Role:`, `Why:` and, for a fallback, `Stands in for:` line where a font token states them; the source and license only where a font token states them (its `font` extension) or the data has them, else the license file blazon found beside the family's font files (`License file:` with its path), else `not stated`. The fallbacks are one last line, `Fallback fonts, not shipped` |
 | `index.html` | The whole kit as one static page for a browser, at the root of the folder and the zip: inline CSS, no script, no remote font or image, the logos by relative paths, every brand text escaped. Sections, only those with data: name and description, About, Facts, Contact, Logos (with the rules the sidecars state), Colors, Fonts, Terms of use, Note. Always written; it has no option |
@@ -27,6 +30,7 @@ Every option is plain data in the plugin's `options` in `blazon.json`. A wrong o
 | `pdf` | boolean | `true` | `false` writes no PDF and needs no browser |
 | `unreviewed` | boolean | `false` | `true` includes the colors marked `needs-review`, labelled as unreviewed |
 | `logos` | list of asset ids | every logo | The logos to include; one that is not ready stays out |
+| `include` | list of `"brand-book"`, `"social-cards"` | none | Outputs of other build plugins to bundle into `books/` and `social/`. List `blazon.print-book` and `blazon.social-cards` before this plugin, without `as`; a missing one is an `include-missing` warning naming it, and a file left by an earlier build (one older than the build's `tokens.json`) is an `include-stale` warning |
 | `company` | object | none | The company behind the brand, for a brand whose own title and description are a book's. Keys: `description`, `boilerplate`, `facts`, `contact` |
 | `company.description` | string, up to 1000 characters | none | Replaces `brand.description` in `about.txt` and the PDF when given |
 | `company.boilerplate` | string, up to 2000 characters | none | One text printed after the description in `about.txt` and the PDF; blank lines make paragraphs |
