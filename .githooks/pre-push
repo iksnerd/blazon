@@ -17,6 +17,10 @@
 #   otherwise           only the suites those files ask for, on the pushed tree, and always the whole-tree guards (no private name
 #                       in any tracked file, the layers of src/); the whole suite holds them already
 #
+# One run: when more than one of the related run, the manual and RFC tests and the tests that read a hook, a script or a plugin by name is asked
+# for, they are one vitest run, so no file runs twice and the viewer and plugins are built once.
+# `npm run push` (scripts/push.mjs) runs this hook before git opens its connection, so a long hook cannot leave the connection idle.
+#
 # Test slots: the test steps (not the cheap ones) run in one of a few slots for each repository, across worktrees and sessions
 # (acquire_test_lock in lib.sh). The whole suite takes one slot like a commit's tests. Gates that wait queue in the order they came and
 # say who holds the slots; a holder that is gone is taken over; after BLAZON_HOOK_LOCK_WAIT_SECONDS (2400) a gate runs without a slot,
@@ -113,21 +117,42 @@ for entry in "${refs[@]}"; do
         test_step "full-$tree${skip_hooks_tests:+-without-hooks}" "tests: full suite" bash -c "cd '$snap' && npm test -- $TEST_ARGS $skip_hooks_tests"
         continue
     fi
-    if [ -n "$related_files" ]; then
-        list_key="$(printf '%s' "$related_files" | digest_of)"
+    # The related run, the manual and RFC tests and the tests that read a hook, a script or a plugin by name are one vitest run when more
+    # than one of them is asked for: a file two of them name runs once, and the global setup (the viewer and plugin builds) runs once.
+    # `vitest related` takes the other two as files, because a test file is related to itself; each filter is spelled out as the files it
+    # picks (test_files_matching). A manual and RFC run the script itself names no files for (docs_test_files) stays a step of its own.
+    docs_files=""
+    if [ "$docs" -eq 1 ]; then docs_files="$(docs_test_files "$snap")"; fi
+    parts=0
+    for part in "$related_files" "$docs_files" "$extra_tests"; do if [ -n "$part" ]; then parts=$(( parts + 1 )); fi; done
+    docs_apart=$docs
+    if [ "$parts" -ge 2 ]; then
+        docs_apart=0; [ "$docs" -eq 1 ] && [ -z "$docs_files" ] && docs_apart=1
+        run_files="$(printf '%s\n' $docs_files $(test_files_matching "$snap" $extra_tests) | sort -u | tr '\n' ' ')"
+        run_label="related to the changed files"; run_script="test:files"
+        if [ -n "$related_files" ]; then run_script="test:related"; else run_label=""; fi
+        if [ -n "$docs_files" ]; then run_label="${run_label:+$run_label, }manual and RFC"; fi
+        if [ -n "$extra_tests" ]; then run_label="${run_label:+$run_label, }hooks and scripts"; fi
+        run_key="$(printf '%s %s %s' "$run_script" "$related_files" "$run_files" | digest_of)"
         # shellcheck disable=SC2086
-        test_step "related-$tree-$list_key" "tests: related to the changed files" bash -c "cd '$snap' && npm run -s test:related -- $TEST_ARGS $related_files"
+        test_step "tests-$tree-$run_key" "tests: $run_label" bash -c "cd '$snap' && npm run -s $run_script -- $TEST_ARGS $related_files $run_files"
+    else
+        if [ -n "$related_files" ]; then
+            list_key="$(printf '%s' "$related_files" | digest_of)"
+            # shellcheck disable=SC2086
+            test_step "related-$tree-$list_key" "tests: related to the changed files" bash -c "cd '$snap' && npm run -s test:related -- $TEST_ARGS $related_files"
+        fi
+        if [ -n "$extra_tests" ]; then
+            files_key="$(printf '%s' "$extra_tests" | digest_of)"
+            # shellcheck disable=SC2086
+            test_step "files-$tree-$files_key" "tests: hooks and scripts" bash -c "cd '$snap' && npm run -s test:files -- $TEST_ARGS $extra_tests"
+        fi
     fi
     if [ "$deck" -eq 1 ]; then
         test_step "deck-$tree" "tests: deck and plugins" bash -c "cd '$snap' && npm run -s test:deck -- $TEST_ARGS"
     fi
-    if [ "$docs" -eq 1 ]; then
+    if [ "$docs_apart" -eq 1 ]; then
         test_step "docs-$tree" "tests: manual and RFC" bash -c "cd '$snap' && npm run -s test:docs -- $TEST_ARGS"
-    fi
-    if [ -n "$extra_tests" ]; then
-        files_key="$(printf '%s' "$extra_tests" | digest_of)"
-        # shellcheck disable=SC2086
-        test_step "files-$tree-$files_key" "tests: hooks and scripts" bash -c "cd '$snap' && npm run -s test:files -- $TEST_ARGS $extra_tests"
     fi
 done
 

@@ -284,6 +284,27 @@ cached_step() {
     return 1
 }
 
+# docs_test_files ROOT: the test files `npm run test:docs` runs, one to a line, when that script is a plain `vitest run <files>`; nothing for
+# any other script, and then the caller runs the script itself
+docs_test_files() {
+    node -e '
+        const script = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).scripts?.["test:docs"] ?? "";
+        const plain = /^vitest run((?: [A-Za-z0-9_.\/-]+\.test\.tsx?)+)$/.exec(script);
+        if (plain) console.log(plain[1].trim().split(" ").join("\n"));
+    ' "$1/package.json"
+}
+# test_files_matching ROOT ITEM...: the test files vitest would pick for those filters (a path that holds an item) in ROOT, one to a line,
+# so that several filters and the files `vitest related` follows can be one run
+test_files_matching() {
+    local root="$1" file item
+    shift
+    (cd "$root" && find test mcp/test -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) 2>/dev/null | LC_ALL=C sort) | while IFS= read -r file; do
+        for item in "$@"; do
+            case "$file" in *"$item"*) printf '%s\n' "$file"; break ;; esac
+        done
+    done
+}
+
 # classify_paths ROOT: reads paths, one on a line, and sets what they ask for. ROOT holds the tree they are in, so a path that is
 # gone is not handed to a run. The same mapping serves pre-commit (the staged paths) and pre-push (the paths of the pushed commits).
 #   full           the whole suite: a path nothing names, one that configures the build or the tests, or a data file under test/ whose

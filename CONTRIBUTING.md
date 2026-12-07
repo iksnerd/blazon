@@ -117,6 +117,10 @@ It then runs the tests the staged paths ask for, and never the whole suite (`npm
 
 Both hooks run the cheap steps first (secret scan, typecheck, lint, format, syntax checks, the whole-tree guards) and run every one of them to the end, so you see all of their errors at once. The test steps come last, and only when every cheap step passed: after a failure the hook prints `tests not run: <steps> failed; fix those first` and exits non-zero. Skipped tests are not recorded as passed, so the next attempt runs them.
 
+When a push asks for more than one of the related run, the manual and RFC tests and the tests that read a hook, a script or a plugin by name, `pre-push` runs them as one vitest run: a file two of them name runs once, and the global setup runs once. A run whose files the hook cannot list (the `test:docs` script is anything but a plain `vitest run <files>`) stays a step of its own. Building the viewer and the plugin programs in a snapshot was measured at about 2 s, so no build cache is kept; do not retry one.
+
+`git push` opens its connection to the remote before it runs the hook, so a hook that takes minutes leaves that connection idle, and the remote can close it. `npm run push -- [git push options] [<remote> [<refspec>...]]` (`scripts/push.mjs`) runs `pre-push` first, with the line git would send it for each ref and before any connection is open, and then runs `git push` with the same arguments: the hook git runs finds its steps passed and answers in seconds. It never passes `--no-verify` (given `--no-verify` it hands it to git and runs no hook), stops when the hook fails, and takes a branch, a tag (`refs/tags/vX`), `<src>:<dst>` or none (the current branch). `--all`, `--mirror`, `--tags`, `--follow-tags`, `--delete` and glob refspecs are refused, and `git push` runs the hook as it always did. Setting `ServerAliveInterval` in `~/.ssh/config` helps the same way.
+
 Test steps run in one of a few slots for each repository, shared by every session and worktree of the checkout. The limit is for the CPU: each test run is vitest with four workers, and gates share no build output or port (each tests its own exported snapshot, the test servers listen on port 0, and Chrome has its own limit, below). The number of slots is `BLAZON_HOOK_TEST_SLOTS`, else a quarter of the cores, from 1 to 3 (3 on a 12-core Mac). A `pre-push` full suite takes one slot like a commit does. A gate that finds every slot taken waits its turn in a queue, in the order the gates came, and says who holds each slot, how many gates are ahead and what to look at, again every 30 seconds:
 
 ```text
@@ -212,7 +216,7 @@ The order that has been used:
 1. `npm run check:linux`, on a committed `main`.
 2. `npm run release -- X`: assembles the fragments, bumps the version, commits and tags. It pushes nothing.
 3. Review the commit with `git show`.
-4. `git push origin main vX`.
+4. `npm run push -- origin main vX` (or `git push origin main vX`; the wrapper runs the hook before the connection opens).
 5. Wait for CI on the tag to finish its `release` job.
 6. `npm run verify-release -- X`: downloads the GitHub release into a new `~/blazon-release-X`, then checks the checksum, the attestation (signer `ci.yml` on the tag, source digest equal to the tag's commit), the tarball's contents (version, no `/Users/`, no private marker), a fresh install (`npm audit`, `npm audit signatures`) and `init`, `check` and `build` of the installed package. It prints the exact `npm publish` line.
 7. The owner publishes that tarball by hand.
