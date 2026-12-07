@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: npm ci
       - run: npm run lint
       - run: npm run lint:py
@@ -91,7 +91,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: npm ci
       # What vitest assigns to this shard before it runs anything; shard-coverage compares it with what the run reports.
       - name: List the files planned for this shard
