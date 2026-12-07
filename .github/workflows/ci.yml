@@ -10,30 +10,156 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# A manual run on a branch is replaced by the next manual run on that branch. A tag run is never cancelled: a cancelled tag build
+# leaves that release unverified (the group is per ref, so two tags never share one).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
-  test:
+  typecheck:
     runs-on: ubuntu-24.04
-    strategy:
-      matrix:
-        node-version: [24]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
           cache: npm
       - uses: astral-sh/setup-uv@v10.4.0
       - run: npm ci
-      - run: npm run typecheck
       - run: npm run lint
       - run: npm run lint:py
+
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: npm run format:check
+
+  # The test files vitest finds, one per line. The shards below must together run exactly these (job `shard-coverage`).
+  discover-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest list --filesOnly | sort > "$RUNNER_TEMP/discovered.txt"
+      - run: test -s "$RUNNER_TEMP/discovered.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-files-discovered
+          path: ${{ runner.temp }}/discovered.txt
+          if-no-files-found: error
+
+  # The suite in shards (vitest --shard). Every shard builds for itself: the tests run bin/blazon.js and mcp/dist/index.js, which need
+  # dist/ and the MCP bundle, and the suite builds the viewer and the plugins itself under a lock (test/support/global-setup.ts). The shard
+  # count is a guess until a run's file times are read. To change it, edit `shard` and `shardTotal` below together (a matrix cannot read env).
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+        shardTotal: [3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.0
+      - run: npm ci
+      # What vitest assigns to this shard before it runs anything; shard-coverage compares it with what the run reports.
+      - name: List the files planned for this shard
+        run: npx vitest list --filesOnly --shard=${{ matrix.shard }}/${{ matrix.shardTotal }} | sort > "$RUNNER_TEMP/planned-${{ matrix.shard }}.txt"
       # `npm run build` ends with build:mcp, so mcp/dist/index.js is built here too; the suite holds mcp/test
       - run: npm run build
-      - run: npm test
+      # The report goes under RUNNER_TEMP: a test run fails when it leaves a new file in the repository root.
+      - name: Run shard ${{ matrix.shard }} of ${{ matrix.shardTotal }}
+        run: npx vitest run --shard=${{ matrix.shard }}/${{ matrix.shardTotal }} --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/report.json"
+      # Every file in the report counts, whatever its status: passed, failed, skipped or with no tests.
+      - name: List the files this shard ran
+        run: |
+          jq -r '.testResults[].name' "$RUNNER_TEMP/report.json" | sed "s|^${GITHUB_WORKSPACE}/||" | sort > "$RUNNER_TEMP/ran-${{ matrix.shard }}.txt"
+          test -s "$RUNNER_TEMP/ran-${{ matrix.shard }}.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: test-files-shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/planned-${{ matrix.shard }}.txt
+            ${{ runner.temp }}/ran-${{ matrix.shard }}.txt
+          if-no-files-found: error
+
+  # Fails when the shards do not together hold each discovered test file exactly once, or a shard did not run what it was given.
+  shard-coverage:
+    needs: [discover-tests, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: test-files-*
+          path: files
+          merge-multiple: true
+      - name: Compare the shards with the discovered files
+        working-directory: files
+        run: |
+          cat planned-*.txt | sort > planned.txt
+          cat ran-*.txt | sort > ran.txt
+          echo "discovered: $(wc -l < discovered.txt), planned: $(wc -l < planned.txt), ran: $(wc -l < ran.txt)"
+          status=0
+          show() {
+            if [ -n "$2" ]; then echo "$1"; echo "$2" | sed 's/^/  /'; status=1; fi
+          }
+          show "planned for more than one shard:" "$(uniq -d planned.txt)"
+          show "discovered but planned for no shard:" "$(comm -23 discovered.txt <(sort -u planned.txt))"
+          show "planned but not discovered:" "$(comm -13 discovered.txt <(sort -u planned.txt))"
+          show "ran by more than one shard:" "$(uniq -d ran.txt)"
+          show "planned but missing from the run reports:" "$(comm -23 <(sort -u planned.txt) <(sort -u ran.txt))"
+          show "in the run reports but not planned:" "$(comm -13 <(sort -u planned.txt) <(sort -u ran.txt))"
+          exit "$status"
+
+  # The one result the release waits on: it fails when any job it needs failed, was cancelled or was skipped.
+  ci-ok:
+    if: always()
+    needs: [typecheck, lint, format, discover-tests, test, shard-coverage, secret-scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every needed job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
 
   secret-scan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -44,8 +170,9 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, secret-scan]
+    needs: [ci-ok, secret-scan]
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     # Only this job may write a release, mint an OIDC token and attest. The other jobs keep the read-only default.
     permissions:
       contents: write
@@ -108,6 +235,7 @@ jobs:
     if: vars.NPM_PUBLISH == 'true' && startsWith(github.ref, 'refs/tags/v')
     needs: release
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
       id-token: write
