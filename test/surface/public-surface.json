@@ -252,6 +252,7 @@
   },
   "assets": {
     "sidecar": [
+      "alt",
       "background",
       "clearSpace",
       "colorways",

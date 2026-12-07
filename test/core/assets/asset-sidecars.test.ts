@@ -55,6 +55,22 @@ describe('asset sidecars', () => {
     });
   });
 
+  it('accept an alt of 200 characters followed by a space, and count code points', () => {
+    sidecar({ alt: `${'x'.repeat(200)} ` });
+    expect(scan().problems).toEqual([]);
+    sidecar({ alt: '😀'.repeat(200) });
+    expect(scan().problems).toEqual([]);
+    sidecar({ alt: '😀'.repeat(201) });
+    expect(scan().problems[0]?.message).toMatch(/alt must be at most 200 characters, not 201/);
+  });
+
+  it('read an alt as one trimmed line', () => {
+    sidecar({ alt: ' A founder at a desk ' });
+    const { mark, problems } = scan();
+    expect(problems).toEqual([]);
+    expect(mark.meta?.alt).toBe('A founder at a desk');
+  });
+
   it('report review-pending as a warning on the asset, and keep the metadata', () => {
     sidecar({ background: 'light', review: { status: 'needs-review', note: 'Slide shows a different black' } });
     const { mark, problems } = scan();
@@ -118,6 +134,10 @@ describe('asset sidecars', () => {
     ['is not valid JSON', '{ nope', /not valid JSON/],
     ['is not an object', '[1]', /must be a JSON object/],
     ['has an unknown field', { clearSpce: { value: 1, unit: 'px' } }, /unknown field "clearSpce"; known: title, traits, do, dont, misuse, description/],
+    ['has an alt that is not a string', { alt: 7 }, /alt must be a non-empty string/],
+    ['has a blank alt', { alt: '  ' }, /alt must be a non-empty string/],
+    ['has an alt on two lines', { alt: 'one\ntwo' }, /alt must be on one line/],
+    ['has an alt over 200 characters', { alt: 'x'.repeat(201) }, /alt must be at most 200 characters, not 201/],
     ['has a bad background', { background: 'grey' }, /background must be "light" or "dark"/],
     ['has a bad unit', { clearSpace: { value: 1, unit: 'em' } }, /clearSpace: must be \{"value"/],
     ['has a negative size', { clearSpace: { value: -1, unit: 'px' } }, /clearSpace: must be/],

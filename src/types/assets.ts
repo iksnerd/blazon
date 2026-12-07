@@ -74,6 +74,8 @@ export interface AssetMeta {
   /** A name for the asset where the file name will not do: "Lifestyle" for `lifestyle-01.webp` */
   title?: string;
   description?: string;
+  /** What the image shows, in one plain line, for a reader who cannot see it */
+  alt?: string;
   /** The qualities the brand asks of this kind of asset, as short plain statements */
   traits?: string[];
   /** What to do, and what not to do, as short plain statements */

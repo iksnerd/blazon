@@ -29,6 +29,7 @@ const FIELDS = [
   'dont',
   'misuse',
   'description',
+  'alt',
   'background',
   'ink',
   'colorways',
@@ -47,6 +48,8 @@ const FIELDS = [
   'review',
   'generated',
 ];
+/** The most characters (code points) an `alt` may hold */
+const ALT_MAX = 200;
 const GENERATED_FIELDS = ['by', 'prompt', 'licence'];
 const PARTNERSHIP_FIELDS = ['gap', 'dividerHeight', 'partnerHeight'];
 const INITIATIVE_FIELDS = ['name', 'mark', 'gap', 'position', 'markHeight'];
@@ -137,6 +140,15 @@ function validate(raw: unknown, tokens: ParsedTokens | undefined, lockups: reado
   if (raw.title !== undefined) {
     if (typeof raw.title === 'string' && raw.title.trim() !== '') meta.title = raw.title;
     else errors.push('title must be a string');
+  }
+  if (raw.alt !== undefined) {
+    const alt = typeof raw.alt === 'string' ? raw.alt.trim() : '';
+    // Counted in code points, as JSON Schema's maxLength counts them
+    const length = [...alt].length;
+    if (alt === '') errors.push('alt must be a non-empty string');
+    else if (/[\r\n]/.test(alt)) errors.push('alt must be on one line');
+    else if (length > ALT_MAX) errors.push(`alt must be at most ${ALT_MAX} characters, not ${length}`);
+    else meta.alt = alt;
   }
   for (const name of ['traits', 'do', 'dont'] as const) {
     if (raw[name] === undefined) continue;

@@ -427,6 +427,7 @@ A sidecar `<name>.json` beside an image (`logos/mark.json` for `logos/mark.svg` 
 |---|---|
 | `title` | A name where the file name will not do. A non-empty string |
 | `description` | One line, shown on the asset's card |
+| `alt` | What the image shows, for a reader who cannot see it. A non-empty plain string on one line, at most 200 characters |
 | `traits`, `do`, `dont` | Each a non-empty list of non-empty plain strings: the qualities the brand asks of this kind of asset, and what to do and not do. Plain text, so a tool in any language reads them without rendering Markdown |
 | `background` | `light` or `dark`: the background the artwork is made for |
 | `ink` | The artwork's main color, a hex string or an alias to a color token (resolved when read). A logo that states one is a candidate when a viewer picks a logo for a background: it is used in place of the `onLight` or `onDark` logo where its ink reaches 3:1 contrast on that background |

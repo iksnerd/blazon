@@ -169,6 +169,7 @@ The front matter has `title`, `order`, `description`, `group` (the sidebar headi
 | Field | Holds |
 |---|---|
 | `title`, `description` | A name for the asset where its file name will not do, and a sentence about it |
+| `alt` | What the image shows, in one plain line, for a reader who cannot see it |
 | `traits`, `do`, `dont` | The qualities the brand asks of this kind of asset, and what to do and not to do, as short statements |
 | `background` | `light` or `dark`: the background the artwork is made for |
 | `ink` | The artwork's main color as a CSS color, so a logo can be chosen for a background by contrast |
