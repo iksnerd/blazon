@@ -23,6 +23,8 @@ const THEME_VARS: Record<ThemeRole, string> = {
   displayWeight: '--blazon-display-weight',
   bodyWeight: '--blazon-body-weight',
   displayTracking: '--blazon-display-tracking',
+  motionDuration: '--blazon-motion-duration',
+  motionEasing: '--blazon-motion-easing',
 };
 
 /** WCAG AA for body text. */

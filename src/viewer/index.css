@@ -151,6 +151,11 @@
   --blazon-link: var(--blazon-link-light, var(--blazon-accent));
 }
 
+/* The brand's motion, through the two variables every `transition` utility without its own duration reads; Tailwind's values are the fallback. */
+:root {
+  --default-transition-duration: var(--blazon-motion-duration, 150ms);
+  --default-transition-timing-function: var(--blazon-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
+}
 @layer base {
   * {
     @apply border-border outline-ring/50;

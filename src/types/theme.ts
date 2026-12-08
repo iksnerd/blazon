@@ -24,7 +24,11 @@ export type ThemeRole =
   /** Weight of the viewer's body text */
   | 'bodyWeight'
   /** Letter spacing of the viewer's large page titles; `0` for a brand that is not tracked in */
-  | 'displayTracking';
+  | 'displayTracking'
+  /** How long the viewer's own transitions take (hover, focus and color changes) */
+  | 'motionDuration'
+  /** The curve of the viewer's own transitions */
+  | 'motionEasing';
 
 export type BrandTheme = Partial<Record<ThemeRole, string>>;
 

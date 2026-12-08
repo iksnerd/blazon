@@ -11,7 +11,7 @@ import { tempDir } from '../../support/project';
 // Roles for what a brand shapes in its controls: corner of a button, a gradient fill, type weights, tracking and motion.
 // All optional; a brand that names none of them gets the viewer it had before.
 
-const NEW_ROLES = ['buttonRadius', 'accentGradient', 'displayWeight', 'bodyWeight', 'displayTracking'] as const;
+const NEW_ROLES = ['buttonRadius', 'accentGradient', 'displayWeight', 'bodyWeight', 'displayTracking', 'motionDuration', 'motionEasing'] as const;
 
 const color = (value: string) => ({ $type: 'color', $value: value });
 const px = (value: number) => ({ $type: 'dimension', $value: { value, unit: 'px' } });
@@ -44,6 +44,7 @@ describe('conventional names of the control roles', () => {
         radius: { default: px(0), button: px(999) },
         gradient: { cta: stops },
         font: { weight: { display: { $type: 'fontWeight', $value: 700 }, body: { $type: 'fontWeight', $value: 400 } }, tracking: { display: px(0) } },
+        motion: { duration: { move: { $type: 'duration', $value: { value: 240, unit: 'ms' } } }, easing: { standard: { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] } } },
       }),
     );
     expect(data.theme).toMatchObject({
@@ -52,8 +53,15 @@ describe('conventional names of the control roles', () => {
       displayWeight: '700',
       bodyWeight: '400',
       displayTracking: '0px',
+      motionDuration: '240ms',
+      motionEasing: 'cubic-bezier(0.2, 0, 0, 1)',
     });
-    expect(data.themeTokens).toMatchObject({ buttonRadius: 'radius.button', accentGradient: 'gradient.cta', displayWeight: 'font.weight.display' });
+    expect(data.themeTokens).toMatchObject({
+      buttonRadius: 'radius.button',
+      accentGradient: 'gradient.cta',
+      displayWeight: 'font.weight.display',
+      motionEasing: 'motion.easing.standard',
+    });
     expect(data.findings.find((f) => f.code === 'theme-inferred')!.message).toMatch(/buttonRadius = \{radius\.button\}/);
   });
 
@@ -63,6 +71,8 @@ describe('conventional names of the control roles', () => {
     expect(CONVENTIONAL_ROLES.buttonRadius.paths).toEqual(['radius.button']);
     expect(CONVENTIONAL_ROLES.displayWeight.paths).toEqual(['font.weight.display', 'font.weight.heading']);
     expect(CONVENTIONAL_ROLES.bodyWeight.paths).toEqual(['font.weight.body', 'font.weight.text']);
+    expect(CONVENTIONAL_ROLES.motionDuration.paths).toEqual(['motion.duration.move', 'motion.duration.base']);
+    expect(CONVENTIONAL_ROLES.motionEasing.paths).toEqual(['motion.easing.standard']);
     expect(CONVENTIONAL_ROLES.displayTracking.paths).toEqual(['font.tracking.display', 'font.tracking.heading', 'letterSpacing.display']);
     const inferred = inferTheme(byPath({ 'gradient.accent': { type: 'gradient', value: 'A' }, 'gradient.button': { type: 'gradient', value: 'B' } }));
     expect(inferred.values.accentGradient).toBe('B');
