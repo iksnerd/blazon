@@ -27,7 +27,7 @@ It reads the page and its stylesheets for brand colors, the body and heading fon
 
 ## 2. Keep only the brand's colors
 
-Sites built on a CSS framework export its default palette (blue, indigo, red, teal) beside the brand's own primary and secondary. The defaults are not brand colors. Keep what the site's own design uses, and say which you left out.
+Sites built on a CSS framework export its default palette (blue, indigo, red, teal) beside the brand's own primary and secondary. The defaults are not brand colors. A variable whose value equals the framework's default is not the brand's; one that differs is (a site's blue of `#1257f2` against Bootstrap 4's `#007bff` is its calculator accent). Keep what the site's own design uses, and say which you left out.
 
 ## 3. Fill the gaps in a browser
 
@@ -63,7 +63,7 @@ One page per decision the site makes, each quoting its evidence: what the compan
 
 ## 7. More surfaces and languages
 
-A brand varies by place and language: an app is not the website, and a Bulgarian brand may need an English book. Blazon holds each as a context of a modifier in `blazon.resolver.json` (`docs/manual/04-contexts.md`): `surface` with a `web` default and an `app` context, `locale` with the site's `lang` as the default. A context file holds only what changes; blazon finds the text styles that use a changed family. Read the app's store page the same way as the site (screens, description, the sizes it shows), derive what the site lacks (touch targets, a type scale for a small screen), and check with `blazon can` and the `--context` flag, one context at a time.
+A brand varies by place and language: an app is not the website, and a Bulgarian brand may need an English book. Blazon holds each as a context of a modifier in `blazon.resolver.json` (`docs/manual/04-contexts.md`): `surface` with a `web` default and an `app` context, `locale` with the site's `lang` as the default. A context file holds only what changes; blazon finds the text styles that use a changed family. Read the app's store page the same way as the site (screens, description), and the site itself at a phone size (390 by 844) for measured values. A store screenshot is evidence of look, not of a font name or a size: adopt a font only if a source names it, and check an open stand-in for Cyrillic coverage in the Google Fonts stylesheet's subset comments (Barlow has none). Derive what is lacking (touch targets of 44 and 48), and check with `blazon can` and the `--context` flag, one context at a time. The native files of `blazon.platform-tokens` hold color and dimension tokens of the default and the dark context only.
 
 ## 8. Verify
 
