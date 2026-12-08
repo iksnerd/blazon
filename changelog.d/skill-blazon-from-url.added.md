@@ -1,0 +1,1 @@
+A new skill, `skills/blazon-from-url/SKILL.md`, teaches an agent to start a brand book from a live website: run `blazon init --from`, fill the gaps from the rendered page in a browser, replace the starter identity, and write pages that name the evidence for each value.
