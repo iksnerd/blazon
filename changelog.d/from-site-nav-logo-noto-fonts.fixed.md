@@ -1,0 +1,1 @@
+`blazon init --from` finds the logo of a page that has no `<header>`: it reads the first `<nav>` the same way, so a Bootstrap site whose logo is an SVG image in `nav.navbar` no longer ends with "no logo". The built-in Google Fonts list also gains Noto Sans and Noto Serif, so their stylesheet is added to `fonts` instead of left for you to write.

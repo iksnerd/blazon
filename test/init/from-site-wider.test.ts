@@ -5,6 +5,9 @@ import { runInit } from '../../src/cli/commands/init.js';
 import { weightOf } from '../../src/core/init/from-site/fonts.js';
 import { pickRadii } from '../../src/core/init/from-site/sections/radius.js';
 import { inspectSite, savedSite } from '../../src/core/init/from-site/index.js';
+import { headerLogo } from '../../src/core/init/from-site/logo.js';
+import type { SiteInput } from '../../src/core/init/from-site/types.js';
+import { googleFontsUrl } from '../../src/core/init/shared/google-fonts.js';
 import { toHex } from '../../src/core/init/shared/hex.js';
 import { tempDir } from '../support/project';
 import { acmeSavedSite } from './fixtures/acme-saved-site.js';
@@ -118,5 +121,29 @@ describe('a Tailwind v4 site with oklch colors, saved', () => {
     const text = fs.readFileSync(path.join(dir, 'tokens/colors.json'), 'utf8');
     expect(text).not.toContain('#e11d48');
     expect(JSON.parse(text).interactive.primary.$value).toBe('{color.signal.orange}');
+  });
+});
+
+describe('the logo of a page with no <header>', () => {
+  const site = {
+    isHome: (href: string) => href === '/',
+    resolve: (href: string) => ({ ref: `https://acme.test${href}` }),
+  } as unknown as SiteInput;
+
+  it('reads the SVG image in the first <nav> link to the home page', () => {
+    const html = '<body><nav class="navbar"><a class="navbar-brand" href="/"><img class="logo" src="/images/logo.svg" alt="Acme"></a></nav><img src="/hero.svg"></body>';
+    expect(headerLogo(html, site)).toEqual({ kind: 'url', url: 'https://acme.test/images/logo.svg', locator: 'header a[href="/"] img' });
+  });
+
+  it('prefers the <header> when the page has one, and finds nothing when it has neither', () => {
+    const both = '<nav><a href="/"><img src="/nav.svg"></a></nav><header><a href="/"><img src="/head.svg"></a></header>';
+    expect(headerLogo(both, site)).toMatchObject({ url: 'https://acme.test/head.svg' });
+    expect(headerLogo('<body><img src="/x.svg"></body>', site)).toBeUndefined();
+  });
+});
+
+describe('the Google Fonts list', () => {
+  it('links Noto Sans, which many sites use for Bulgarian and other Cyrillic text', () => {
+    expect(googleFontsUrl('noto sans')).toBe('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap');
   });
 });
