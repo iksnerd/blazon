@@ -61,6 +61,12 @@ The brand book looks like the brand it documents. Each theme role takes its valu
 | `fontBody` | The typeface of body text | fontFamily |
 | `fontMono` | The monospace typeface of code, labels and values in the book and its print version | fontFamily |
 | `radius` | The corner radius of the viewer's own cards, inputs and menus | dimension |
+| `buttonRadius` | The corner radius of the viewer's buttons and of the tabs of its "On this page" bar. Without it the buttons take `radius` and the tabs stay at 2px | dimension |
+| `accentGradient` | A gradient that fills the viewer's accent buttons and the active tab in place of the flat `accent`, with `accentText` on it | gradient |
+
+A square brand with pill buttons sets `buttonRadius` and leaves `radius` alone, so cards, inputs and menus keep their corner. `radius.pill` is not read for it, because brands also use that name for badges and chips. `accentGradient` runs in the direction its token says (180 degrees, to the bottom, unless the token sets `angle`). The flat `accent` stays under it, so a button without the gradient is drawn as before.
+
+`blazon check` does not compare `accentText` with the gradient's stops, and it does not pair `accentText` with `accent` either. Check the weakest stop yourself: give each stop a color token and run `blazon contrast <accentText token> <stop token>` for every stop; the lowest ratio decides. `blazon contrast` does not measure a gradient token itself.
 
 A role that points at a token that does not exist is an error (`theme-unresolved`). A role you leave out takes blazon's neutral default: white, black and grey with an indigo-blue accent.
 
@@ -87,6 +93,8 @@ With no `theme` entry at all, blazon takes each role from the first token with a
 | `fontBody` | `font.family.body`, `font.family.sans`, `font.family.base` |
 | `fontMono` | `font.family.mono`, `font.family.monospace`, `font.family.code` |
 | `radius` | `radius.default`, `radius.base`, `radius.md` |
+| `buttonRadius` | `radius.button` |
+| `accentGradient` | `gradient.cta`, `gradient.button`, `gradient.accent` |
 
 Set `theme` yourself when your names differ, or when you want to choose, for example, which neutral is the page background.
 

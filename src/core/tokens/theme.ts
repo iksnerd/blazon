@@ -18,6 +18,9 @@ export const CONVENTIONAL_ROLES: Record<ThemeRole, { types: TokenType[]; paths: 
   fontBody: { types: ['fontFamily'], paths: ['font.family.body', 'font.family.sans', 'font.family.base'] },
   fontMono: { types: ['fontFamily'], paths: ['font.family.mono', 'font.family.monospace', 'font.family.code'] },
   radius: { types: ['dimension'], paths: ['radius.default', 'radius.base', 'radius.md'] },
+  // `radius.pill` is not read: brands use that name for badges and chips as well as buttons
+  buttonRadius: { types: ['dimension'], paths: ['radius.button'] },
+  accentGradient: { types: ['gradient'], paths: ['gradient.cta', 'gradient.button', 'gradient.accent'] },
 };
 
 export interface InferredTheme {
