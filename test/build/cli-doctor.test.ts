@@ -73,6 +73,18 @@ describe('doctorChecks', () => {
     expect(byId(await doctorChecks(root, calm({ hostProblem })), 'plugin-host').status).toBe('fail');
   });
 
+  // The host checks the folder the plugins ship in (where blazon is installed), never the folder you run from (manual chapter 12, "Plugins that ship with blazon"):
+  // `blazon build` ran plugins in a project under /private/tmp while doctor failed on that folder. Real defaults here, no stubbed host check.
+  it('plugin-host: a project folder that group and others can write is no problem, because the host does not check it', async () => {
+    const root = await starterProject();
+    setPlugins(root, ['blazon.copy']);
+    fs.chmodSync(root, 0o777);
+    const ran = blazon('doctor', '--json', '--cwd', root);
+    const host = (JSON.parse(ran.stdout) as { checks: DoctorCheck[] }).checks.find((c) => c.id === 'plugin-host')!;
+    expect(host.status, ran.stdout + ran.stderr).toBe('ok');
+    expect(host.message).not.toContain(root);
+  });
+
   it('chrome: needed only by a configured plugin that draws', async () => {
     const root = await starterProject();
     expect(byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome').status).toBe('ok');

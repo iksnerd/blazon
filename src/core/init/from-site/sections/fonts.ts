@@ -46,11 +46,13 @@ export function applyFonts(ctx: Ctx): FontsWritten {
         }),
       };
     }
-    // The weights the body and heading rules set, by the same selectors as the families: the starter's named weights stay as they are
+    // The weights the body and heading rules set, by the same selectors as the families: the starter's named weights stay as they are.
+    // They are named `text` and `heading`, not `body` and `display`: `font.weight.body` and `font.family.body` would both generate the
+    // Tailwind utility `font-body`, which blazon.tailwind reports as an error.
     const weights = ((tree['font'] as Json)['weight'] ??= { $type: 'fontWeight' }) as Json;
     const weightPicks: [string, WeightPick | undefined][] = [
-      ['body', weightOf(page.css, vars, /^(body|html)$/)],
-      ['display', weightOf(page.css, vars, /^h[1-6]$/, 'h1')],
+      ['text', weightOf(page.css, vars, /^(body|html)$/)],
+      ['heading', weightOf(page.css, vars, /^h[1-6]$/, 'h1')],
     ];
     for (const [name, pick] of weightPicks) {
       if (!pick) continue;

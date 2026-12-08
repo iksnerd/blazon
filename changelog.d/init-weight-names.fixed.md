@@ -1,0 +1,1 @@
+`blazon init --from-dir` and `--from` write the site's body and heading `font-weight` as `font.weight.text` and `font.weight.heading`, not `body` and `display`. The old names collided with `font.family.body` and `.display` in the Tailwind plugin (`blazon.tailwind/variable-duplicate`, both make `font-body`), so a first `blazon build` of an initialised brand exited 1.

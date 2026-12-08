@@ -5,6 +5,7 @@ import { CHECKS } from '../../core/checker/catalogue.js';
 import { blazonIdentity, blazonPinFindings, type BlazonIdentity } from '../../core/blazon-pin.js';
 import { packageRoot } from '../../core/package-root.js';
 import { chainProblem } from '../../plugins/pins/interpreter.js';
+import { shippedDirectory } from '../../plugins/pins/shipped.js';
 import { writableFix } from '../../plugins/roles/fixes.js';
 import type { BlazonConfig } from '../../types/index.js';
 import { loadProject } from '../project.js';
@@ -28,7 +29,7 @@ export interface DoctorEnv {
   nodeVersion: string;
   /** The `engines.node` range of blazon's package.json */
   engine: string | undefined;
-  /** Why the plugin host would refuse to run a plugin from this folder, or undefined */
+  /** Why the plugin host would refuse to run the plugins that ship with blazon (the folder blazon is installed in), or undefined; the folder you run from is not part of it */
   hostProblem: (cwd: string) => string | undefined;
   /** Whether a Chrome that the drawing plugins can start is on this computer */
   chrome: () => boolean;
@@ -81,7 +82,8 @@ const defaultEnv = (): DoctorEnv => {
   return {
     nodeVersion: process.version,
     engine: manifest.engines?.node,
-    hostProblem: (cwd) => chainProblem(cwd, { final: 'dir' }),
+    // What the host checks before it runs a shipped plugin: the folder blazon is installed in and every directory above it, not the folder you run from
+    hostProblem: () => chainProblem(shippedDirectory(), { final: 'dir' }),
     chrome: () => chromeFound(),
     identity: blazonIdentity(),
   };
@@ -130,12 +132,12 @@ async function brandCheck(cwd: string): Promise<{ check: DoctorCheck; config?: B
 
 function hostCheck(cwd: string, env: DoctorEnv, plugins: number): DoctorCheck {
   const problem = env.hostProblem(cwd);
-  if (!problem) return { id: 'plugin-host', status: 'ok', message: `${cwd} is a folder blazon will run plugins from` };
+  if (!problem) return { id: 'plugin-host', status: 'ok', message: 'the folder blazon is installed in is one it will run its own plugins from' };
   const fix = /written by group or others/.test(problem)
-    ? writableFix(/^(.+) can be written by group or others$/.exec(problem)?.[1] ?? cwd)
-    : 'Run blazon from a folder under your own home folder that only you can write.';
+    ? writableFix(/^(.+) can be written by group or others$/.exec(problem)?.[1] ?? shippedDirectory())
+    : 'Install blazon in a folder under your own home folder that only you can write.';
   // With no plugin listed, nothing is refused yet: the folder is a risk for the day one is
-  return { id: 'plugin-host', status: plugins > 0 ? 'fail' : 'warn', message: `${problem}, so blazon will refuse to run plugins from it`, fix };
+  return { id: 'plugin-host', status: plugins > 0 ? 'fail' : 'warn', message: `${problem}, so blazon will refuse to run the plugins that ship with it`, fix };
 }
 
 function chromeCheck(env: DoctorEnv, config: BlazonConfig | undefined): DoctorCheck {

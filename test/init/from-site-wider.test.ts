@@ -87,11 +87,11 @@ describe('a Tailwind v4 site with oklch colors, saved', () => {
     expect(JSON.stringify(form.radius)).not.toContain('"value":8');
 
     const type = json(dir, 'tokens/typography.json');
-    expect(type.font.weight.body).toMatchObject({
+    expect(type.font.weight.text).toMatchObject({
       $value: 400,
       $extensions: { 'dev.blazon': { source: { locator: 'body { font-weight }' }, review: { status: 'needs-review' } } },
     });
-    expect(type.font.weight.display).toMatchObject({ $value: 700, $extensions: { 'dev.blazon': { source: { locator: 'h1 { font-weight }' } } } });
+    expect(type.font.weight.heading).toMatchObject({ $value: 700, $extensions: { 'dev.blazon': { source: { locator: 'h1 { font-weight }' } } } });
     expect(type.font.weight.regular.$value).toBe(400); // the starter's named weights are kept
     // family names only: no license is set for the site's fonts, and no font file is downloaded
     for (const role of ['body', 'display']) expect(JSON.stringify(type.font.family[role])).not.toContain('license');

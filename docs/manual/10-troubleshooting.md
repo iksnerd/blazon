@@ -12,7 +12,7 @@ When something does not work and the message does not say why, run `blazon docto
 |---|---|---|
 | `node` | The Node you run is older than `engines.node` in blazon's `package.json` | Install the Node version it names |
 | `brand` | There is no tokens folder in the folder, or `blazon.json` does not load | `blazon init`, or the config error it prints |
-| `plugin-host` | The folder you run from can be written by group or others, or is owned by another user, so blazon refuses to run plugins from it. A `warn` when the config lists no plugin, a `fail` when it lists one | `chmod go-w` the folder, or work in a folder under your own home folder |
+| `plugin-host` | The folder blazon is installed in, or one above it, can be written by group or others or is owned by another user, so blazon refuses to run the plugins that ship with it. The folder you run from is not checked. A `warn` when the config lists no plugin, a `fail` when it lists one | `chmod go-w` the folder the line names, or install blazon under your own home folder |
 | `chrome` | A plugin in `blazon.json` that draws in a browser (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) is listed and no Google Chrome is found. Without such a plugin the check is `ok` and says Chrome is not needed | Install Google Chrome, or set `BLAZON_CHROME` to a Chrome or Chromium program |
 | `lock` | `blazon.lock` exists and the blazon that runs is not the commit it names (the `pin-mismatch` rule), or the file is not valid | Check the pinned commit out and build it, or run `blazon pin` to move the pin on purpose |
 

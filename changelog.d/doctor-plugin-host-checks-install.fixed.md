@@ -1,0 +1,1 @@
+`blazon doctor` no longer fails the `plugin-host` check because the folder you run from, or one above it such as `/tmp`, can be written by group or others. The plugin host never checks that folder: it checks the folder blazon is installed in, and `blazon build` runs plugins from a project there. Doctor now checks the same folder as the host, and its fix names the right one.
