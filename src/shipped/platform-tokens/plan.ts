@@ -2,6 +2,7 @@ import { sameColor, readColor, type Rgba } from './colors.js';
 import { inContext, type BrandRead, type ContextRead, type TokenRead } from './brand.js';
 import { readDimension } from './dimensions.js';
 import { nameTokens, type Kind, type Style } from './names.js';
+import { readBezier, readDuration, readGradient, type GradientStop } from './motion.js';
 import { readFamily, readTextStyle, readWeight, type Family, type TextStyle } from './typography.js';
 import { OptionError } from '../shared/plugin.js';
 import { finding, underPrefix, type Finding, type Options } from './options.js';
@@ -48,6 +49,32 @@ export interface PlannedWeight {
   kotlin: string;
 }
 
+export interface PlannedGradient {
+  path: string;
+  stops: Omit<GradientStop, 'clamped'>[];
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
+export interface PlannedDuration {
+  path: string;
+  /** Milliseconds, to three places */
+  ms: number;
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
+export interface PlannedEasing {
+  path: string;
+  /** x1, y1, x2, y2 */
+  points: [number, number, number, number];
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
 export interface PlannedType extends Omit<TextStyle, 'family'> {
   path: string;
   family?: PlannedFamily;
@@ -62,6 +89,9 @@ export interface Plan {
   families: PlannedFamily[];
   weights: PlannedWeight[];
   types: PlannedType[];
+  gradients: PlannedGradient[];
+  durations: PlannedDuration[];
+  easings: PlannedEasing[];
   /** The context used as the dark appearance, when there is one */
   dark?: string;
   prefix: string;
@@ -75,7 +105,7 @@ const STYLES: [Style, string][] = [
 ];
 const PLATFORM_OF: Record<Style, Options['platforms'][number]> = { android: 'android', swift: 'ios', kotlin: 'compose' };
 
-const WRITTEN = new Set(['color', 'dimension', 'border', 'typography', 'fontFamily', 'fontWeight']);
+const WRITTEN = new Set(['color', 'dimension', 'border', 'typography', 'fontFamily', 'fontWeight', 'gradient', 'duration', 'cubicBezier']);
 
 const isComposite = (value: unknown): value is { width?: unknown; style?: unknown } => typeof value === 'object' && value !== null && !Array.isArray(value) && 'width' in value;
 
@@ -139,7 +169,7 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
         'tokens-skipped',
         'info',
         'tokens',
-        `${count(total, 'token')} not written: this plugin writes color, dimension, typography, fontFamily and fontWeight tokens, and the width of border tokens, only. Skipped types: ${list.join(', ')}`,
+        `${count(total, 'token')} not written: this plugin writes color, dimension, typography, fontFamily, fontWeight, gradient, duration and cubicBezier tokens, and the width of border tokens, only. Skipped types: ${list.join(', ')}`,
       ),
     );
   }
@@ -220,6 +250,35 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
     else styles.set(token.path, { style, ...(style.family && { family: familyOf(style.family, `${token.path}.fontFamily`) }) });
   }
 
+  // Motion: gradients, durations and easing curves, each read from its resolved value
+  const gradients = new Map<string, GradientStop[]>();
+  const durations = new Map<string, number>();
+  const easings = new Map<string, [number, number, number, number]>();
+  const unreadableMotion = (token: TokenRead, code: 'gradient-unreadable' | 'motion-unreadable', reason: string) =>
+    findings.push(finding(code, 'warning', token.path, `${token.path} ${reason}, so it was left out`));
+  for (const token of tokens) {
+    const value = token.resolved ?? token.value;
+    if (token.type === 'gradient') {
+      const stops = readGradient(value);
+      if (typeof stops === 'string') unreadableMotion(token, 'gradient-unreadable', stops);
+      else {
+        if (stops.some((stop) => stop.clamped))
+          findings.push(
+            finding('color-out-of-gamut', 'warning', token.path, `${token.path} has a stop outside sRGB (${JSON.stringify(token.value)}), so each channel was clamped`),
+          );
+        gradients.set(token.path, stops);
+      }
+    } else if (token.type === 'duration') {
+      const ms = readDuration(value);
+      if (ms === undefined) unreadableMotion(token, 'motion-unreadable', `is not a duration in ms or s (${JSON.stringify(token.value)})`);
+      else durations.set(token.path, ms);
+    } else if (token.type === 'cubicBezier') {
+      const points = readBezier(value);
+      if (typeof points === 'string') unreadableMotion(token, 'motion-unreadable', points);
+      else easings.set(token.path, points);
+    }
+  }
+
   const context = darkContext(brand.contexts, options, findings);
   if (context && options.context?.modifier === context.modifier)
     throw new OptionError(
@@ -267,8 +326,8 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
     if (!darks.size) findings.push(finding('dark-empty', 'info', 'contexts', `${context.context} changes no color token, so no dark values were written`));
   }
 
-  if (!colors.size && !dimensions.size && !styles.size && !weights.size && !families.size)
-    findings.push(finding('no-tokens', 'warning', 'tokens', 'the brand has no color, dimension or typography token to write'));
+  if (!colors.size && !dimensions.size && !styles.size && !weights.size && !families.size && !gradients.size && !durations.size && !easings.size)
+    findings.push(finding('no-tokens', 'warning', 'tokens', 'the brand has no color, dimension, typography, gradient or motion token to write'));
 
   // Names per platform; a note is a finding only for a platform that is written
   const named = (kind: Kind, paths: string[]) => {
@@ -297,8 +356,11 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
     'font',
     [...families.values()].map((family) => family.path),
   );
-  const weightNames = named('weight', [...weights.keys()]);
   const typeNames = named('type', [...styles.keys()]);
+  const gradientNames = named('gradient', [...gradients.keys()]);
+  // A duration is an Android <integer>, as a weight is: one namespace, so one numbering
+  const integerNames = named('weight', [...weights.keys(), ...durations.keys()]);
+  const easingNames = named('easing', [...easings.keys()]);
   const plannedFamilies: PlannedFamily[] = [...families.values()].sort(byPath).map((family) => ({ ...family, ...familyNames.get(family.path)! }));
   const familyByPath = new Map(plannedFamilies.map((family) => [family.path, family]));
 
@@ -308,13 +370,18 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
       .map(([path, light]) => ({ path, light, ...(darks.has(path) && { dark: darks.get(path)! }), ...colorNames.get(path)! })),
     dimensions: [...dimensions].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, amount]) => ({ path, dp: amount, ...dimensionNames.get(path)! })),
     families: plannedFamilies,
-    weights: [...weights].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, weight]) => ({ path, weight, ...weightNames.get(path)! })),
+    weights: [...weights].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, weight]) => ({ path, weight, ...integerNames.get(path)! })),
     types: [...styles]
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([path, { style, family }]) => {
         const { family: _family, ...rest } = style;
         return { path, ...rest, ...(family && { family: familyByPath.get(family.path)! }), ...typeNames.get(path)! };
       }),
+    gradients: [...gradients]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([path, stops]) => ({ path, stops: stops.map(({ color, position }) => ({ color, position })), ...gradientNames.get(path)! })),
+    durations: [...durations].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, ms]) => ({ path, ms, ...integerNames.get(path)! })),
+    easings: [...easings].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, points]) => ({ path, points, ...easingNames.get(path)! })),
     ...(context && { dark: context.context }),
     prefix: options.prefix,
     findings,

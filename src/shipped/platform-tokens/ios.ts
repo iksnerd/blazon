@@ -59,7 +59,7 @@ export function iosFiles(plan: Plan): Map<string, string> {
         json({ colors: [entry(c.light), ...(c.dark ? [entry(c.dark, true)] : [])], info: INFO }),
       );
   }
-  if (!plan.colors.length && !plan.dimensions.length && !hasTypography(plan)) return files;
+  if (!plan.colors.length && !plan.dimensions.length && !hasTypography(plan) && !hasMotion(plan)) return files;
 
   const dynamic = plan.colors.some((c) => c.dark);
   const out = [HEADER, 'import SwiftUI'];
@@ -79,10 +79,59 @@ export function iosFiles(plan: Plan): Map<string, string> {
       ...plan.dimensions.map((d) => `    public static let ${d.swift}: CGFloat = ${dp(d.dp)}`),
       '}',
     );
-  out.push(...typographyLines(plan));
+  out.push(...typographyLines(plan), ...motionLines(plan));
   if (dynamic) out.push('', DYNAMIC);
   files.set(`ios/${swiftFile(plan.prefix)}`, `${out.join('\n')}\n`);
   return files;
+}
+
+const hasMotion = (plan: Plan): boolean => plan.gradients.length + plan.durations.length + plan.easings.length > 0;
+
+/** Gradients, durations and easing curves. Every API used is in iOS 13 and macOS 10.15 (UnitCurve is iOS 17, so a curve is a small struct that makes a timingCurve Animation). */
+function motionLines(plan: Plan): string[] {
+  const out: string[] = [];
+  if (plan.gradients.length)
+    out.push(
+      '',
+      "/// Each gradient runs from the leading edge to the trailing edge: a DTCG gradient has stops and no angle, so the direction is this plugin's choice.",
+      `public enum ${typeName(plan.prefix, 'Gradients')} {`,
+      ...plan.gradients.map(
+        (g) =>
+          `    public static let ${g.swift} = LinearGradient(gradient: Gradient(stops: [${g.stops.map((s) => `Gradient.Stop(color: ${srgb(s.color)}, location: ${dp(s.position)})`).join(', ')}]), startPoint: .leading, endPoint: .trailing)`,
+      ),
+      '}',
+    );
+  if (plan.durations.length)
+    out.push(
+      '',
+      '/// Durations in seconds, as the TimeInterval that `withAnimation` and `Animation` take.',
+      `public enum ${typeName(plan.prefix, 'Durations')} {`,
+      ...plan.durations.map((d) => `    public static let ${d.swift}: TimeInterval = ${dp(d.ms / 1000)}`),
+      '}',
+    );
+  if (plan.easings.length) {
+    const easing = typeName(plan.prefix, 'Easing');
+    out.push(
+      '',
+      '/// A cubic Bezier easing curve as its two control points. `animation(duration:)` is `Animation.timingCurve`, which iOS 13 has.',
+      `public struct ${easing} {`,
+      '    public let c0x: Double',
+      '    public let c0y: Double',
+      '    public let c1x: Double',
+      '    public let c1y: Double',
+      '    public func animation(duration: TimeInterval) -> Animation {',
+      '        Animation.timingCurve(c0x, c0y, c1x, c1y, duration: duration)',
+      '    }',
+      '}',
+      '',
+      `public enum ${typeName(plan.prefix, 'Easings')} {`,
+      ...plan.easings.map(
+        (e) => `    public static let ${e.swift} = ${easing}(c0x: ${dp(e.points[0])}, c0y: ${dp(e.points[1])}, c1x: ${dp(e.points[2])}, c1y: ${dp(e.points[3])})`,
+      ),
+      '}',
+    );
+  }
+  return out;
 }
 
 const hasTypography = (plan: Plan): boolean => plan.families.length + plan.weights.length + plan.types.length > 0;

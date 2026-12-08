@@ -33,7 +33,49 @@ export function androidFiles(plan: Plan): Map<string, string> {
         'sizes and line heights are sp, so they follow the font size setting; android:lineHeight and android:textFontWeight need API 28; set android:fontFamily to your @font',
       ),
     );
+  if (plan.durations.length)
+    files.set(
+      'android/values/motion.xml',
+      resources(
+        plan.durations.map((d) => `<integer name="${d.android}">${Math.round(d.ms)}</integer>`),
+        'durations in milliseconds, for android:duration or Animator.setDuration',
+      ),
+    );
+  for (const g of plan.gradients) files.set(`android/drawable/${g.android}.xml`, gradientDrawable(g, hex));
+  for (const e of plan.easings) files.set(`android/interpolator/${e.android}.xml`, interpolator(e));
   return files;
+}
+
+const NAMESPACE = 'xmlns:android="http://schemas.android.com/apk/res/android"';
+
+/** A linear gradient from the left edge to the right: a DTCG gradient has stops and no angle, so the direction is the one this plugin chooses. Stops as `<item>` need API 24. */
+function gradientDrawable(g: Plan['gradients'][number], hex: (color: Plan['colors'][number]['light']) => string): string {
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    HEADER,
+    '<!-- left to right (angle 0); a gradient with more than two stops needs API 24 -->',
+    `<shape ${NAMESPACE} android:shape="rectangle">`,
+    '    <gradient android:type="linear" android:angle="0">',
+    ...g.stops.map((s) => `        <item android:offset="${dp(s.position)}" android:color="${hex(s.color)}" />`),
+    '    </gradient>',
+    '</shape>',
+    '',
+  ].join('\n');
+}
+
+/** An easing curve as a pathInterpolator, which takes the control points as they are */
+function interpolator(e: Plan['easings'][number]): string {
+  const [x1, y1, x2, y2] = e.points;
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    HEADER,
+    `<pathInterpolator ${NAMESPACE}`,
+    `    android:controlX1="${dp(x1)}"`,
+    `    android:controlY1="${dp(y1)}"`,
+    `    android:controlX2="${dp(x2)}"`,
+    `    android:controlY2="${dp(y2)}" />`,
+    '',
+  ].join('\n');
 }
 
 /** Strings for the family names, integers for the weights and a style for each text style; an em of letter spacing is the Android unit, a px is divided by the size */
