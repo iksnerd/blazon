@@ -1,7 +1,8 @@
 import { sameColor, readColor, type Rgba } from './colors.js';
-import type { BrandRead, ContextRead, TokenRead } from './brand.js';
+import { inContext, type BrandRead, type ContextRead, type TokenRead } from './brand.js';
 import { readDimension } from './dimensions.js';
 import { nameTokens, type Kind, type Style } from './names.js';
+import { OptionError } from '../shared/plugin.js';
 import { finding, underPrefix, type Finding, type Options } from './options.js';
 
 // What the plugin writes, decided once for every platform: the color and dimension tokens in path order, each with its name on each platform,
@@ -86,8 +87,9 @@ function filterTokens(tokens: TokenRead[], options: Options, findings: Finding[]
 }
 
 /** The tokens to write, their names, and what was said about each. */
-export function planTokens(brand: BrandRead, options: Options): Plan {
+export function planTokens(whole: BrandRead, options: Options): Plan {
   const findings: Finding[] = [];
+  const brand = options.context ? inContext(whole, options.context.modifier, options.context.name) : whole;
   const all = [...brand.tokens].sort(byPath);
   const { kept, keep } = filterTokens(all, options, findings);
   const tokens = kept;
@@ -154,6 +156,10 @@ export function planTokens(brand: BrandRead, options: Options): Plan {
   }
 
   const context = darkContext(brand.contexts, options, findings);
+  if (context && options.context?.modifier === context.modifier)
+    throw new OptionError(
+      `context ${options.context.modifier}=${options.context.name} and the dark context ${context.modifier}=${context.context} belong to the same modifier "${context.modifier}", so the dark values would overlay a context of their own kind; name a context of another modifier, or set dark to a context of another modifier`,
+    );
   const darks = new Map<string, Rgba>();
   if (context) {
     const unmatched: string[] = [];
