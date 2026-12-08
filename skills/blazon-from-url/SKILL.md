@@ -5,12 +5,12 @@ description: Starts a blazon brand book from a company's live website. Runs blaz
 
 # From a website to a brand book
 
-The site is evidence, not approval. Read it, write each value with where it came from, and leave every decision for the brand owner. The result is an ordinary brand book: the `blazon` skill and `docs/manual/index.md` cover working on it afterwards.
+The site is the source of truth. Read it, write each value with where it came from, and derive what it leaves out. The result is an ordinary brand book: the `blazon` skill and `docs/manual/index.md` cover working on it afterwards.
 
 ## Rules
 
-- Every value read from a site is marked `needs-review`. Only a person clears it. Never write `status: ok`, `by` or `at`.
-- A page states only what the site shows, and names the source of each claim: a custom property, a computed style, a copy sample. A decision the site does not make (clear space, minimum logo size, a dark theme, motion) is an open question, not a value.
+- The site is the source of truth, so values are not marked `needs-review`. Each token and sidecar records its `source`: the `doc` (the site and the date read) and the `locator` (a custom property, a selector and property, a copy sample).
+- Where the site is silent, derive the value from what it does show, get creative, and say so: the `doc` of its `source` starts with `Derived:` and gives the rule. A page states only what the site shows or what a named rule derives. A guess from a screenshot is neither.
 - Read only: no login, no form submitted, no dialog opened. A public page is fine to read; nothing about the person's own company goes into the brand.
 
 ## 1. Read the site with blazon
@@ -23,7 +23,7 @@ blazon init brand --from https://www.example.com --yes
 
 It reads the page and its stylesheets for brand colors, the body and heading fonts, a logo, the title and the description. It prints a `!` line for each thing it did not find; those lines are the work left. `init` keeps a folder that already holds the starter, so start in a new one.
 
-**"unable to verify the first certificate"** means the server sends its certificate without the intermediate: browsers fetch it, Node does not. Do not turn verification off. Read the `CA Issuers` URL from the certificate (`openssl s_client`, then `openssl x509 -noout -text`), download that file, convert it to PEM, and run the same command with `NODE_EXTRA_CA_CERTS` pointing at it. Nothing is written on this failure, so run it again in the same folder.
+**"unable to verify the first certificate"** means the server sends its certificate without the intermediate: browsers fetch it, Node does not. Node's own hint to use the system store does not add a missing intermediate. Do not turn verification off. Read the `CA Issuers` URL from the certificate (`openssl s_client`, then `openssl x509 -noout -text`), download that file, convert it to PEM, and run the same command with `NODE_EXTRA_CA_CERTS` pointing at it. Nothing is written on this failure, so run it again in the same folder.
 
 ## 2. Keep only the brand's colors
 
@@ -37,7 +37,7 @@ Use a Chrome DevTools MCP server, read-only, with scripts that return computed v
 |---|---|
 | Custom properties | the stylesheet rules for `:root` whose names start with two dashes |
 | Type | computed `fontFamily`, `fontSize`, `lineHeight`, `fontWeight`, `color` of `body`, `h1` to `h3`, a paragraph |
-| Fonts loaded | `document.fonts`: the weights, and any icon font |
+| Fonts | the `@font-face` rules and `document.fonts`: a family the site hosts itself is the brand's font, and the names at the end of the computed stack (Arial, sans-serif) are fallbacks. Keep the site's family; do not swap in a similar one |
 | Buttons | computed `backgroundImage` (a gradient reads back as a transparent `backgroundColor`), `color`, `borderRadius`, `padding`, `textTransform` |
 | Logo | `img` and `svg` inside `header` and `nav`: `currentSrc`, `alt`. A page with no `header` keeps it in `nav` |
 | Surfaces | the background of each section and container class |
@@ -46,7 +46,7 @@ Use a Chrome DevTools MCP server, read-only, with scripts that return computed v
 
 ## 4. Wire what blazon missed
 
-- **Logo.** Download the SVG to `assets/logos/`, set `logo.onLight` in `blazon.json`, and write a sidecar next to it with a description, `background` and a `review` of `needs-review`. List the SVG's fills: white or a gradient can vanish on the brand's own surfaces, and `blazon check` says so. A site with one logo has no `onDark`: say it.
+- **Logo.** Download the SVG to `assets/logos/`, set `logo.onLight` in `blazon.json`, and write a sidecar next to it: `description`, `background`, `clearSpace`, `minSize`, and a `source` with both `doc` and `locator` (a sidecar refuses any other field). Derive the clear space from the room the site leaves around the logo in its bar. A site with one logo has no `onDark`: derive one by changing only the fill of the lettering that vanishes on dark, and say so in its `source`.
 - **Fonts.** For a family blazon has no stylesheet for, add its Google Fonts URL to `fonts` in `blazon.json` with the weights the site loads. A family that is not on Google Fonts needs files and a license: ask.
 
 ## 5. Replace the starter's identity
@@ -54,13 +54,19 @@ Use a Chrome DevTools MCP server, read-only, with scripts that return computed v
 `init` copies blazon's own brand: its surfaces, pigments, shadows, a dark theme and its type scale. Prose alone leaves a book that shows blazon. Replace tokens first, then pages, then assets and `blazon.json`, and run `blazon check` after each group.
 
 - Colors and the type scale come from what you read. Semantic roles alias them.
-- Delete what the site gives no evidence for (a dark theme, motion, social formats, diagrams, icons, a code palette), and remove it from `blazon.resolver.json` and the `sections` in `blazon.json`.
-- Run `blazon can` for the pair the site really uses. When it fails AA (white on a bright orange often does), document the site's pair as a gap, put the passing pair in a token marked `needs-review`, and ask the owner. Do not fix the brand silently.
+- Derive what the site lacks and a book needs: border colors from the framework the site is built on, a dark theme from its ink as the surface, motion from its button transition, text and gradient from what the page computes. Delete only what has no basis (social formats, diagrams, a code palette), and remove it from `blazon.resolver.json` and the `sections` in `blazon.json`.
+- Run `blazon can` for the pair the site really uses. When it fails AA (white on a bright orange often does), write the site's pair and its ratio on the color page, and set the role to a passing color the site already uses elsewhere (its navigation text, say), derived and labelled.
 
 ## 6. Pages
 
-One page per decision the site makes, each quoting its evidence: what the company says it is, logo, color with the contrast of each pair, type, shape and buttons, layout, voice (language, form of address, how a CTA, a number and a disclosure are written), and open questions. A regulated business shows its registration and a worked example in the footer: record that as a rule for any application. Use directives in pages, never a copied hex.
+One page per decision the site makes, each quoting its evidence: what the company says it is, logo, color with the contrast of each pair, type, shape and buttons, layout, voice (language, form of address, how a CTA, a number and a disclosure are written), and open questions. A regulated business shows its registration and a worked example in the footer: record that as a rule for any application. A site that speaks one way in marketing and another in legal text has two registers: write both. Use directives in pages, never a copied hex.
 
-## 7. Verify
+## 7. More surfaces and languages
 
-Run `blazon check` (plain output; `--severity` works only with `--json`), then `blazon build` with `--no-plugins`. Done means 0 errors and every warning left is a review flag, a logo-contrast finding or a question for the owner. A passing check does not mean the book is good: the starter passes too. Report what was read from where, what was left out, what fails AA, and what the owner must confirm.
+A brand varies by place and language: an app is not the website, and a Bulgarian brand may need an English book. Blazon holds each as a context of a modifier in `blazon.resolver.json` (`docs/manual/04-contexts.md`): `surface` with a `web` default and an `app` context, `locale` with the site's `lang` as the default. A context file holds only what changes; blazon finds the text styles that use a changed family. Read the app's store page the same way as the site (screens, description, the sizes it shows), derive what the site lacks (touch targets, a type scale for a small screen), and check with `blazon can` and the `--context` flag, one context at a time.
+
+## 8. Verify
+
+Run `blazon check` (plain output; `--severity` works only with `--json`), then `blazon build` with `--no-plugins`. Done means 0 errors, no starter-file notes, and every warning left explained. A passing check does not mean the book is good: the starter passes too. Preview it (`blazon preview`, stop the server you started) and look. Report what was read from where, what was derived and by which rule, what fails AA, and where the site disagrees with itself.
+
+Traps: a role under `usage` must be one of text, background, border, icon, illustration, accent or interactive. A logo whose white shape sits on its own gradient still draws a `logo-contrast-insufficient` warning on a white page: the checker cannot see the gradient, so say it on the logo page.
