@@ -211,6 +211,16 @@ A stylesheet says what a page draws, not what the brand is. Read what init found
 
 There is no flag or environment variable that turns these rules off. A site on your own network cannot be read with `--from`: save it and use `--from-dir`.
 
+### When the certificate cannot be verified
+
+A server that sends its certificate without the intermediate one fails with `UNABLE_TO_VERIFY_LEAF_SIGNATURE`. A browser fetches the missing certificate by itself; Node does not, and `--use-system-ca` does not add it. Blazon says so in the error. To read the site anyway without weakening the check:
+
+1. Open the site's certificate in a browser and download the intermediate from its "CA Issuers" address.
+2. Convert it to PEM if it is not already (`openssl x509 -inform der -in intermediate.cer -out intermediate.pem`).
+3. Run again with `NODE_EXTRA_CA_CERTS=intermediate.pem blazon init acme-brand --from https://acme.com`.
+
+Never turn certificate checking off (`NODE_TLS_REJECT_UNAUTHORIZED=0`): blazon would then read whatever answers, and the rules above no longer protect you.
+
 ### Starting from a saved copy
 
 `blazon init acme-brand --from-dir acme-site` does the same reading on a copy of the site saved in a folder, and fetches nothing. Save the page with your browser ("Save page as", complete) or any tool that keeps the stylesheets as files next to it. The folder holds `index.html`, or name the page: `--from-dir acme-site/home.html`. Blazon reads the page, each `<link rel="stylesheet">` it names and each `@import` in those stylesheets (up to 20, 5 MB each), by path relative to the file that names it.
