@@ -104,6 +104,10 @@ getVar('brand.primary');       // "var(--brand-primary)"
 
 `tokens.json` is DTCG with aliases resolved and `$extensions` kept, so other tools can read it. A token's `$extensions` are written as they are. A group's `$extensions` are written at the group's path too, except its `dev.blazon` key (a group's own `$description` is not written; the brand book and `brand.json` carry it). Each non-default context also gets a complete `tokens.<modifier>.<context>.json`.
 
+## Native apps
+
+The CSS and TypeScript files serve the web. For an Android, iOS or Jetpack Compose app, list the `blazon.platform-tokens` plugin in `blazon.json`: `blazon build` or `blazon tokens` then writes the color and dimension tokens as `android/values/colors.xml` and `dimens.xml`, `ios/BlazonTokens.swift` with `Colors.xcassets`, and `compose/Colors.kt` and `Dimens.kt`, under `dist/tokens/blazon.platform-tokens/`. A brand whose app differs from its website (a `surface` modifier with an `app` context, [chapter 4](04-contexts.md)) sets the plugin's `context` option, for example `"options": { "context": "surface=app" }`. Every option, the names it writes and what it leaves out are in [chapter 14](14-shipped-plugins.md#blazonplatform-tokens).
+
 ## Reading the brand from the command line
 
 Eight commands answer a question about the brand without opening a file. They read the brand the way `blazon check` does, write nothing, and print text, or with `--json` one JSON document on standard output, `{ "command": ..., "passed": ..., ... }`. A brand that has errors is still read; standard error says so, because a value may then be wrong. Run them from the brand folder, or give the folder as the last argument.
