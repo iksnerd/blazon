@@ -2,6 +2,7 @@ import { sameColor, readColor, type Rgba } from './colors.js';
 import { inContext, type BrandRead, type ContextRead, type TokenRead } from './brand.js';
 import { readDimension } from './dimensions.js';
 import { nameTokens, type Kind, type Style } from './names.js';
+import { readFamily, readTextStyle, readWeight, type Family, type TextStyle } from './typography.js';
 import { OptionError } from '../shared/plugin.js';
 import { finding, underPrefix, type Finding, type Options } from './options.js';
 
@@ -26,9 +27,41 @@ export interface PlannedDimension {
   kotlin: string;
 }
 
+/** A font family, by name: a file the app bundles, never one blazon writes */
+export interface PlannedFamily {
+  path: string;
+  /** The first name that is not a generic family, else the generic one */
+  name: string;
+  /** The generic family in the stack (`sans-serif`), the platform's face until the app sets the font */
+  generic?: string;
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
+export interface PlannedWeight {
+  path: string;
+  /** 100 to 900 */
+  weight: number;
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
+export interface PlannedType extends Omit<TextStyle, 'family'> {
+  path: string;
+  family?: PlannedFamily;
+  android: string;
+  swift: string;
+  kotlin: string;
+}
+
 export interface Plan {
   colors: PlannedColor[];
   dimensions: PlannedDimension[];
+  families: PlannedFamily[];
+  weights: PlannedWeight[];
+  types: PlannedType[];
   /** The context used as the dark appearance, when there is one */
   dark?: string;
   prefix: string;
@@ -41,6 +74,8 @@ const STYLES: [Style, string][] = [
   ['kotlin', 'Kotlin'],
 ];
 const PLATFORM_OF: Record<Style, Options['platforms'][number]> = { android: 'android', swift: 'ios', kotlin: 'compose' };
+
+const WRITTEN = new Set(['color', 'dimension', 'border', 'typography', 'fontFamily', 'fontWeight']);
 
 const isComposite = (value: unknown): value is { width?: unknown; style?: unknown } => typeof value === 'object' && value !== null && !Array.isArray(value) && 'width' in value;
 
@@ -95,8 +130,7 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
   const tokens = kept;
 
   const skipped = new Map<string, number>();
-  for (const token of tokens)
-    if (token.type !== 'color' && token.type !== 'dimension' && token.type !== 'border') skipped.set(token.type || 'untyped', (skipped.get(token.type || 'untyped') ?? 0) + 1);
+  for (const token of tokens) if (!WRITTEN.has(token.type)) skipped.set(token.type || 'untyped', (skipped.get(token.type || 'untyped') ?? 0) + 1);
   if (skipped.size) {
     const total = [...skipped.values()].reduce((sum, n) => sum + n, 0);
     const list = [...skipped].sort(([a], [b]) => (a < b ? -1 : 1)).map(([type, n]) => `${type} (${n})`);
@@ -105,7 +139,7 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
         'tokens-skipped',
         'info',
         'tokens',
-        `${count(total, 'token')} not written: this plugin writes color and dimension tokens, and the width of border tokens, only. Skipped types: ${list.join(', ')}`,
+        `${count(total, 'token')} not written: this plugin writes color, dimension, typography, fontFamily and fontWeight tokens, and the width of border tokens, only. Skipped types: ${list.join(', ')}`,
       ),
     );
   }
@@ -155,6 +189,37 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
     }
   }
 
+  // Typography: families first, so a text style takes the name of the fontFamily token that has its family
+  const unreadable = (token: TokenRead, reason: string) => findings.push(finding('typography-unreadable', 'warning', token.path, `${token.path} ${reason}, so it was left out`));
+  const families = new Map<string, { path: string; name: string; generic?: string }>();
+  const familyOf = (family: Family, path: string) => {
+    const name = family.name ?? family.generic!;
+    const known = families.get(name);
+    if (known) return known;
+    const made = { path, name, ...(family.generic && { generic: family.generic }) };
+    families.set(name, made);
+    return made;
+  };
+  const weights = new Map<string, number>();
+  for (const token of tokens) {
+    if (token.type === 'fontFamily') {
+      const family = readFamily(token.resolved ?? token.value);
+      if (typeof family === 'string') unreadable(token, family);
+      else familyOf(family, token.path);
+    } else if (token.type === 'fontWeight') {
+      const weight = readWeight(token.resolved ?? token.value);
+      if (weight === undefined) unreadable(token, `has a weight that is not a number from 1 to 1000 or a weight name (${JSON.stringify(token.value)})`);
+      else weights.set(token.path, weight);
+    }
+  }
+  const styles = new Map<string, { style: TextStyle; family?: { path: string; name: string; generic?: string } }>();
+  for (const token of tokens) {
+    if (token.type !== 'typography') continue;
+    const style = readTextStyle(token.resolved);
+    if (typeof style === 'string') unreadable(token, style);
+    else styles.set(token.path, { style, ...(style.family && { family: familyOf(style.family, `${token.path}.fontFamily`) }) });
+  }
+
   const context = darkContext(brand.contexts, options, findings);
   if (context && options.context?.modifier === context.modifier)
     throw new OptionError(
@@ -202,7 +267,8 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
     if (!darks.size) findings.push(finding('dark-empty', 'info', 'contexts', `${context.context} changes no color token, so no dark values were written`));
   }
 
-  if (!colors.size && !dimensions.size) findings.push(finding('no-tokens', 'warning', 'tokens', 'the brand has no color or dimension token to write'));
+  if (!colors.size && !dimensions.size && !styles.size && !weights.size && !families.size)
+    findings.push(finding('no-tokens', 'warning', 'tokens', 'the brand has no color, dimension or typography token to write'));
 
   // Names per platform; a note is a finding only for a platform that is written
   const named = (kind: Kind, paths: string[]) => {
@@ -227,12 +293,28 @@ export function planTokens(whole: BrandRead, options: Options): Plan {
   };
   const colorNames = named('color', [...colors.keys()]);
   const dimensionNames = named('dimension', [...dimensions.keys()]);
+  const familyNames = named(
+    'font',
+    [...families.values()].map((family) => family.path),
+  );
+  const weightNames = named('weight', [...weights.keys()]);
+  const typeNames = named('type', [...styles.keys()]);
+  const plannedFamilies: PlannedFamily[] = [...families.values()].sort(byPath).map((family) => ({ ...family, ...familyNames.get(family.path)! }));
+  const familyByPath = new Map(plannedFamilies.map((family) => [family.path, family]));
 
   return {
     colors: [...colors]
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([path, light]) => ({ path, light, ...(darks.has(path) && { dark: darks.get(path)! }), ...colorNames.get(path)! })),
     dimensions: [...dimensions].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, amount]) => ({ path, dp: amount, ...dimensionNames.get(path)! })),
+    families: plannedFamilies,
+    weights: [...weights].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, weight]) => ({ path, weight, ...weightNames.get(path)! })),
+    types: [...styles]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([path, { style, family }]) => {
+        const { family: _family, ...rest } = style;
+        return { path, ...rest, ...(family && { family: familyByPath.get(family.path)! }), ...typeNames.get(path)! };
+      }),
     ...(context && { dark: context.context }),
     prefix: options.prefix,
     findings,

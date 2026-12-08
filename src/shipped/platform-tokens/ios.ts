@@ -1,7 +1,7 @@
 import type { Rgba } from './colors.js';
 import { dp } from './dimensions.js';
 import { assetName, swiftFile, typeName } from './names.js';
-import type { Plan } from './plan.js';
+import type { Plan, PlannedType } from './plan.js';
 
 const HEADER = '// Written by blazon.platform-tokens from brand.json. Do not edit: build again instead.';
 
@@ -59,7 +59,7 @@ export function iosFiles(plan: Plan): Map<string, string> {
         json({ colors: [entry(c.light), ...(c.dark ? [entry(c.dark, true)] : [])], info: INFO }),
       );
   }
-  if (!plan.colors.length && !plan.dimensions.length) return files;
+  if (!plan.colors.length && !plan.dimensions.length && !hasTypography(plan)) return files;
 
   const dynamic = plan.colors.some((c) => c.dark);
   const out = [HEADER, 'import SwiftUI'];
@@ -79,7 +79,67 @@ export function iosFiles(plan: Plan): Map<string, string> {
       ...plan.dimensions.map((d) => `    public static let ${d.swift}: CGFloat = ${dp(d.dp)}`),
       '}',
     );
+  out.push(...typographyLines(plan));
   if (dynamic) out.push('', DYNAMIC);
   files.set(`ios/${swiftFile(plan.prefix)}`, `${out.join('\n')}\n`);
   return files;
+}
+
+const hasTypography = (plan: Plan): boolean => plan.families.length + plan.weights.length + plan.types.length > 0;
+
+const WEIGHT: Record<number, string> = { 100: 'ultraLight', 200: 'thin', 300: 'light', 400: 'regular', 500: 'medium', 600: 'semibold', 700: 'bold', 800: 'heavy', 900: 'black' };
+const DESIGN: Record<string, string> = { serif: 'serif', 'ui-serif': 'serif', monospace: 'monospaced', 'ui-monospace': 'monospaced', 'ui-rounded': 'rounded' };
+
+const style = (plan: Plan, t: PlannedType): string => {
+  const weight = t.weight === undefined ? undefined : WEIGHT[t.weight];
+  // A family with a name is a font the app bundles; one that is only a generic name is the system font in that design
+  const font =
+    t.family && t.family.name !== t.family.generic
+      ? `Font.custom(${typeName(plan.prefix, 'FontNames')}.${t.family.swift}, size: ${dp(t.size)})${weight ? `.weight(.${weight})` : ''}`
+      : `Font.system(size: ${dp(t.size)}, weight: .${weight ?? 'regular'}, design: .${DESIGN[t.family?.generic ?? ''] ?? 'default'})`;
+  // SwiftUI's kerning is in points: an em is the size
+  const kerning = t.spacing ? ('em' in t.spacing ? t.spacing.em * t.size : t.spacing.px) : 0;
+  return `    public static let ${t.swift} = ${typeName(plan.prefix, 'TextStyle')}(font: ${font}, size: ${dp(t.size)}, kerning: ${dp(kerning)}, lineHeight: ${t.lineHeight === undefined ? 'nil' : dp(t.lineHeight)})`;
+};
+
+/** Font names, weights and text styles. A SwiftUI Font holds no line height or letter spacing, so a style is a struct that carries them next to the font. */
+function typographyLines(plan: Plan): string[] {
+  const out: string[] = [];
+  const textStyle = typeName(plan.prefix, 'TextStyle');
+  if (plan.families.length)
+    out.push(
+      '',
+      '/// The font family names in the brand. The brand names a font and ships no file: bundle the font files in your app and register them.',
+      `public enum ${typeName(plan.prefix, 'FontNames')} {`,
+      ...plan.families.map((f) => `    public static let ${f.swift} = ${JSON.stringify(f.name)}`),
+      '}',
+    );
+  if (plan.weights.length)
+    out.push('', `public enum ${typeName(plan.prefix, 'FontWeights')} {`, ...plan.weights.map((w) => `    public static let ${w.swift}: Font.Weight = .${WEIGHT[w.weight]}`), '}');
+  if (plan.types.length) {
+    const method = `${textStyle.charAt(0).toLowerCase()}${textStyle.slice(1)}`;
+    out.push(
+      '',
+      '/// A text style. `size` and `lineHeight` are points, and `kerning` is points too (an em of letter spacing times the size). SwiftUI has no exact',
+      '/// line height: set `.lineSpacing(style.lineHeight - the font line height)` yourself. The sizes are fixed; Dynamic Type is not set up here.',
+      `public struct ${textStyle} {`,
+      '    public let font: Font',
+      '    public let size: CGFloat',
+      '    public let kerning: CGFloat',
+      '    public let lineHeight: CGFloat?',
+      '}',
+      '',
+      'extension Text {',
+      "    /// Applies the style's font and letter spacing.",
+      `    public func ${method}(_ style: ${textStyle}) -> Text {`,
+      '        self.font(style.font).kerning(style.kerning)',
+      '    }',
+      '}',
+      '',
+      `public enum ${typeName(plan.prefix, 'Typography')} {`,
+      ...plan.types.map((t) => style(plan, t)),
+      '}',
+    );
+  }
+  return out;
 }
