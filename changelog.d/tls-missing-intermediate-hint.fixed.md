@@ -1,0 +1,1 @@
+`blazon init --from` and `blazon drift` say what to do when a server leaves out its intermediate certificate: point `NODE_EXTRA_CA_CERTS` at the intermediate. Node's own hint, `--use-system-ca`, does not add one.

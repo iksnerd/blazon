@@ -268,11 +268,18 @@ function decoded(hop: Hop, label: string): Readable {
   throw new FetchRefused(`refused ${label}: the server sent it in an encoding blazon does not read (${encoding})`);
 }
 
-/** Why a fetch failed: Node's own message, with its cause when that says more. */
-function reasonOf(err: unknown): string {
+/** The OpenSSL codes for a chain Node cannot complete: a server that sends its certificate without the intermediate gives the first. */
+const INCOMPLETE_CHAIN = new Set(['UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY']);
+
+/** Why a fetch failed: Node's own message, with its cause when that says more, and what to do about a chain with a missing intermediate. */
+export function reasonOf(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   const cause = err instanceof Error ? err.cause : undefined;
-  return cause instanceof Error && cause.message && cause.message !== message ? `${message}: ${cause.message}` : message;
+  const base = cause instanceof Error && cause.message && cause.message !== message ? `${message}: ${cause.message}` : message;
+  const code = (cause as NodeJS.ErrnoException | undefined)?.code ?? (err as NodeJS.ErrnoException | undefined)?.code;
+  return code && INCOMPLETE_CHAIN.has(code)
+    ? `${base}. The server may send its certificate without the intermediate one: a browser fetches it, Node does not, and --use-system-ca does not add it. Download the intermediate from the certificate's "CA Issuers" address, convert it to PEM, and run again with NODE_EXTRA_CA_CERTS pointing at it. Verification stays on`
+    : base;
 }
 
 /** Whether a read failed because the body stopped before its end: the connection closed, or the compressed stream was cut short. */
