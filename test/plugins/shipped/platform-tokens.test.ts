@@ -717,3 +717,92 @@ describe('the entry', () => {
     expect(Object.keys(files)).toContain('android/values/colors.xml');
   });
 });
+
+// The `context` option: a named context (modifier=name) is the main set of the files, as `blazon get --context` reads it. The fixture is Acme's
+// brand with a `surface` modifier (web is the default, app changes the nav height and the brand color, and leaves a token out) next to the theme.
+describe('the context option', () => {
+  const surfaceBrand = () =>
+    brandOf({
+      tokens: [
+        color('color.brand.primary', '#FF5A1F'),
+        color('color.surface.background', '#F2F0EB'),
+        color('text.primary', '#1E1F21'),
+        dim('layout.nav', 96),
+        dim('layout.sidebar', 240),
+        dim('space.4', 4),
+      ],
+      modifiers: [
+        { name: 'theme', default: 'light', contexts: ['light', 'dark'] },
+        { name: 'surface', default: 'web', contexts: ['web', 'app'] },
+      ],
+      contexts: [
+        { modifier: 'theme', context: 'dark', selector: '', tokens: [color('color.surface.background', '#1E1F21'), color('text.primary', '#F2F0EB')] },
+        {
+          modifier: 'surface',
+          context: 'app',
+          selector: '',
+          tokens: [dim('layout.nav', 123), color('color.brand.primary', '#E04A10')],
+          removed: ['layout.sidebar'],
+        },
+      ],
+    });
+  const files = (options: object, brand: object = surfaceBrand()) => {
+    const read = readBrand(brand);
+    const { options: parsed } = parseOptions(options, read.contextNames);
+    const made = planTokens(read, parsed);
+    return { plan: made, android: androidFiles(made), compose: composeFiles(made), ios: iosFiles(made) };
+  };
+
+  it('writes the named context as the main files', () => {
+    const { android, compose } = files({ context: 'surface=app' });
+    expect(android.get('android/values/dimens.xml')).toContain('<dimen name="layout_nav">123dp</dimen>');
+    expect(android.get('android/values/dimens.xml')).not.toContain('96dp');
+    expect(android.get('android/values/colors.xml')).toContain('#E04A10');
+    expect(compose.get('compose/Dimens.kt')).toContain('123.dp');
+  });
+
+  it('leaves out a token the context removes', () => {
+    expect(files({}).android.get('android/values/dimens.xml')).toContain('layout_sidebar');
+    expect(files({ context: 'surface=app' }).android.get('android/values/dimens.xml')).not.toContain('layout_sidebar');
+  });
+
+  it('writes the same bytes as before without the option, and for the default context', () => {
+    const none = files({});
+    expect(none.android.get('android/values/dimens.xml')).toContain('96dp');
+    const web = files({ context: 'surface=web' });
+    for (const platform of ['android', 'compose', 'ios'] as const) expect([...web[platform]]).toEqual([...none[platform]]);
+  });
+
+  it('keeps the dark overlay on the named context', () => {
+    const { plan: made, android } = files({ context: 'surface=app' });
+    expect(made.dark).toBe('dark');
+    expect(android.get('android/values-night/colors.xml')).toContain('#1E1F21');
+    // brand.primary is not changed by dark, so night falls back to the app color
+    expect(android.get('android/values-night/colors.xml')).not.toContain('brand_primary');
+  });
+
+  it('refuses a context the brand does not have, naming the pairs', () => {
+    expect(() => files({ context: 'surface=kiosk' })).toThrow(/no context "surface=kiosk".*"theme=light", "theme=dark", "surface=web", "surface=app"/);
+    expect(() => files({ context: 'channel=app' })).toThrow(/no context "channel=app".*"surface=app"/);
+    expect(() => files({ context: 'surface' })).toThrow(/modifier=name/);
+    expect(() => files({ context: 3 })).toThrow(/modifier=name/);
+  });
+
+  it('refuses a context of the same modifier as the dark context', () => {
+    expect(() => files({ context: 'theme=dark' })).toThrow(/theme.*dark/);
+    expect(() => files({ context: 'theme=light' })).toThrow(/theme/);
+    expect(files({ context: 'theme=light', dark: 'app' }).plan.dark).toBe('app');
+  });
+
+  it('through the entry: exit 2 with the reason and nothing written for a wrong context, the app values for a right one', () => {
+    const out = tempDir('blazon-platform-tokens-ctx-');
+    const ask = (options: object) =>
+      spawnSync(process.execPath, ['--import', TSX, ENTRY], { input: JSON.stringify({ v: 2, type: 'build', out_dir: out, brand: surfaceBrand(), options }), encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir() } });
+    const bad = ask({ context: 'surface=kiosk' });
+    expect(bad.status).toBe(2);
+    expect(bad.stdout.split('\n')[0]).toMatch(/no context "surface=kiosk"/);
+    expect(fs.readdirSync(out)).toEqual([]);
+    expect(ask({ context: 'surface=app' }).status).toBe(0);
+    expect(fs.readFileSync(path.join(out, 'android/values/dimens.xml'), 'utf-8')).toContain('123dp');
+  });
+});

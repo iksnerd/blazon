@@ -26,6 +26,7 @@ The Swift file type-checks with `swiftc -typecheck` for macOS 10.15 and iOS 13, 
 | Option | Default | Does |
 |---|---|---|
 | `platforms` | `["android", "ios", "compose"]` | Any of those three |
+| `context` | none (the default tokens) | A context as `modifier=name`, such as `surface=app`, as `blazon get --context` takes it. Its values are the main files. See "A named context" |
 | `dark` | the context named `dark` | The name of the context that is the dark appearance |
 | `prefix` | none | Letters and digits, starting with a letter. See "What the prefix reaches" |
 | `include` | none (every token) | A list of token path prefixes in dot form; only the tokens under one of them are written |
@@ -42,6 +43,22 @@ The Swift file type-checks with `swiftc -typecheck` for macOS 10.15 and iOS 13, 
 ```
 
 Run on blazon's own example brand with this entry, `blazon tokens` writes the same files as with no options except for the iOS names below, and no `radius.*` dimension in any output.
+
+## A named context
+
+A brand with a `surface` modifier (contexts `web`, the default, and `app`) can give `layout.nav` 96px in `web` and 123px in `app`. With no `context` option the files hold the default's values, so `dimens.xml` says 96dp. For an app, name the app's context:
+
+```json
+{
+  "plugins": [
+    { "name": "blazon.platform-tokens", "options": { "context": "surface=app", "platforms": ["android", "compose"] } }
+  ]
+}
+```
+
+The context's values become the main files: `values/colors.xml`, `values/dimens.xml`, `BlazonColors`, `BlazonDimens` and the Swift file and catalog. A token the context leaves out is not written. The context is put over the default's tokens by the same code every other reader of a context uses, so `surface=web` (the default context) gives the same files as no option. The dark context still overlays colors as before, from the one named `dark` or the `dark` option, now against the named context's values: a color the dark context does not change falls back to the named context's value at night.
+
+The build stops with a reason and writes nothing (exit 2) when the string is not `modifier=name`, when the brand has no such context (the reason lists the pairs it has, as `blazon get --context` does), or when the context is of the same modifier as the dark context (`theme=light` with a `theme` dark context): the dark values are a delta over the default, not over another context of their own modifier. Set `dark` to a context of another modifier, or give `context` one of another modifier. `include` and `exclude` apply to the named context's tokens.
 
 ## What the prefix reaches
 
