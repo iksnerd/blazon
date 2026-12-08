@@ -20,6 +20,9 @@ const THEME_VARS: Record<ThemeRole, string> = {
   radius: '--blazon-radius',
   buttonRadius: '--blazon-button-radius',
   accentGradient: '--blazon-accent-gradient',
+  displayWeight: '--blazon-display-weight',
+  bodyWeight: '--blazon-body-weight',
+  displayTracking: '--blazon-display-tracking',
 };
 
 /** WCAG AA for body text. */

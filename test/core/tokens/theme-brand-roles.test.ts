@@ -11,7 +11,7 @@ import { tempDir } from '../../support/project';
 // Roles for what a brand shapes in its controls: corner of a button, a gradient fill, type weights, tracking and motion.
 // All optional; a brand that names none of them gets the viewer it had before.
 
-const NEW_ROLES = ['buttonRadius', 'accentGradient'] as const;
+const NEW_ROLES = ['buttonRadius', 'accentGradient', 'displayWeight', 'bodyWeight', 'displayTracking'] as const;
 
 const color = (value: string) => ({ $type: 'color', $value: value });
 const px = (value: number) => ({ $type: 'dimension', $value: { value, unit: 'px' } });
@@ -43,13 +43,17 @@ describe('conventional names of the control roles', () => {
         ...base,
         radius: { default: px(0), button: px(999) },
         gradient: { cta: stops },
+        font: { weight: { display: { $type: 'fontWeight', $value: 700 }, body: { $type: 'fontWeight', $value: 400 } }, tracking: { display: px(0) } },
       }),
     );
     expect(data.theme).toMatchObject({
       buttonRadius: '999px',
       accentGradient: expect.stringMatching(/^linear-gradient\(180deg, #FF8A00 0%, #E8431A 100%\)$/i),
+      displayWeight: '700',
+      bodyWeight: '400',
+      displayTracking: '0px',
     });
-    expect(data.themeTokens).toMatchObject({ buttonRadius: 'radius.button', accentGradient: 'gradient.cta' });
+    expect(data.themeTokens).toMatchObject({ buttonRadius: 'radius.button', accentGradient: 'gradient.cta', displayWeight: 'font.weight.display' });
     expect(data.findings.find((f) => f.code === 'theme-inferred')!.message).toMatch(/buttonRadius = \{radius\.button\}/);
   });
 
@@ -57,14 +61,25 @@ describe('conventional names of the control roles', () => {
     const byPath = (entries: Record<string, { type: string; value: string }>) => ({ byPath: new Map(Object.entries(entries)) }) as unknown as Pick<ParsedTokens, 'byPath'>;
     expect(CONVENTIONAL_ROLES.accentGradient.paths).toEqual(['gradient.cta', 'gradient.button', 'gradient.accent']);
     expect(CONVENTIONAL_ROLES.buttonRadius.paths).toEqual(['radius.button']);
+    expect(CONVENTIONAL_ROLES.displayWeight.paths).toEqual(['font.weight.display', 'font.weight.heading']);
+    expect(CONVENTIONAL_ROLES.bodyWeight.paths).toEqual(['font.weight.body', 'font.weight.text']);
+    expect(CONVENTIONAL_ROLES.displayTracking.paths).toEqual(['font.tracking.display', 'font.tracking.heading', 'letterSpacing.display']);
     const inferred = inferTheme(byPath({ 'gradient.accent': { type: 'gradient', value: 'A' }, 'gradient.button': { type: 'gradient', value: 'B' } }));
     expect(inferred.values.accentGradient).toBe('B');
     expect(inferred.from.accentGradient).toBe('gradient.button');
   });
 
-  it('does not read radius.pill, a name other brands use for badges and chips', async () => {
-    const data = await compile(project({ ...base, radius: { default: px(0), pill: px(999) } }));
+  it('does not read radius.pill, a name other brands use for badges and chips, nor font.weight.regular', async () => {
+    const data = await compile(
+      project({
+        ...base,
+        radius: { default: px(0), pill: px(999) },
+        font: { weight: { regular: { $type: 'fontWeight', $value: 400 }, bold: { $type: 'fontWeight', $value: 700 } } },
+      }),
+    );
     expect(data.theme.buttonRadius).toBeUndefined();
+    expect(data.theme.bodyWeight).toBeUndefined();
+    expect(data.theme.displayWeight).toBeUndefined();
   });
 
   it('ignores a token of the wrong type', async () => {

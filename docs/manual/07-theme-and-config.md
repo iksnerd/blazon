@@ -63,10 +63,15 @@ The brand book looks like the brand it documents. Each theme role takes its valu
 | `radius` | The corner radius of the viewer's own cards, inputs and menus | dimension |
 | `buttonRadius` | The corner radius of the viewer's buttons and of the tabs of its "On this page" bar. Without it the buttons take `radius` and the tabs stay at 2px | dimension |
 | `accentGradient` | A gradient that fills the viewer's accent buttons and the active tab in place of the flat `accent`, with `accentText` on it | gradient |
+| `displayWeight` | The font weight of the viewer's page titles and section headings (600 without it) | fontWeight |
+| `bodyWeight` | The font weight of the viewer's body text (the normal weight without it) | fontWeight |
+| `displayTracking` | The letter spacing of the viewer's large page titles, which are tracked in by 3% of their size without it; `0` for a brand with normal spacing | dimension |
 
 A square brand with pill buttons sets `buttonRadius` and leaves `radius` alone, so cards, inputs and menus keep their corner. `radius.pill` is not read for it, because brands also use that name for badges and chips. `accentGradient` runs in the direction its token says (180 degrees, to the bottom, unless the token sets `angle`). The flat `accent` stays under it, so a button without the gradient is drawn as before.
 
 `blazon check` does not compare `accentText` with the gradient's stops, and it does not pair `accentText` with `accent` either. Check the weakest stop yourself: give each stop a color token and run `blazon contrast <accentText token> <stop token>` for every stop; the lowest ratio decides. `blazon contrast` does not measure a gradient token itself.
+
+`displayWeight` and `displayTracking` apply to the titles of the screen book. The print book's cover and chapter titles keep their own weight and tracking, and its body text takes `bodyWeight`.
 
 A role that points at a token that does not exist is an error (`theme-unresolved`). A role you leave out takes blazon's neutral default: white, black and grey with an indigo-blue accent.
 
@@ -95,6 +100,9 @@ With no `theme` entry at all, blazon takes each role from the first token with a
 | `radius` | `radius.default`, `radius.base`, `radius.md` |
 | `buttonRadius` | `radius.button` |
 | `accentGradient` | `gradient.cta`, `gradient.button`, `gradient.accent` |
+| `displayWeight` | `font.weight.display`, `font.weight.heading` |
+| `bodyWeight` | `font.weight.body`, `font.weight.text` |
+| `displayTracking` | `font.tracking.display`, `font.tracking.heading`, `letterSpacing.display` |
 
 Set `theme` yourself when your names differ, or when you want to choose, for example, which neutral is the page background.
 

@@ -10,7 +10,9 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
     <>
       <header className={cn(GUTTER, 'border-b pt-12 pb-10')}>
         <p className="mb-3 text-[13px] font-semibold">{label}</p>
-        <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-semibold tracking-[-0.03em]">{title}</h1>
+        <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)]">
+          {title}
+        </h1>
         {intro && <p className="mt-4 max-w-[40em] text-muted-foreground">{intro}</p>}
         {children}
       </header>
@@ -61,7 +63,7 @@ export function Section({ heading, path, wide, children }: { heading?: ReactNode
       className={cn('grid scroll-mt-28 gap-x-12 gap-y-6 border-b py-10 last:border-b-0', wide ? 'grid-cols-1' : 'lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]')}
     >
       <div>
-        {heading && <h2 className="text-[15px] font-semibold">{heading}</h2>}
+        {heading && <h2 className="text-[15px] font-[weight:var(--blazon-display-weight,600)]">{heading}</h2>}
         {path && <code className="mt-1 block font-mono text-[0.86em] text-muted-foreground">{path}</code>}
       </div>
       <div className={cn('min-w-0', !wide && 'max-w-[980px]')}>{children}</div>

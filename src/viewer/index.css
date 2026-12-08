@@ -157,6 +157,8 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* The brand's body weight when it sets one; the browser's normal weight is what this was */
+    font-weight: var(--blazon-body-weight, normal);
   }
   html {
     @apply font-sans;
@@ -201,7 +203,7 @@
   }
   .blazon-prose h3 {
     margin: 1.5em 0 0.5em;
-    font-weight: 600;
+    font-weight: var(--blazon-display-weight, 600);
   }
   .blazon-prose a {
     color: var(--blazon-link);
