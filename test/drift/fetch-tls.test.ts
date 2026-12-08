@@ -6,7 +6,7 @@ import path from 'node:path';
 import tls from 'node:tls';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { networkOf, PUBLIC_NETWORK, refusedAddress, safeFetch, type Network } from '../../src/core/drift/fetch.js';
+import { networkOf, PUBLIC_NETWORK, reasonOf, refusedAddress, safeFetch, type Network } from '../../src/core/drift/fetch.js';
 import { stubNetwork } from '../support/network.js';
 import { REPO } from '../support/paths.js';
 import { spawnSync } from '../support/spawn.js';
@@ -191,5 +191,21 @@ describe('the trusted CA is a test-only parameter', () => {
   it('is ignored when it is not certificate text', async () => {
     const odd = { ...network(false), ca: 42 as unknown as string };
     await expect(safeFetch(`https://acme.test:${port}/`, 'page', odd)).rejects.toThrow(/certificate/);
+  });
+});
+
+describe('a server that leaves out its intermediate certificate', () => {
+  const failure = (code: string) => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('unable to verify the first certificate'), { code }) });
+
+  it('says what to do, and that verification stays on', () => {
+    const why = reasonOf(failure('UNABLE_TO_VERIFY_LEAF_SIGNATURE'));
+    expect(why).toContain('unable to verify the first certificate');
+    expect(why).toMatch(/NODE_EXTRA_CA_CERTS/);
+    expect(why).toMatch(/Verification stays on/);
+  });
+
+  it('adds nothing to another certificate error', () => {
+    expect(reasonOf(failure('CERT_HAS_EXPIRED'))).not.toMatch(/NODE_EXTRA_CA_CERTS/);
+    expect(reasonOf(new Error('boom'))).toBe('boom');
   });
 });

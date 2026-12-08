@@ -12,6 +12,8 @@ export const GOOGLE_FAMILIES = [
   'Mulish',
   'Nunito',
   'Source Sans 3',
+  'Noto Sans',
+  'Noto Serif',
   'DM Sans',
   'Work Sans',
   'IBM Plex Sans',

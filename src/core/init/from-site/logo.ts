@@ -2,13 +2,15 @@ import path from 'node:path';
 import { attrOf } from './html.js';
 import type { SiteInput } from './types.js';
 
-// The logo of a site: an SVG in the page header, else the site icon.
+// The logo of a site: an SVG in the page header (or the navigation bar, for a page with no <header>), else the site icon.
 
 /** An inline SVG, or the reference (`url`: a URL, or a path in a saved folder) of an SVG image. */
 export type LogoFound = { kind: 'inline'; svg: string; locator: string } | { kind: 'url'; url: string; locator: string };
 
 export function headerLogo(html: string, site: SiteInput): LogoFound | undefined {
-  const header = html.replace(/<!--[\s\S]*?-->/g, '').match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1];
+  const page = html.replace(/<!--[\s\S]*?-->/g, '');
+  // A page with no <header> (a Bootstrap site often has only `<nav class="navbar">`) keeps its logo in the first <nav>.
+  const header = page.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] ?? page.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/i)?.[1];
   if (!header) return undefined;
   const homes: string[] = [];
   for (const m of header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {
