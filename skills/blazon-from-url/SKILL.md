@@ -40,9 +40,13 @@ Use a Chrome DevTools MCP server, read-only, with scripts that return computed v
 | Fonts | the `@font-face` rules and `document.fonts`: a family the site hosts itself is the brand's font, and the names at the end of the computed stack (Arial, sans-serif) are fallbacks. Keep the site's family; do not swap in a similar one |
 | Buttons | computed `backgroundImage` (a gradient reads back as a transparent `backgroundColor`), `color`, `borderRadius`, `padding`, `textTransform` |
 | Logo | `img` and `svg` inside `header` and `nav`: `currentSrc`, `alt`. A page with no `header` keeps it in `nav` |
-| Surfaces | the background of each section and container class |
+| Surfaces | every element's background, summed by area, on every page. The footer is often the site's only dark surface, and a home-page read missed it |
+| Radii | every distinct computed `borderTopLeftRadius`, with the element class that has it: inputs, cards, panels and buttons differ, and the home page shows few of them. Note too what stays square (sections, navigation, images, footer) and say so in the page. Radius belongs to element classes: never set the brand's global radius to the largest value |
+| Spacing | the counts of computed `padding`, `margin` and `gap` values, and the padding of each full-width section. The most used are the scale; a framework's steps fill what the pages never show |
 | Voice | paragraphs of 40 or more characters, CTA and nav texts, the `lang` of the page, the pages the nav links to (fetch them from the page: same-origin GET) |
 | Legal text | the footer: registration numbers, disclaimers, a worked financial example |
+
+Read the home page and every page the nav links to, not the home page alone. One script does it: load each page in a hidden same-origin `iframe`, wait for it, and tally backgrounds by area, radii by class, and spacing values. Count only elements wider and taller than 8px. A value seen on one page is still the brand's, so record the page in its `source` locator.
 
 ## 4. Wire what blazon missed
 
