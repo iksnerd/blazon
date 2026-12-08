@@ -41,7 +41,7 @@ Use a Chrome DevTools MCP server, read-only, with scripts that return computed v
 | Buttons | computed `backgroundImage` (a gradient reads back as a transparent `backgroundColor`), `color`, `borderRadius`, `padding`, `textTransform` |
 | Logo | `img` and `svg` inside `header` and `nav`: `currentSrc`, `alt`. A page with no `header` keeps it in `nav` |
 | Surfaces | every element's background, summed by area, on every page. The footer is often the site's only dark surface, and a home-page read missed it |
-| Radii | every distinct computed `borderTopLeftRadius`, with the element class that has it: inputs, cards, panels and buttons differ, and the home page shows few of them |
+| Radii | every distinct computed `borderTopLeftRadius`, with the element class that has it: inputs, cards, panels and buttons differ, and the home page shows few of them. Note too what stays square (sections, navigation, images, footer) and say so in the page. Radius belongs to element classes: never set the brand's global radius to the largest value |
 | Spacing | the counts of computed `padding`, `margin` and `gap` values, and the padding of each full-width section. The most used are the scale; a framework's steps fill what the pages never show |
 | Voice | paragraphs of 40 or more characters, CTA and nav texts, the `lang` of the page, the pages the nav links to (fetch them from the page: same-origin GET) |
 | Legal text | the footer: registration numbers, disclaimers, a worked financial example |
