@@ -2,19 +2,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Ctx } from '../context.js';
 import { cleanSvg, svgRefusal } from '../../shared/svg.js';
-import { favicon, headerLogo, type Favicon } from '../logo.js';
+import { favicon, headerLogo, logoContainer, type Favicon } from '../logo.js';
 import { writeJson, type Json } from '../tree.js';
 
 export interface LogoFiles {
   onLight?: string;
   onDark?: string;
   single?: string;
+  /** Where the logo was read, in words ("an inline SVG in <nav>"); set when a logo was written */
+  from?: string;
 }
 
 /** The site's logo (the header's SVG, else the site icon) into assets/logos, with a sidecar marked for review. */
 export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
   const { destDir, site, date, page, result, note, review } = ctx;
-  const logoFiles: { onLight?: string; onDark?: string; single?: string } = {};
+  const logoFiles: LogoFiles = {};
   const name = site.logoName;
   const sidecar = (file: string, locator: string, extra: Json) => {
     writeJson(path.join(destDir, file.replace(/\.[a-z]+$/, '.json')), {
@@ -43,13 +45,16 @@ export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
   const logo = headerLogo(page.html, site);
   let svg: string | undefined;
   let locator = '';
+  let from: string | undefined;
   if (logo?.kind === 'inline') {
     svg = logo.svg;
     locator = logo.locator;
+    from = `an inline SVG in <${logoContainer(page.html)}>`;
   } else if (logo?.kind === 'url') {
     try {
       svg = (await site.read(logo.url, 'image')).toString('utf8');
       locator = `${logo.locator} (${logo.url})`;
+      from = `an SVG image in <${logoContainer(page.html)}>`;
     } catch (err) {
       result.missing.push(`the header logo could not be read: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -65,6 +70,7 @@ export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
       try {
         svg = (await site.read(icon.url, 'image')).toString('utf8');
         locator = `${icon.locator} (${icon.url})`;
+        from = `the site's SVG icon (${icon.locator})`;
         if (!/<svg\b/i.test(svg)) svg = undefined;
       } catch (err) {
         result.missing.push(`the icon could not be read: ${err instanceof Error ? err.message : String(err)}`);
@@ -106,6 +112,7 @@ export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
         if (writeAsset(file, await site.read(icon.url, 'image'))) {
           sidecar(file, icon.locator, { title: 'Site icon' });
           logoFiles.single = `./${file}`;
+          logoFiles.from = `the site's ${icon.ext.slice(1)} icon (${icon.locator}), not a logo`;
           result.missing.push(`no SVG logo was found: ${file} is the site's raster icon (${icon.url}), not a logo, so replace it with the real one`);
         }
       } catch (err) {
@@ -115,5 +122,6 @@ export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
   } else {
     result.missing.push('no logo: no SVG in the header and no <link rel="icon"> on the page');
   }
+  if (from && (logoFiles.single || logoFiles.onLight) && !logoFiles.from) logoFiles.from = from;
   return logoFiles;
 }

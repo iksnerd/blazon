@@ -7,10 +7,22 @@ import type { SiteInput } from './types.js';
 /** An inline SVG, or the reference (`url`: a URL, or a path in a saved folder) of an SVG image. */
 export type LogoFound = { kind: 'inline'; svg: string; locator: string } | { kind: 'url'; url: string; locator: string };
 
+/** The element the logo is looked for in: the page's <header>, else (a Bootstrap site often has only `<nav class="navbar">`) its first <nav>. */
+function logoArea(page: string): { tag: 'header' | 'nav'; markup: string } | undefined {
+  const header = page.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1];
+  if (header !== undefined) return { tag: 'header', markup: header };
+  const nav = page.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/i)?.[1];
+  return nav === undefined ? undefined : { tag: 'nav', markup: nav };
+}
+
+/** Which element `headerLogo` reads: `header` or `nav`, for saying where the logo came from. */
+export function logoContainer(html: string): 'header' | 'nav' | undefined {
+  return logoArea(html.replace(/<!--[\s\S]*?-->/g, ''))?.tag;
+}
+
 export function headerLogo(html: string, site: SiteInput): LogoFound | undefined {
   const page = html.replace(/<!--[\s\S]*?-->/g, '');
-  // A page with no <header> (a Bootstrap site often has only `<nav class="navbar">`) keeps its logo in the first <nav>.
-  const header = page.match(/<header\b[^>]*>([\s\S]*?)<\/header>/i)?.[1] ?? page.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/i)?.[1];
+  const header = logoArea(page)?.markup;
   if (!header) return undefined;
   const homes: string[] = [];
   for (const m of header.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)) {

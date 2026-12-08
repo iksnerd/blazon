@@ -62,9 +62,16 @@ export async function initAsJson(dir: string, options: InitOptions): Promise<num
   console.log = (...args: unknown[]) => console.error(...args);
   let made: InitReport | undefined;
   let code: number;
+  let fromSite: { readFrom: string; took: { what: string; detail: string }[]; starter: { what: string; file: string }[] } | undefined;
   let failure: { code: ErrorCode; message: string } | undefined;
   try {
-    code = await runInit(dir, { ...options, input: false, report: (report) => (made = report), failure: (why) => (failure = why) });
+    code = await runInit(dir, {
+      ...options,
+      input: false,
+      report: (report) => (made = report),
+      siteRead: (read) => (fromSite = { readFrom: read.readFrom, ...read.summary }),
+      failure: (why) => (failure = why),
+    });
   } finally {
     console.log = log;
   }
@@ -72,6 +79,7 @@ export async function initAsJson(dir: string, options: InitOptions): Promise<num
     command: 'init',
     passed: code === 0,
     ...(made ?? {}),
+    ...(fromSite && { fromSite }),
     ...(code !== 0 && {
       error: failure ? jsonError(failure.code, failure.message) : jsonError('error', `init did not finish (exit status ${code}); the reason is on standard error`),
     }),

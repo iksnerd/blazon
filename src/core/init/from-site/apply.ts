@@ -9,6 +9,7 @@ import { writeIntro } from './sections/intro.js';
 import { applyLogo } from './sections/logo.js';
 import { applyRadius } from './sections/radius.js';
 import { writeProof } from './sections/proof.js';
+import { summarize } from './summary.js';
 import { removePlaceholderLogo } from './sections/placeholder.js';
 import type { ApplyOptions, FromSiteResult, SiteInput } from './types.js';
 import type { Json } from './tree.js';
@@ -22,7 +23,7 @@ export async function applyFromSite(destDir: string, from: string | SiteInput, c
   const site = typeof from === 'string' ? webSite(from, options.network) : from;
   const url = site.label;
   const page = options.page ?? (await site.page());
-  const result: FromSiteResult = { written: [], missing: [], removed: [], repointed: [] };
+  const result: FromSiteResult = { written: [], missing: [], removed: [], repointed: [], summary: { took: [], starter: [] } };
   // A person confirms each value with the brand owner and records it the way every approval is recorded (manual chapter 2, `review`)
   const note = `Read from ${url} on ${date}. A person confirms it with the brand owner. Then record the approval in this review: status ok, by (who) and at (the date). blazon approvals prints the fingerprint for value.`;
   const ctx: Ctx = {
@@ -45,14 +46,16 @@ export async function applyFromSite(destDir: string, from: string | SiteInput, c
   };
 
   result.missing.push(...(page.notRead ?? []));
-  applyColors(ctx, options.skipVars);
+  const colors = applyColors(ctx, options.skipVars);
   const fonts = applyFonts(ctx);
   applyRadius(ctx);
   const logoFiles = await applyLogo(ctx);
-  const { title, description, configLogo } = await applyConfig(ctx, logoFiles, fonts);
+  const config = await applyConfig(ctx, logoFiles, fonts);
+  const { title, description, configLogo } = config;
   removePlaceholderLogo(ctx, logoFiles, configLogo);
   writeIntro(ctx, title, description);
   pruneTokenDirectives(ctx);
   writeProof(ctx, options.skipVars);
+  result.summary = summarize(ctx, { colors, fonts, logoFiles, config });
   return result;
 }

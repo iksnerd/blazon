@@ -10,12 +10,16 @@ export async function applyConfig(
   ctx: Ctx,
   logoFiles: LogoFiles,
   written: FontsWritten,
-): Promise<{ title: string | undefined; description: string | undefined; configLogo: boolean }> {
+): Promise<{ title: string | undefined; description: string | undefined; configLogo: boolean; titleFrom?: string }> {
   const { destDir, page, result, mayChange } = ctx;
   const { fontUrls } = written;
   const configFile = 'blazon.json';
-  const named = metaContent(page.html, 'og:site_name') ?? metaContent(page.html, 'application-name') ?? (await manifestName(page.html, ctx.site));
+  const ogName = metaContent(page.html, 'og:site_name');
+  const appName = ogName ? undefined : metaContent(page.html, 'application-name');
+  const manifest = ogName || appName ? undefined : await manifestName(page.html, ctx.site);
+  const named = ogName ?? appName ?? manifest;
   const title = named ?? pageTitle(page.html);
+  const titleFrom = ogName ? 'og:site_name' : appName ? 'application-name' : manifest ? "the web app manifest's name" : title ? 'the page <title>' : undefined;
   const description = metaContent(page.html, 'description');
   if (!title) result.missing.push('no <title> on the page: the config title keeps the folder name');
   let configLogo = false;
@@ -32,5 +36,5 @@ export async function applyConfig(
     result.written.push(configFile);
     configLogo = Boolean(logoValue);
   }
-  return { title, description, configLogo };
+  return { title, description, configLogo, titleFrom };
 }

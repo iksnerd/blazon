@@ -7,4 +7,4 @@ export { webSite } from './web.js';
 export { cleanTitle } from './html.js';
 export { inspectSite } from './inspect.js';
 export { logoName } from './logo.js';
-export type { ApplyOptions, FromSiteResult, SiteFindings, SiteInput, SitePage } from './types.js';
+export type { ApplyOptions, FromSiteResult, FromSiteSummary, SiteFindings, SiteInput, SitePage } from './types.js';

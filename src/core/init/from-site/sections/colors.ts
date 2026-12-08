@@ -7,9 +7,16 @@ import { pickColors, pickRole, type ColorPick } from '../colors.js';
 import { rel } from '../context.js';
 
 /** The site's colors into tokens/colors.json: the color group, interactive.primary and the roles it can fill, and the starter colors nothing uses any more. */
-export function applyColors(ctx: Ctx, skipVars?: Set<string>) {
+export interface ColorsWritten {
+  /** The site's colors that were written, in the order read, and the custom property that became the primary */
+  colors: { cssVar: string; hex: string }[];
+  primary?: string;
+}
+
+export function applyColors(ctx: Ctx, skipVars?: Set<string>): ColorsWritten {
   const { destDir, vars, result, note, review, source, mayChange } = ctx;
   const picks = pickColors(vars).filter((p) => !skipVars?.has(p.cssVar));
+  const written: ColorsWritten = { colors: [] };
   if (picks.length === 0)
     result.missing.push('no brand color: no custom property named brand, primary, secondary, accent, background, foreground or surface holds an opaque CSS color');
   else if (mayChange(rel('tokens', 'colors.json'))) {
@@ -70,8 +77,11 @@ export function applyColors(ctx: Ctx, skipVars?: Set<string>) {
       const ink = setLabelInk(tree, primary.hex, `{${target}}`, true);
       for (const hint of ink.hints) result.missing.push(hint);
     } else result.missing.push('interactive.primary was not found in tokens/colors.json, so the primary color was not set');
+    written.colors = [...wrote].map((p) => ({ cssVar: p.cssVar, hex: p.hex }));
+    if (primary && interactive && old) written.primary = primary.cssVar;
     cleanStarterColors({ tree, destDir, picks: [...wrote], starterColors, siteColors, note, review, source, result });
     writeJson(file, tree);
     result.written.push(rel('tokens', 'colors.json'));
   }
+  return written;
 }
