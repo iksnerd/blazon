@@ -16,10 +16,10 @@ import { jobFor, MANIFEST, NAME } from './request.js';
 // answers {"findings": [...]}. Wrong options are findings, not a failure. A broken request is exit 2 with the reason as the first line of
 // standard output, and nothing is written. It needs Node and nothing else.
 
-const WHERE = (prefix: string): Record<Platform, { folder: string; line: string }> => ({
+const WHERE = (prefix: string, kotlinFiles: string): Record<Platform, { folder: string; line: string }> => ({
   android: { folder: 'android/', line: "copy values/ (and values-night/, if there is one) into your module's src/main/res/, beside any file of the same name" },
   ios: { folder: 'ios/', line: `add ${swiftFile(prefix)} and Colors.xcassets to your Xcode target` },
-  compose: { folder: 'compose/', line: "copy Colors.kt and Dimens.kt into your module's source folder and set the package line to yours" },
+  compose: { folder: 'compose/', line: `copy ${kotlinFiles} into your module's source folder and set the package line to yours` },
 });
 
 async function build(text: string): Promise<{ findings: Finding[] }> {
@@ -36,10 +36,11 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
     if (made.size) written.push(platform);
     for (const [file, data] of made) files.set(file, data);
   }
+  const kotlinFiles = files.has('compose/Typography.kt') ? 'Colors.kt, Dimens.kt and Typography.kt' : 'Colors.kt and Dimens.kt';
   if (written.length)
     files.set(
       'README.txt',
-      `Design tokens for apps, written by blazon.platform-tokens from brand.json.\n\n${written.map((platform) => `${WHERE(options.prefix)[platform].folder} ${WHERE(options.prefix)[platform].line}`).join('\n')}\n`,
+      `Design tokens for apps, written by blazon.platform-tokens from brand.json.\n\n${written.map((platform) => `${WHERE(options.prefix, kotlinFiles)[platform].folder} ${WHERE(options.prefix, kotlinFiles)[platform].line}`).join('\n')}\n`,
     );
 
   // Written once, whole, in path order, after the work is done: a call that ends earlier leaves out_dir empty

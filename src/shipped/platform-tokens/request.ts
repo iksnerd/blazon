@@ -7,7 +7,7 @@ export const MANIFEST = {
   v: 2,
   roles: ['build'],
   title: 'Platform tokens',
-  description: "Writes the brand's color and dimension tokens as native files: Android XML, an iOS Swift file and asset catalog, and Jetpack Compose Kotlin.",
+  description: "Writes the brand's color, dimension and typography tokens as native files: Android XML, an iOS Swift file and asset catalog, and Jetpack Compose Kotlin.",
   version: '1.0.0',
   timeout_ms: 60000,
   env: [],

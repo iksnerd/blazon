@@ -47,5 +47,70 @@ export function composeFiles(plan: Plan): Map<string, string> {
     ];
     files.set('compose/Dimens.kt', `${out.join('\n')}\n`);
   }
+  const typography = typographyFile(plan);
+  if (typography) files.set('compose/Typography.kt', typography);
   return files;
 }
+
+const COMPOSE_FAMILY: Record<string, string> = { serif: 'Serif', 'sans-serif': 'SansSerif', monospace: 'Monospace', 'ui-monospace': 'Monospace', cursive: 'Cursive' };
+
+const kotlinString = (text: string): string => `"${text.replace(/[\\"$]/g, '\\$&')}"`;
+
+/**
+ * Typography.kt: the family names as constants, a FontFamily for each that the app sets (the brand names a font and ships no file), the weights, and a
+ * TextStyle for each text style. Size and line height are sp, so they follow the user's font setting. Letter spacing is em where the token is em
+ * (it stays proportional to the size) and sp where it is px. A style is a getter, so it reads the FontFamily the app set when it is used.
+ */
+function typographyFile(plan: Plan): string | undefined {
+  if (!plan.families.length && !plan.weights.length && !plan.types.length) return undefined;
+  const em = plan.types.some((t) => t.spacing && 'em' in t.spacing);
+  const out = [
+    HEADER,
+    'package blazon.tokens',
+    '',
+    ...(plan.types.length ? ['import androidx.compose.ui.text.TextStyle'] : []),
+    ...(plan.families.length ? ['import androidx.compose.ui.text.font.FontFamily'] : []),
+    ...(plan.weights.length || plan.types.some((t) => t.weight !== undefined) ? ['import androidx.compose.ui.text.font.FontWeight'] : []),
+    ...(em ? ['import androidx.compose.ui.unit.em'] : []),
+    ...(plan.types.length ? ['import androidx.compose.ui.unit.sp'] : []),
+  ];
+  if (plan.families.length)
+    out.push(
+      '',
+      '/** The font family names in the brand. The brand names a font and ships no file: bundle the font files in your app. */',
+      `object ${typeName(plan.prefix, 'FontNames')} {`,
+      ...plan.families.map((f) => `    const val ${f.kotlin} = ${kotlinString(f.name)}`),
+      '}',
+      '',
+      '/** Set each one at startup to the family of the font files you bundle, such as FontFamily(Font(R.font.acme_sans)). Until then each is the generic face the brand falls back to. */',
+      `object ${typeName(plan.prefix, 'Fonts')} {`,
+      ...plan.families.map((f) => `    var ${f.kotlin}: FontFamily = FontFamily.${COMPOSE_FAMILY[f.generic ?? ''] ?? 'Default'}`),
+      '}',
+    );
+  if (plan.weights.length) out.push('', `object ${typeName(plan.prefix, 'FontWeights')} {`, ...plan.weights.map((w) => `    val ${w.kotlin} = FontWeight.W${w.weight}`), '}');
+  if (plan.types.length) {
+    const fonts = typeName(plan.prefix, 'Fonts');
+    out.push('', '// Sizes and line heights are sp. A letter spacing in em stays in em, and one in px is sp.', `object ${typeName(plan.prefix, 'Typography')} {`);
+    for (const t of plan.types) {
+      const spacing = t.spacing ? ('em' in t.spacing ? `${num(t.spacing.em)}.em` : `${num(t.spacing.px)}.sp`) : undefined;
+      out.push(
+        `    val ${t.kotlin}: TextStyle get() = TextStyle(`,
+        ...[
+          t.family && `fontFamily = ${fonts}.${t.family.kotlin},`,
+          `fontSize = ${dp(t.size)}.sp,`,
+          t.weight !== undefined && `fontWeight = FontWeight.W${t.weight},`,
+          spacing && `letterSpacing = ${spacing},`,
+          t.lineHeight !== undefined && `lineHeight = ${dp(t.lineHeight)}.sp,`,
+        ]
+          .filter((line): line is string => typeof line === 'string')
+          .map((line) => `        ${line}`),
+        '    )',
+      );
+    }
+    out.push('}');
+  }
+  return `${out.join('\n')}\n`;
+}
+
+/** A number as a Kotlin literal that a unary minus cannot reach into: negative ones are in parentheses */
+const num = (n: number): string => (n < 0 ? `(${dp(n)})` : dp(n));

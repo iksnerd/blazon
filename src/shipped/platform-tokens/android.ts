@@ -2,6 +2,8 @@ import { hexOf } from './colors.js';
 import { dp } from './dimensions.js';
 import type { Plan } from './plan.js';
 
+const xml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
 const HEADER = '<!-- Written by blazon.platform-tokens from brand.json. Do not edit: build again instead. -->';
 
 const resources = (lines: string[], note?: string): string =>
@@ -22,5 +24,29 @@ export function androidFiles(plan: Plan): Map<string, string> {
         'px tokens are dp 1:1; rem tokens are 16 dp to the rem',
       ),
     );
+  const typography = typographyLines(plan);
+  if (typography.length)
+    files.set(
+      'android/values/typography.xml',
+      resources(
+        typography,
+        'sizes and line heights are sp, so they follow the font size setting; android:lineHeight and android:textFontWeight need API 28; set android:fontFamily to your @font',
+      ),
+    );
   return files;
+}
+
+/** Strings for the family names, integers for the weights and a style for each text style; an em of letter spacing is the Android unit, a px is divided by the size */
+function typographyLines(plan: Plan): string[] {
+  const lines: string[] = [];
+  for (const f of plan.families) lines.push(`<string name="${f.android}">${xml(f.name)}</string>`);
+  for (const w of plan.weights) lines.push(`<integer name="${w.android}">${w.weight}</integer>`);
+  for (const t of plan.types) {
+    const items = [`<item name="android:textSize">${dp(t.size)}sp</item>`];
+    if (t.lineHeight !== undefined) items.push(`<item name="android:lineHeight">${dp(t.lineHeight)}sp</item>`);
+    if (t.weight !== undefined) items.push(`<item name="android:textFontWeight">${t.weight}</item>`);
+    if (t.spacing) items.push(`<item name="android:letterSpacing">${dp('em' in t.spacing ? t.spacing.em : t.spacing.px / t.size)}</item>`);
+    lines.push(`<style name="${t.android}">`, ...items.map((item) => `    ${item}`), '</style>');
+  }
+  return lines;
 }

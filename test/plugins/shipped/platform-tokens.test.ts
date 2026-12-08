@@ -42,8 +42,8 @@ const brandOf = (over: object = {}) => ({
     color('color.overlay', 'rgb(0 0 0 / 0.5)'),
     dim('space.4', 4),
     dim('size.line', 1.5, 'rem'),
-    { path: 'type.body', type: 'typography', value: '16px Inter', resolvedValue: {} },
-    { path: 'type.title', type: 'typography', value: '32px Inter', resolvedValue: {} },
+    { path: 'type.body', type: 'gradient', value: 'linear-gradient(#000, #fff)', resolvedValue: [] },
+    { path: 'type.title', type: 'gradient', value: 'linear-gradient(#fff, #000)', resolvedValue: [] },
     { path: 'shadow.card', type: 'shadow', value: '0 1px #000', resolvedValue: {} },
   ],
   modifiers: [{ name: 'theme', default: 'light', contexts: ['light', 'dark'] }],
@@ -220,7 +220,7 @@ describe('the plan', () => {
     const skipped = findings.filter((f) => f.code === `${NAME}/tokens-skipped`);
     expect(skipped).toHaveLength(1);
     expect(skipped[0]!.severity).toBe('info');
-    expect(skipped[0]!.message).toContain('typography (2)');
+    expect(skipped[0]!.message).toContain('gradient (2)');
     expect(skipped[0]!.message).toContain('shadow (1)');
   });
 
@@ -804,5 +804,187 @@ describe('the context option', () => {
     expect(fs.readdirSync(out)).toEqual([]);
     expect(ask({ context: 'surface=app' }).status).toBe(0);
     expect(fs.readFileSync(path.join(out, 'android/values/dimens.xml'), 'utf-8')).toContain('123dp');
+  });
+});
+
+// Typography: typography, fontFamily and fontWeight tokens as text styles for Android views, Compose and SwiftUI. Fixture: Acme's type scale.
+describe('typography', () => {
+  const family = (p: string, names: string[]) => ({ path: p, type: 'fontFamily', value: names.join(', '), resolvedValue: names });
+  const weight = (p: string, value: number | string) => ({ path: p, type: 'fontWeight', value, resolvedValue: value });
+  const text = (p: string, resolvedValue: object) => ({ path: p, type: 'typography', value: '', resolvedValue });
+  const px = (value: number) => ({ value, unit: 'px' });
+  const DISPLAY = ['Acme Display', 'Arial Narrow', 'sans-serif'];
+  const BODY = ['Acme Sans', 'system-ui', 'sans-serif'];
+
+  const typeBrand = (extra: object[] = [], over: object = {}) =>
+    brandOf({
+      tokens: [
+        color('color.brand.primary', '#FF5A1F'),
+        family('font.family.display', DISPLAY),
+        family('font.family.body', BODY),
+        weight('font.weight.regular', 400),
+        weight('font.weight.bold', 'bold'),
+        text('type.display', { fontFamily: DISPLAY, fontSize: px(96), fontWeight: 800, letterSpacing: { value: -0.01, unit: 'em' }, lineHeight: 0.917 }),
+        text('type.body', { fontFamily: BODY, fontSize: { value: 1, unit: 'rem' }, fontWeight: 400, letterSpacing: px(0.5), lineHeight: 1.5 }),
+        text('type.code', { fontFamily: ['Acme Mono', 'monospace'], fontSize: px(14) }),
+        ...extra,
+      ],
+      contexts: [],
+      ...over,
+    });
+  const made = (brand: object = typeBrand(), options: object = {}) => {
+    const read = readBrand(brand);
+    const { options: parsed } = parseOptions(options, read.contextNames);
+    const p = planTokens(read, parsed);
+    return { plan: p, android: androidFiles(p), compose: composeFiles(p), ios: iosFiles(p) };
+  };
+
+  it('plans a text style in sp, with the line height as the multiplier times the size', () => {
+    const { plan: p } = made();
+    const display = p.types.find((t) => t.path === 'type.display')!;
+    expect(display).toMatchObject({ size: 96, weight: 800, lineHeight: 88.032, spacing: { em: -0.01 }, android: 'type_display', swift: 'typeDisplay', kotlin: 'typeDisplay' });
+    const body = p.types.find((t) => t.path === 'type.body')!;
+    expect(body).toMatchObject({ size: 16, lineHeight: 24, spacing: { px: 0.5 } });
+    expect(p.findings.map((f) => f.code)).not.toContain(`${NAME}/tokens-skipped`);
+  });
+
+  it('maps a weight to the nearest hundred, from a number or a name', () => {
+    const { plan: p } = made(typeBrand([weight('font.weight.odd', 450), weight('font.weight.max', 1000)]));
+    expect(p.weights.map((w) => [w.path, w.weight])).toEqual([
+      ['font.weight.bold', 700],
+      ['font.weight.max', 900],
+      ['font.weight.odd', 500],
+      ['font.weight.regular', 400],
+    ]);
+  });
+
+  it('names a family by its first non-generic name and reuses a fontFamily token for it', () => {
+    const { plan: p } = made();
+    expect(p.families.map((f) => [f.path, f.name, f.generic])).toEqual([
+      ['font.family.body', 'Acme Sans', 'system-ui'],
+      ['font.family.display', 'Acme Display', 'sans-serif'],
+      ['type.code.fontFamily', 'Acme Mono', 'monospace'],
+    ]);
+    expect(p.types.find((t) => t.path === 'type.code')!.family!.path).toBe('type.code.fontFamily');
+    expect(p.types.find((t) => t.path === 'type.display')!.family!.path).toBe('font.family.display');
+  });
+
+  it('writes Android styles in sp, with the weight, the spacing in em and the line height in sp', () => {
+    const xml = made().android.get('android/values/typography.xml')!;
+    expect(xml).toContain('<string name="font_family_display">Acme Display</string>');
+    expect(xml).toContain('<integer name="font_weight_bold">700</integer>');
+    expect(xml).toContain('<style name="type_display">');
+    expect(xml).toContain('<item name="android:textSize">96sp</item>');
+    expect(xml).toContain('<item name="android:lineHeight">88.032sp</item>');
+    expect(xml).toContain('<item name="android:textFontWeight">800</item>');
+    expect(xml).toContain('<item name="android:letterSpacing">-0.01</item>');
+    // 0.5 px on a 16 sp text is 0.03125 em, written to four places
+    expect(xml).toContain('<item name="android:letterSpacing">0.0313</item>');
+    expect(xml).not.toContain('dp');
+  });
+
+  it('writes Compose TextStyles with sp, em, FontWeight and a FontFamily the app fills', () => {
+    const kt = made().compose.get('compose/Typography.kt')!;
+    expect(kt).toContain('const val fontFamilyDisplay = "Acme Display"');
+    expect(kt).toContain('var fontFamilyDisplay: FontFamily = FontFamily.SansSerif');
+    expect(kt).toContain('var typeCodeFontFamily: FontFamily = FontFamily.Monospace');
+    expect(kt).toContain('val fontWeightBold = FontWeight.W700');
+    expect(kt).toContain('object BlazonTypography {');
+    expect(kt).toContain('val typeDisplay: TextStyle get() = TextStyle(');
+    expect(kt).toContain('fontFamily = BlazonFonts.fontFamilyDisplay,');
+    expect(kt).toContain('fontSize = 96.sp,');
+    expect(kt).toContain('fontWeight = FontWeight.W800,');
+    expect(kt).toContain('letterSpacing = (-0.01).em,');
+    expect(kt).toContain('lineHeight = 88.032.sp,');
+    expect(kt).toContain('letterSpacing = 0.5.sp,');
+    expect(kt).toContain('import androidx.compose.ui.unit.em');
+  });
+
+  it('writes SwiftUI styles: a font, a size, kerning in points and the line height', () => {
+    const swift = made().ios.get('ios/BlazonTokens.swift')!;
+    expect(swift).toContain('public struct BlazonTextStyle {');
+    expect(swift).toContain('public static let fontFamilyDisplay = "Acme Display"');
+    expect(swift).toContain('public static let fontWeightBold: Font.Weight = .bold');
+    expect(swift).toContain('public static let typeDisplay = BlazonTextStyle(font: Font.custom(BlazonFontNames.fontFamilyDisplay, size: 96).weight(.heavy), size: 96, kerning: -0.96, lineHeight: 88.032)');
+    expect(swift).toContain('size: 16, kerning: 0.5, lineHeight: 24)');
+    expect(swift).toContain('public static let typeCode = BlazonTextStyle(font: Font.custom(BlazonFontNames.typeCodeFontFamily, size: 14), size: 14, kerning: 0, lineHeight: nil)');
+    expect(swift).toContain('public func blazonTextStyle(_ style: BlazonTextStyle) -> Text');
+  });
+
+  it('uses the system design for a family that is only a generic name', () => {
+    const swift = made(typeBrand([text('type.sys', { fontFamily: ['monospace'], fontSize: px(12), fontWeight: 600 })])).ios.get('ios/BlazonTokens.swift')!;
+    expect(swift).toContain('Font.system(size: 12, weight: .semibold, design: .monospaced)');
+  });
+
+  it('leaves a token that cannot be converted out, with a warning, and writes the rest', () => {
+    const { plan: p, compose } = made(
+      typeBrand([
+        text('type.nosize', { fontWeight: 400 }),
+        text('type.alias', { fontSize: '{font.size.missing}' }),
+        text('type.unit', { fontSize: px(12), letterSpacing: { value: 1, unit: 'cm' } }),
+        text('type.weight', { fontSize: px(12), fontWeight: 'wobbly' }),
+        { path: 'type.notobject', type: 'typography', value: '', resolvedValue: '12px Inter' },
+      ]),
+    );
+    const bad = p.findings.filter((f) => f.code === `${NAME}/typography-unreadable`);
+    expect(bad.map((f) => f.path)).toEqual(['type.alias', 'type.nosize', 'type.notobject', 'type.unit', 'type.weight']);
+    expect(bad.every((f) => f.severity === 'warning')).toBe(true);
+    expect(bad[0]!.message).toContain('font.size.missing');
+    expect(p.types.map((t) => t.path)).toEqual(['type.body', 'type.code', 'type.display']);
+    expect(compose.get('compose/Typography.kt')).toContain('typeDisplay');
+  });
+
+  it('applies include, exclude and the prefix to typography tokens', () => {
+    const { plan: p, compose, android } = made(typeBrand(), { include: ['type'], exclude: ['type.code'], prefix: 'Acme' });
+    expect(p.types.map((t) => t.path)).toEqual(['type.body', 'type.display']);
+    expect(p.weights).toEqual([]);
+    // the fontFamily tokens are not included, so the family is named after the style that uses it
+    expect(p.families.map((f) => f.path)).toEqual(['type.body.fontFamily', 'type.display.fontFamily']);
+    expect(compose.get('compose/Typography.kt')).toContain('object AcmeTypography {');
+    expect(android.get('android/values/typography.xml')).toContain('<style name="acme_type_display">');
+  });
+
+  it('writes the typography of a named context', () => {
+    const brand = typeBrand([], {
+      modifiers: [{ name: 'surface', default: 'web', contexts: ['web', 'app'] }],
+      contexts: [{ modifier: 'surface', context: 'app', selector: '', tokens: [text('type.body', { fontFamily: BODY, fontSize: px(18), lineHeight: 1.5 })] }],
+    });
+    expect(made(brand, { context: 'surface=app' }).plan.types.find((t) => t.path === 'type.body')).toMatchObject({ size: 18, lineHeight: 27 });
+    expect(made(brand).plan.types.find((t) => t.path === 'type.body')).toMatchObject({ size: 16 });
+  });
+
+  it('writes no typography file for a brand with no typography token, and the same bytes as before', () => {
+    const none = made(brandOf({ tokens: [color('color.brand.primary', '#FF5A1F'), dim('space.4', 4)], contexts: [] }));
+    expect([...none.android.keys(), ...none.compose.keys(), ...none.ios.keys()].filter((f) => /ypograph/.test(f))).toEqual([]);
+    expect(none.ios.get('ios/BlazonTokens.swift')).not.toContain('TextStyle');
+    expect(none.compose.get('compose/Colors.kt')).not.toContain('FontFamily');
+  });
+});
+
+// The README says the Swift file type-checks for macOS 10.15 and iOS 13. This runs the macOS half where swiftc exists, on a brand with colors, a dark
+// color, dimensions, a weight and text styles in a named family and a generic one; the machine without swiftc skips it.
+const hasSwiftc = spawnSync('swiftc', ['--version'], { encoding: 'utf-8' }).status === 0;
+describe.skipIf(!hasSwiftc)('the Swift file', () => {
+  it('type-checks for macOS 10.15 with text styles', () => {
+    const px = (value: number) => ({ value, unit: 'px' });
+    const names = ['Acme Display', 'Arial Narrow', 'sans-serif'];
+    const brand = brandOf({
+      tokens: [
+        color('color.brand.primary', '#FF5A1F'),
+        dim('space.4', 4),
+        { path: 'font.family.display', type: 'fontFamily', value: '', resolvedValue: names },
+        { path: 'font.weight.bold', type: 'fontWeight', value: 700, resolvedValue: 700 },
+        { path: 'type.display', type: 'typography', value: '', resolvedValue: { fontFamily: names, fontSize: px(96), fontWeight: 800, letterSpacing: { value: -0.01, unit: 'em' }, lineHeight: 0.917 } },
+        { path: 'type.code', type: 'typography', value: '', resolvedValue: { fontFamily: ['monospace'], fontSize: px(12), fontWeight: 600, letterSpacing: px(1) } },
+        { path: 'type.plain', type: 'typography', value: '', resolvedValue: { fontSize: px(12) } },
+      ],
+    });
+    const read = readBrand(brand);
+    const swift = iosFiles(planTokens(read, parseOptions({}, read.contextNames).options)).get('ios/BlazonTokens.swift')!;
+    const file = path.join(tempDir('blazon-platform-tokens-swift-'), 'BlazonTokens.swift');
+    fs.writeFileSync(file, swift);
+    const ran = spawnSync('swiftc', ['-typecheck', '-target', `${os.arch() === 'x64' ? 'x86_64' : 'arm64'}-apple-macos10.15`, file], { encoding: 'utf-8' });
+    expect(ran.stderr).toBe('');
+    expect(ran.status).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 # blazon.platform-tokens
 
-The plugin blazon ships to write a brand's color and dimension tokens as native files for apps: Android resources, an iOS Swift file with an asset catalog, and Jetpack Compose Kotlin. It fills the `build` role and needs only Node: no browser. It reads `brand.json` through the plugin protocol and nothing else, so a new output format needed no change in blazon's core.
+The plugin blazon ships to write a brand's color, dimension and typography tokens as native files for apps: Android resources, an iOS Swift file with an asset catalog, and Jetpack Compose Kotlin. It fills the `build` role and needs only Node: no browser. It reads `brand.json` through the plugin protocol and nothing else, so a new output format needed no change in blazon's core.
 
 The source is `src/shipped/platform-tokens/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.platform-tokens.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. It loads nothing from `node_modules`, so the pin covers all the code it runs, apart from Node itself. The manual's plugins chapter says what to put in the config, what the plugin writes, how to use each file and what each finding means.
 
@@ -13,9 +13,11 @@ The source is `src/shipped/platform-tokens/`, and `npm run build` (`npm run buil
 | `android/values/dimens.xml` | `<dimen>` in dp: a px is 1 dp, a rem is 16 |
 | `ios/BlazonTokens.swift` (`ios/<Prefix>Tokens.swift` with a `prefix`) | `public enum BlazonColors` (SwiftUI `Color`) and `BlazonDimensions` (`CGFloat`); a color the dark context changes follows the system appearance |
 | `ios/Colors.xcassets` | A colorset for each color, with a dark appearance where the dark context changes it |
+| `android/values/typography.xml` | Only with typography tokens. `<string>` family names, `<integer>` weights and a `<style>` for each text style. See "Typography" |
+| `compose/Typography.kt` | Only with typography tokens. `BlazonFontNames`, `BlazonFonts`, `BlazonFontWeights` and `BlazonTypography` (`TextStyle`) |
 | `compose/Colors.kt`, `compose/Dimens.kt` | `BlazonColors`, `BlazonDarkColors` (every color, dark where the dark context sets one, so the whole object can be swapped) and `BlazonDimens` (`Dp`) |
 
-`color` and `dimension` tokens are written, and from a `border` token its width, as a dimension named `<token path>.width` (`border.rule` is `border.rule.width`: `border_rule_width` on Android, `borderRuleWidth` in Swift and Kotlin). The border's colour is not written (it is a colour token or a hex in the composite) and its style is not carried: a style other than `solid` gets one `border-style-dropped` info finding for the token. A width that is not in px or rem is a `dimension-unreadable` warning and the token is left out. `include` and `exclude` match the border token's own path (`border.rule`), not `.width`. Any other type is named once in a `tokens-skipped` finding. That leaves out typography, fontFamily, fontWeight, shadow, gradient, duration, cubicBezier, transition and number tokens. A token's value is its resolved value, so an alias is written with the value it points at and keeps its own name. Colors are converted to sRGB with colorjs.io, with alpha kept.
+`color` and `dimension` tokens are written, and from a `border` token its width, as a dimension named `<token path>.width` (`border.rule` is `border.rule.width`: `border_rule_width` on Android, `borderRuleWidth` in Swift and Kotlin). The border's colour is not written (it is a colour token or a hex in the composite) and its style is not carried: a style other than `solid` gets one `border-style-dropped` info finding for the token. A width that is not in px or rem is a `dimension-unreadable` warning and the token is left out. `include` and `exclude` match the border token's own path (`border.rule`), not `.width`. Typography, fontFamily and fontWeight tokens are written as described under "Typography". Any other type is named once in a `tokens-skipped` finding. That leaves out shadow, gradient, duration, cubicBezier, transition and number tokens. A token's value is its resolved value, so an alias is written with the value it points at and keeps its own name. Colors are converted to sRGB with colorjs.io, with alpha kept.
 
 ## Checked with the platform tools
 
@@ -60,6 +62,36 @@ The context's values become the main files: `values/colors.xml`, `values/dimens.
 
 The build stops with a reason and writes nothing (exit 2) when the string is not `modifier=name`, when the brand has no such context (the reason lists the pairs it has, as `blazon get --context` does), or when the context is of the same modifier as the dark context (`theme=light` with a `theme` dark context): the dark values are a delta over the default, not over another context of their own modifier. Set `dark` to a context of another modifier, or give `context` one of another modifier. `include` and `exclude` apply to the named context's tokens.
 
+## Typography
+
+`typography`, `fontFamily` and `fontWeight` tokens are written for every platform asked for. `include`, `exclude`, `prefix` and `context` apply to them as to any token, and typography is written once, with the main values (the dark context changes colors only). A `fontFamily` token is named in the files as a family; a text style that uses a family no kept `fontFamily` token has (an inline family, or the token is excluded) gets one named `<style path>.fontFamily`. A family is known by the first name in its stack that is not a CSS generic family; a stack of generic names only (`monospace`) is written with that name and maps to the platform's own face.
+
+**A font is a name, not a file.** The token names a family; blazon writes the name as a string and does not write, convert or find a font file. The app bundles the fonts and tells the code which they are: on Compose set `BlazonFonts.<name>` to a `FontFamily` at startup (until then it is `FontFamily.SansSerif`, `Serif`, `Monospace`, `Cursive` or `Default`, from the generic name in the stack), on iOS bundle and register the font so `Font.custom` finds it, and on Android set `android:fontFamily="@font/..."` in your own theme: the styles do not set it, because a resource name is a file in your `res/font/`.
+
+| Part | Android (`typography.xml`) | Compose (`Typography.kt`) | Swift (`BlazonTypography`) |
+|---|---|---|---|
+| `fontSize` | `android:textSize` in `sp` | `.sp` | points, `size` |
+| `lineHeight` | `android:lineHeight` in `sp`, API 28 | `.sp` | `lineHeight` in points, or `nil` |
+| `fontWeight` | `android:textFontWeight`, API 28 | `FontWeight.W100` to `W900` | `Font.Weight` |
+| `letterSpacing` | `android:letterSpacing` in em | `.em`, or `.sp` for px | `kerning` in points |
+| `fontFamily` | `<string>` name only | `BlazonFontNames` and `BlazonFonts` | `BlazonFontNames`, and `Font.custom` or `Font.system` |
+
+- **sp, not dp.** A text size is `sp` on Android and Compose, so it follows the user's font size setting. Layout dimensions stay `dp`. A px size is 1 sp and a rem is 16 sp. Android writes `<style>` items, not `<dimen>`: a style holds the whole text style in one place, and a `<dimen>` in sp has no weight or spacing to go with it.
+- **Line height.** In DTCG it is a unitless multiplier of the size. It is converted with the size: 0.917 on a 96 px size is 88.032 sp. A line height given as a size in px or rem is taken as it is. A token with no line height leaves the platform's default.
+- **Letter spacing.** An em stays an em where the platform has it (Android, Compose), so it follows the size. Swift has points only, so it is the em times the size (-0.01 em at 96 is -0.96). A px is points on Swift, sp on Compose and, on Android, divided by the size to make an em. A rem is 16 px. A bare 0 is 0; any other number without a unit is not read.
+- **Weight.** A number from 1 to 1000 is rounded to the nearest hundred (a half goes up) and held to 100 to 900, so 450 is 500 and 1000 is 900. A DTCG name (`bold`, `semi-bold`, `extra-black` and the rest, any case) gives its number. Compose and Swift use one name per hundred, and Android gets the number:
+
+| Token | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
+|---|---|---|---|---|---|---|---|---|---|
+| Compose | `W100` | `W200` | `W300` | `W400` | `W500` | `W600` | `W700` | `W800` | `W900` |
+| Swift | `.ultraLight` | `.thin` | `.light` | `.regular` | `.medium` | `.semibold` | `.bold` | `.heavy` | `.black` |
+
+- **Swift limits.** A SwiftUI `Font` holds no line height or letter spacing, so a style is a `BlazonTextStyle` (the font, `size`, `kerning`, `lineHeight`) and `Text.blazonTextStyle(_:)` applies the font and the kerning. SwiftUI has no exact line height: the app sets `.lineSpacing` from `lineHeight` itself. The sizes are fixed points and Dynamic Type is not set up (an app can scale `size` with `@ScaledMetric`). `Font.weight` on a custom font works when the family has that weight or is a variable font.
+- **Names.** As in "Names": the whole path, so `type.h1` is `type_h1` on Android and `typeH1` in Swift and Kotlin, `font.family.display` is `font_family_display` and `fontFamilyDisplay`, and the weight `font.weight.bold` is `font_weight_bold` and `fontWeightBold`. Android styles, strings and integers are separate resource types, so they never collide with each other.
+- **What cannot be converted.** A typography token with no `fontSize` or one that is not px or rem (including an alias that did not resolve), a `fontWeight`, `letterSpacing` or `lineHeight` that cannot be read, a value that is not an object of parts, a `fontFamily` or `fontWeight` token that cannot be read: each is a `typography-unreadable` warning naming the token and the part, and the token is left out. A part that is absent is left to the platform's default.
+
+Kotlin is written against the Compose `TextStyle`, `FontFamily`, `FontWeight` and `sp`/`em` API and is not compiled here. The Swift file is type-checked for macOS 10.15 on a machine with `swiftc` by a test; the Android XML is not built.
+
 ## What the prefix reaches
 
 Checked by running the plugin on the example brand with and without `"prefix": "Acme"` and comparing the two file trees and the names in them.
@@ -69,8 +101,8 @@ Checked by running the plugin on the example brand with and without `"prefix": "
 | `android/values/colors.xml`, `values-night/colors.xml`, `dimens.xml` | Yes, first in each resource name | `acme_social_format_square_height` |
 | `ios/` Swift file name | Yes | `AcmeTokens.swift` (`BlazonTokens.swift` with no prefix) |
 | `ios/Colors.xcassets` colorset names | Yes, the prefix in lowerCamel in front of the Swift name | `acmeSignalOrange.colorset` |
-| Swift types | Yes | `AcmeColors`, `AcmeDimensions` |
-| Kotlin objects | Yes | `AcmeColors`, `AcmeDarkColors`, `AcmeDimens` |
+| Swift types | Yes | `AcmeColors`, `AcmeDimensions`, `AcmeTypography`, `AcmeTextStyle`, `AcmeFontNames`, `AcmeFontWeights` |
+| Kotlin objects | Yes | `AcmeColors`, `AcmeDarkColors`, `AcmeDimens`, `AcmeTypography`, `AcmeFonts`, `AcmeFontNames`, `AcmeFontWeights` |
 | Names of the members of the Swift and Kotlin types | No, the type already says it | `AcmeColors.signalOrange` |
 | Kotlin `package` line | No | `package blazon.tokens` |
 | `README.txt` | Only the Swift file name it mentions | `add AcmeTokens.swift and Colors.xcassets ...` |
@@ -92,4 +124,4 @@ So one color is `acme_color_brand_primary` on Android and `brandPrimary` elsewhe
 
 ## Not written
 
-Typography, fontFamily, fontWeight, shadow, gradient, duration, cubicBezier, transition and number tokens are not written, and nor is the colour or style of a `border` token (its width is); the build names the skipped types in one `tokens-skipped` finding.
+Shadow, gradient, duration, cubicBezier, transition and number tokens are not written, and nor is the colour or style of a `border` token (its width is); the build names the skipped types in one `tokens-skipped` finding.
