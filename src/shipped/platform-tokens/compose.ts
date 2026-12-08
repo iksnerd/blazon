@@ -49,6 +49,10 @@ export function composeFiles(plan: Plan): Map<string, string> {
   }
   const typography = typographyFile(plan);
   if (typography) files.set('compose/Typography.kt', typography);
+  const gradients = gradientsFile(plan);
+  if (gradients) files.set('compose/Gradients.kt', gradients);
+  const motion = motionFile(plan);
+  if (motion) files.set('compose/Motion.kt', motion);
   return files;
 }
 
@@ -114,3 +118,39 @@ function typographyFile(plan: Plan): string | undefined {
 
 /** A number as a Kotlin literal that a unary minus cannot reach into: negative ones are in parentheses */
 const num = (n: number): string => (n < 0 ? `(${dp(n)})` : dp(n));
+
+/** Gradients.kt: a Brush for each gradient token, from the left edge to the right (a DTCG gradient has stops and no angle), with the stops at their positions */
+function gradientsFile(plan: Plan): string | undefined {
+  if (!plan.gradients.length) return undefined;
+  const stop = (s: Plan['gradients'][number]['stops'][number]) => `${dp(s.position)}f to Color(0x${hexOf(s.color, true)})`;
+  const out = [
+    HEADER,
+    'package blazon.tokens',
+    '',
+    'import androidx.compose.ui.graphics.Brush',
+    'import androidx.compose.ui.graphics.Color',
+    '',
+    '// Left to right across the size the Brush is drawn in.',
+    `object ${typeName(plan.prefix, 'Gradients')} {`,
+    ...plan.gradients.flatMap((g) => [`    val ${g.kotlin}: Brush = Brush.horizontalGradient(`, `        colorStops = arrayOf(${g.stops.map(stop).join(', ')}),`, '    )']),
+    '}',
+  ];
+  return `${out.join('\n')}\n`;
+}
+
+/** Motion.kt: durations as Int milliseconds and easing curves as CubicBezierEasing, which a `tween(durationMillis, easing = ...)` takes as it is */
+function motionFile(plan: Plan): string | undefined {
+  if (!plan.durations.length && !plan.easings.length) return undefined;
+  const out = [
+    HEADER,
+    'package blazon.tokens',
+    '',
+    ...(plan.easings.length ? ['import androidx.compose.animation.core.CubicBezierEasing', ''] : []),
+    ...(plan.durations.length ? ['// Durations are milliseconds, the Int that tween(durationMillis = ...) takes.'] : []),
+    `object ${typeName(plan.prefix, 'Motion')} {`,
+    ...plan.durations.map((d) => `    const val ${d.kotlin}: Int = ${Math.round(d.ms)}`),
+    ...plan.easings.map((e) => `    val ${e.kotlin} = CubicBezierEasing(${e.points.map((n) => `${dp(n)}f`).join(', ')})`),
+    '}',
+  ];
+  return `${out.join('\n')}\n`;
+}

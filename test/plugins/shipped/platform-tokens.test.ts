@@ -7,6 +7,7 @@ import { spawnSync } from '../../support/spawn';
 import { readBrand as readBrandRaw } from '../../../src/shipped/platform-tokens/brand.js';
 import { readColor } from '../../../src/shipped/platform-tokens/colors.js';
 import { readDimension, dp } from '../../../src/shipped/platform-tokens/dimensions.js';
+import { readDuration } from '../../../src/shipped/platform-tokens/motion.js';
 import { nameTokens } from '../../../src/shipped/platform-tokens/names.js';
 import { parseOptions } from '../../../src/shipped/platform-tokens/options.js';
 import { planTokens } from '../../../src/shipped/platform-tokens/plan.js';
@@ -42,8 +43,8 @@ const brandOf = (over: object = {}) => ({
     color('color.overlay', 'rgb(0 0 0 / 0.5)'),
     dim('space.4', 4),
     dim('size.line', 1.5, 'rem'),
-    { path: 'type.body', type: 'gradient', value: 'linear-gradient(#000, #fff)', resolvedValue: [] },
-    { path: 'type.title', type: 'gradient', value: 'linear-gradient(#fff, #000)', resolvedValue: [] },
+    { path: 'type.body', type: 'number', value: '1', resolvedValue: 1 },
+    { path: 'type.title', type: 'number', value: '2', resolvedValue: 2 },
     { path: 'shadow.card', type: 'shadow', value: '0 1px #000', resolvedValue: {} },
   ],
   modifiers: [{ name: 'theme', default: 'light', contexts: ['light', 'dark'] }],
@@ -220,7 +221,7 @@ describe('the plan', () => {
     const skipped = findings.filter((f) => f.code === `${NAME}/tokens-skipped`);
     expect(skipped).toHaveLength(1);
     expect(skipped[0]!.severity).toBe('info');
-    expect(skipped[0]!.message).toContain('gradient (2)');
+    expect(skipped[0]!.message).toContain('number (2)');
     expect(skipped[0]!.message).toContain('shadow (1)');
   });
 
@@ -961,11 +962,233 @@ describe('typography', () => {
   });
 });
 
+// Motion: gradient, duration and cubicBezier tokens as a gradient drawable, a Brush and a LinearGradient, durations in each platform's unit, and
+// easing curves as an interpolator, a CubicBezierEasing and a timingCurve. Fixture: Acme's hero gradient and motion scale.
+describe('gradients and motion', () => {
+  const stop = (c: string, position: number) => ({ color: c, position });
+  const gradient = (p: string, resolvedValue: unknown) => ({ path: p, type: 'gradient', value: 'linear-gradient(...)', resolvedValue });
+  const duration = (p: string, resolvedValue: unknown) => ({ path: p, type: 'duration', value: '', resolvedValue });
+  const bezier = (p: string, resolvedValue: unknown) => ({ path: p, type: 'cubicBezier', value: '', resolvedValue });
+
+  const motionBrand = (extra: object[] = [], over: object = {}) =>
+    brandOf({
+      tokens: [
+        color('color.brand.primary', '#FF5A1F'),
+        gradient('gradient.hero', [stop('#FF5A1F', 0), stop('rgb(0 0 0 / 0.5)', 0.6), stop('#1E1F21', 1)]),
+        duration('motion.duration.move', { value: 200, unit: 'ms' }),
+        duration('motion.duration.slow', '0.3s'),
+        bezier('motion.easing.standard', [0.42, 0, 0.58, 1]),
+        ...extra,
+      ],
+      contexts: [],
+      ...over,
+    });
+  const made = (brand: object = motionBrand(), options: object = {}) => {
+    const read = readBrand(brand);
+    const { options: parsed } = parseOptions(options, read.contextNames);
+    const p = planTokens(read, parsed);
+    return { plan: p, android: androidFiles(p), compose: composeFiles(p), ios: iosFiles(p) };
+  };
+
+  it('plans stops with alpha, durations in ms and a curve, and no longer skips them', () => {
+    const { plan: p } = made();
+    expect(p.gradients).toHaveLength(1);
+    expect(p.gradients[0]).toMatchObject({ path: 'gradient.hero', android: 'gradient_hero', swift: 'gradientHero', kotlin: 'gradientHero' });
+    expect(p.gradients[0]!.stops.map((s) => [s.position, s.color.alpha])).toEqual([
+      [0, 255],
+      [0.6, 128],
+      [1, 255],
+    ]);
+    expect(p.durations.map((d) => [d.path, d.ms])).toEqual([
+      ['motion.duration.move', 200],
+      ['motion.duration.slow', 300],
+    ]);
+    expect(p.easings[0]).toMatchObject({ points: [0.42, 0, 0.58, 1], android: 'motion_easing_standard', swift: 'motionEasingStandard' });
+    expect(p.findings.map((f) => f.code)).not.toContain(`${NAME}/tokens-skipped`);
+  });
+
+  it('writes Android: a left to right gradient drawable with alpha, durations as integers and a pathInterpolator', () => {
+    const { android } = made();
+    const drawable = android.get('android/drawable/gradient_hero.xml')!;
+    expect(drawable).toContain('<gradient android:type="linear" android:angle="0">');
+    expect(drawable).toContain('<item android:offset="0" android:color="#FF5A1F" />');
+    expect(drawable).toContain('<item android:offset="0.6" android:color="#80000000" />');
+    expect(drawable).toContain('<item android:offset="1" android:color="#1E1F21" />');
+    const xml = android.get('android/values/motion.xml')!;
+    expect(xml).toContain('<integer name="motion_duration_move">200</integer>');
+    expect(xml).toContain('<integer name="motion_duration_slow">300</integer>');
+    const curve = android.get('android/interpolator/motion_easing_standard.xml')!;
+    expect(curve).toContain('<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"');
+    expect(curve).toContain('android:controlX1="0.42"');
+    expect(curve).toContain('android:controlY2="1" />');
+  });
+
+  it('writes Compose: a horizontal Brush with colorStops, Int millis and CubicBezierEasing', () => {
+    const { compose } = made();
+    const gradients = compose.get('compose/Gradients.kt')!;
+    expect(gradients).toContain('object BlazonGradients {');
+    expect(gradients).toContain('val gradientHero: Brush = Brush.horizontalGradient(');
+    expect(gradients).toContain('colorStops = arrayOf(0f to Color(0xFFFF5A1F), 0.6f to Color(0x80000000), 1f to Color(0xFF1E1F21)),');
+    const motion = compose.get('compose/Motion.kt')!;
+    expect(motion).toContain('object BlazonMotion {');
+    expect(motion).toContain('const val motionDurationMove: Int = 200');
+    expect(motion).toContain('const val motionDurationSlow: Int = 300');
+    expect(motion).toContain('val motionEasingStandard = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)');
+    expect(motion).toContain('import androidx.compose.animation.core.CubicBezierEasing');
+  });
+
+  it('writes Swift: a leading to trailing LinearGradient, seconds and a timingCurve', () => {
+    const swift = made().ios.get('ios/BlazonTokens.swift')!;
+    expect(swift).toContain('public enum BlazonGradients {');
+    expect(swift).toContain('public static let gradientHero = LinearGradient(gradient: Gradient(stops: [Gradient.Stop(color: Color(.sRGB, red: 0xFF / 255');
+    expect(swift).toContain('location: 0.6)');
+    expect(swift).toContain('opacity: 0x80 / 255)');
+    expect(swift).toContain('startPoint: .leading, endPoint: .trailing)');
+    expect(swift).toContain('public static let motionDurationMove: TimeInterval = 0.2');
+    expect(swift).toContain('public static let motionDurationSlow: TimeInterval = 0.3');
+    expect(swift).toContain('Animation.timingCurve(c0x, c0y, c1x, c1y, duration: duration)');
+    expect(swift).toContain('public static let motionEasingStandard = BlazonEasing(c0x: 0.42, c0y: 0, c1x: 0.58, c1y: 1)');
+  });
+
+  it('reads a duration in s as seconds and ms, and refuses another unit or a negative', () => {
+    expect(readDuration({ value: 0.25, unit: 's' })).toBe(250);
+    expect(readDuration('1.5s')).toBe(1500);
+    expect(readDuration('120ms')).toBe(120);
+    expect(readDuration({ value: 2, unit: 'min' })).toBeUndefined();
+    expect(readDuration('calc(1s + 2s)')).toBeUndefined();
+    expect(readDuration({ value: -1, unit: 'ms' })).toBeUndefined();
+  });
+
+  it('leaves a token that cannot be read out, with a warning, and writes the rest', () => {
+    const { plan: p, android } = made(
+      motionBrand([
+        gradient('gradient.one', [stop('#000', 0)]),
+        gradient('gradient.notcolor', [stop('var(--x)', 0), stop('#fff', 1)]),
+        gradient('gradient.nopos', [stop('#000', 0), { color: '#fff' }]),
+        gradient('gradient.notarray', 'linear-gradient(#000, #fff)'),
+        duration('motion.duration.bad', { value: 2, unit: 'min' }),
+        duration('motion.duration.neg', '-5ms'),
+        bezier('motion.easing.css', 'ease-in-out'),
+        bezier('motion.easing.three', [0, 0, 1]),
+        bezier('motion.easing.x', [1.2, 0, 0.5, 1]),
+        bezier('motion.easing.nan', [0, null, 0.5, 1]),
+      ]),
+    );
+    const gradients = p.findings.filter((f) => f.code === `${NAME}/gradient-unreadable`);
+    expect(gradients.map((f) => f.path)).toEqual(['gradient.nopos', 'gradient.notarray', 'gradient.notcolor', 'gradient.one']);
+    expect(gradients.every((f) => f.severity === 'warning')).toBe(true);
+    expect(gradients.find((f) => f.path === 'gradient.nopos')!.message).toContain('stop 2');
+    const motion = p.findings.filter((f) => f.code === `${NAME}/motion-unreadable`);
+    expect(motion.map((f) => f.path)).toEqual(['motion.duration.bad', 'motion.duration.neg', 'motion.easing.css', 'motion.easing.nan', 'motion.easing.three', 'motion.easing.x']);
+    expect(p.gradients.map((g) => g.path)).toEqual(['gradient.hero']);
+    expect(p.durations).toHaveLength(2);
+    expect(p.easings).toHaveLength(1);
+    expect([...android.keys()].filter((f) => f.startsWith('android/drawable/'))).toEqual(['android/drawable/gradient_hero.xml']);
+  });
+
+  it('holds a stop position to 0 to 1 and in order, and flags a stop outside sRGB', () => {
+    const { plan: p } = made(motionBrand([gradient('gradient.odd', [stop('#000', -1), stop('oklch(0.7 0.4 150)', 0.5), stop('#fff', 0.2), stop('#fff', 3)])]));
+    expect(p.gradients.find((g) => g.path === 'gradient.odd')!.stops.map((s) => s.position)).toEqual([0, 0.5, 0.5, 1]);
+    expect(p.findings.filter((f) => f.code === `${NAME}/color-out-of-gamut`).map((f) => f.path)).toEqual(['gradient.odd']);
+  });
+
+  it('applies include, exclude and the prefix to these tokens', () => {
+    const { plan: p, android, compose, ios } = made(motionBrand(), { include: ['gradient', 'motion'], exclude: ['motion.duration.slow'], prefix: 'Acme' });
+    expect(p.durations.map((d) => d.path)).toEqual(['motion.duration.move']);
+    expect(android.has('android/drawable/acme_gradient_hero.xml')).toBe(true);
+    expect(android.has('android/interpolator/acme_motion_easing_standard.xml')).toBe(true);
+    expect(android.get('android/values/motion.xml')).toContain('name="acme_motion_duration_move"');
+    expect(compose.get('compose/Gradients.kt')).toContain('object AcmeGradients {');
+    expect(compose.get('compose/Motion.kt')).toContain('object AcmeMotion {');
+    expect(ios.get('ios/AcmeTokens.swift')).toContain('public enum AcmeGradients {');
+    expect(ios.get('ios/AcmeTokens.swift')).toContain('public struct AcmeEasing {');
+    expect(made(motionBrand(), { include: ['color'] }).plan.gradients).toEqual([]);
+  });
+
+  it('writes the gradient and motion of a named context, so a context can change a gradient', () => {
+    const brand = motionBrand([], {
+      modifiers: [{ name: 'surface', default: 'web', contexts: ['web', 'app'] }],
+      contexts: [
+        {
+          modifier: 'surface',
+          context: 'app',
+          selector: '',
+          tokens: [gradient('gradient.hero', [stop('#112233', 0), stop('#445566', 1)]), duration('motion.duration.move', { value: 0.35, unit: 's' })],
+        },
+      ],
+    });
+    const app = made(brand, { context: 'surface=app' });
+    expect(app.plan.gradients[0]!.stops).toHaveLength(2);
+    expect(app.android.get('android/drawable/gradient_hero.xml')).toContain('#112233');
+    expect(app.plan.durations.find((d) => d.path === 'motion.duration.move')!.ms).toBe(350);
+    expect(made(brand).plan.gradients[0]!.stops).toHaveLength(3);
+    expect(made(brand).android.get('android/drawable/gradient_hero.xml')).not.toContain('#112233');
+  });
+
+  it('names a duration and a weight in one Android namespace, so an <integer> never repeats', () => {
+    const { plan: p } = made(motionBrand([{ path: 'font.weight.x', type: 'fontWeight', value: 400, resolvedValue: 400 }, duration('font.weight_x', '1s')]));
+    const names = [...p.weights, ...p.durations].map((item) => item.android);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('leaves what is still skipped in the tokens-skipped finding, and only that', () => {
+    const { plan: p } = made(motionBrand([{ path: 'shadow.card', type: 'shadow', value: '0 1px #000', resolvedValue: {} }, { path: 'motion.t', type: 'transition', value: '', resolvedValue: {} }, { path: 'n.one', type: 'number', value: '1', resolvedValue: 1 }]));
+    const skipped = p.findings.filter((f) => f.code === `${NAME}/tokens-skipped`);
+    expect(skipped).toHaveLength(1);
+    expect(skipped[0]!.message).toContain('3 tokens not written');
+    expect(skipped[0]!.message).toContain('Skipped types: number (1), shadow (1), transition (1)');
+  });
+
+  it('writes none of these files, and the same bytes as before, for a brand with none of these tokens', () => {
+    const none = made(brandOf({ tokens: [color('color.brand.primary', '#FF5A1F'), dim('space.4', 4)], contexts: [] }));
+    const names = [...none.android.keys(), ...none.compose.keys(), ...none.ios.keys()];
+    expect(names.filter((f) => /drawable|interpolator|motion|Motion|Gradients/.test(f))).toEqual([]);
+    const swift = none.ios.get('ios/BlazonTokens.swift')!;
+    expect(swift).not.toMatch(/Gradient|Easing|Duration|TimeInterval/);
+    // the whole Swift file, as written before gradients and motion
+    expect(swift).toBe(
+      [
+        '// Written by blazon.platform-tokens from brand.json. Do not edit: build again instead.',
+        'import SwiftUI',
+        '',
+        'public enum BlazonColors {',
+        '    public static let brandPrimary = Color(.sRGB, red: 0xFF / 255, green: 0x5A / 255, blue: 0x1F / 255, opacity: 1)',
+        '}',
+        '',
+        '// px tokens are points 1:1; rem tokens are 16 points to the rem.',
+        'public enum BlazonDimensions {',
+        '    public static let space4: CGFloat = 4',
+        '}',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  it('adds the new folders and files to the README.txt line of the platform, and nothing else', () => {
+    const run = (tokens: object[]) => {
+      const out = tempDir('blazon-platform-tokens-out-');
+      const ran = spawnSync(process.execPath, ['--import', TSX, ENTRY], {
+        input: JSON.stringify({ v: 2, type: 'build', out_dir: out, brand: { format: 'blazon-brand', version: 2, brand: { title: 'Acme' }, tokens, modifiers: [], contexts: [] }, options: {} }),
+        encoding: 'utf-8',
+        env: { PATH: '/usr/bin:/bin', HOME: os.homedir() },
+      });
+      expect(ran.status).toBe(0);
+      return fs.readFileSync(path.join(out, 'README.txt'), 'utf-8');
+    };
+    const plain = run([color('color.brand.primary', '#FF5A1F')]);
+    expect(plain).toContain("android/ copy values/ (and values-night/, if there is one) into your module's src/main/res/, beside any file of the same name");
+    expect(plain).toContain('compose/ copy Colors.kt and Dimens.kt into');
+    const motion = run([color('color.brand.primary', '#FF5A1F'), gradient('gradient.hero', [stop('#000', 0), stop('#fff', 1)]), bezier('motion.e', [0, 0, 1, 1]), duration('motion.d', '1s')]);
+    expect(motion).toContain('android/ copy values/ (and values-night/, if there is one), drawable/ and interpolator/ into');
+    expect(motion).toContain('compose/ copy Colors.kt, Dimens.kt, Gradients.kt and Motion.kt into');
+  });
+});
+
 // The README says the Swift file type-checks for macOS 10.15 and iOS 13. This runs the macOS half where swiftc exists, on a brand with colors, a dark
 // color, dimensions, a weight and text styles in a named family and a generic one; the machine without swiftc skips it.
 const hasSwiftc = spawnSync('swiftc', ['--version'], { encoding: 'utf-8' }).status === 0;
 describe.skipIf(!hasSwiftc)('the Swift file', () => {
-  it('type-checks for macOS 10.15 with text styles', () => {
+  const swiftFor = () => {
     const px = (value: number) => ({ value, unit: 'px' });
     const names = ['Acme Display', 'Arial Narrow', 'sans-serif'];
     const brand = brandOf({
@@ -977,13 +1200,29 @@ describe.skipIf(!hasSwiftc)('the Swift file', () => {
         { path: 'type.display', type: 'typography', value: '', resolvedValue: { fontFamily: names, fontSize: px(96), fontWeight: 800, letterSpacing: { value: -0.01, unit: 'em' }, lineHeight: 0.917 } },
         { path: 'type.code', type: 'typography', value: '', resolvedValue: { fontFamily: ['monospace'], fontSize: px(12), fontWeight: 600, letterSpacing: px(1) } },
         { path: 'type.plain', type: 'typography', value: '', resolvedValue: { fontSize: px(12) } },
+        { path: 'gradient.hero', type: 'gradient', value: '', resolvedValue: [{ color: '#FF5A1F', position: 0 }, { color: 'rgb(0 0 0 / 0.5)', position: 0.6 }, { color: '#1E1F21', position: 1 }] },
+        { path: 'motion.duration.move', type: 'duration', value: '', resolvedValue: { value: 200, unit: 'ms' } },
+        { path: 'motion.easing.standard', type: 'cubicBezier', value: '', resolvedValue: [0.42, 0, 0.58, 1] },
       ],
     });
     const read = readBrand(brand);
     const swift = iosFiles(planTokens(read, parseOptions({}, read.contextNames).options)).get('ios/BlazonTokens.swift')!;
     const file = path.join(tempDir('blazon-platform-tokens-swift-'), 'BlazonTokens.swift');
     fs.writeFileSync(file, swift);
-    const ran = spawnSync('swiftc', ['-typecheck', '-target', `${os.arch() === 'x64' ? 'x86_64' : 'arm64'}-apple-macos10.15`, file], { encoding: 'utf-8' });
+    return file;
+  };
+  const arch = os.arch() === 'x64' ? 'x86_64' : 'arm64';
+
+  it('type-checks for macOS 10.15 with text styles, gradients and motion', () => {
+    const ran = spawnSync('swiftc', ['-typecheck', '-target', `${arch}-apple-macos10.15`, swiftFor()], { encoding: 'utf-8' });
+    expect(ran.stderr).toBe('');
+    expect(ran.status).toBe(0);
+  });
+
+  // iOS 13 needs the iOS simulator SDK, which a machine with only the command line tools lacks; the test is skipped there
+  const sdk = spawnSync('xcrun', ['--sdk', 'iphonesimulator', '--show-sdk-path'], { encoding: 'utf-8' });
+  it.skipIf(sdk.status !== 0)('type-checks for iOS 13', () => {
+    const ran = spawnSync('swiftc', ['-typecheck', '-sdk', sdk.stdout.trim(), '-target', `${arch}-apple-ios13.0-simulator`, swiftFor()], { encoding: 'utf-8' });
     expect(ran.stderr).toBe('');
     expect(ran.status).toBe(0);
   });

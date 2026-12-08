@@ -16,8 +16,8 @@ import { jobFor, MANIFEST, NAME } from './request.js';
 // answers {"findings": [...]}. Wrong options are findings, not a failure. A broken request is exit 2 with the reason as the first line of
 // standard output, and nothing is written. It needs Node and nothing else.
 
-const WHERE = (prefix: string, kotlinFiles: string): Record<Platform, { folder: string; line: string }> => ({
-  android: { folder: 'android/', line: "copy values/ (and values-night/, if there is one) into your module's src/main/res/, beside any file of the same name" },
+const WHERE = (prefix: string, kotlinFiles: string, androidFolders: string): Record<Platform, { folder: string; line: string }> => ({
+  android: { folder: 'android/', line: `copy ${androidFolders} into your module's src/main/res/, beside any file of the same name` },
   ios: { folder: 'ios/', line: `add ${swiftFile(prefix)} and Colors.xcassets to your Xcode target` },
   compose: { folder: 'compose/', line: `copy ${kotlinFiles} into your module's source folder and set the package line to yours` },
 });
@@ -36,11 +36,21 @@ async function build(text: string): Promise<{ findings: Finding[] }> {
     if (made.size) written.push(platform);
     for (const [file, data] of made) files.set(file, data);
   }
-  const kotlinFiles = files.has('compose/Typography.kt') ? 'Colors.kt, Dimens.kt and Typography.kt' : 'Colors.kt and Dimens.kt';
+  const kotlinFiles = (() => {
+    const names = ['Colors.kt', 'Dimens.kt', ...['Typography', 'Gradients', 'Motion'].filter((name) => files.has(`compose/${name}.kt`)).map((name) => `${name}.kt`)];
+    return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  })();
+  // The words for the Android line stay as they were unless a drawable or an interpolator is written
+  const androidFolders = (() => {
+    const extra = ['drawable', 'interpolator'].filter((name) => [...files.keys()].some((file) => file.startsWith(`android/${name}/`))).map((name) => `${name}/`);
+    return ['values/ (and values-night/, if there is one)', ...extra].reduce((all, name, at, list) =>
+      at === 0 ? name : `${all}${at === list.length - 1 ? ' and ' : ', '}${name}`,
+    );
+  })();
   if (written.length)
     files.set(
       'README.txt',
-      `Design tokens for apps, written by blazon.platform-tokens from brand.json.\n\n${written.map((platform) => `${WHERE(options.prefix, kotlinFiles)[platform].folder} ${WHERE(options.prefix, kotlinFiles)[platform].line}`).join('\n')}\n`,
+      `Design tokens for apps, written by blazon.platform-tokens from brand.json.\n\n${written.map((platform) => `${WHERE(options.prefix, kotlinFiles, androidFolders)[platform].folder} ${WHERE(options.prefix, kotlinFiles, androidFolders)[platform].line}`).join('\n')}\n`,
     );
 
   // Written once, whole, in path order, after the work is done: a call that ends earlier leaves out_dir empty

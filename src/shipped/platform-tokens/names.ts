@@ -1,5 +1,5 @@
 export type Style = 'android' | 'swift' | 'kotlin';
-export type Kind = 'color' | 'dimension' | 'font' | 'weight' | 'type';
+export type Kind = 'color' | 'dimension' | 'font' | 'weight' | 'type' | 'gradient' | 'duration' | 'easing';
 
 export interface Named {
   path: string;
