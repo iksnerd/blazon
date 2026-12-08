@@ -9,6 +9,25 @@ export interface FromSiteResult {
   removed: string[];
   /** Starter tokens it pointed at the site's colors instead */
   repointed: string[];
+  /** What was taken from the site and what still holds the starter's value: the end-of-run summary */
+  summary: FromSiteSummary;
+}
+
+/** One thing taken from the site: what it is, and where it was read in words */
+export interface TookLine {
+  what: string;
+  detail: string;
+}
+
+/** One thing the site did not give that still holds blazon's value: what it is, and the file to edit */
+export interface StarterLine {
+  what: string;
+  file: string;
+}
+
+export interface FromSiteSummary {
+  took: TookLine[];
+  starter: StarterLine[];
 }
 
 /** A page and the CSS of its stylesheets, as read */

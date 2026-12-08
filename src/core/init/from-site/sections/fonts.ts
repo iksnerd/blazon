@@ -10,6 +10,8 @@ import { flagReview } from '../../vocabulary.js';
 export interface FontsWritten {
   /** The Google Fonts stylesheets the config should link */
   fontUrls: string[];
+  /** The families written, with the role each fills: the body family, and the headings' when it differs */
+  families: { family: string; role: 'body' | 'headings' }[];
 }
 
 export function applyFonts(ctx: Ctx): FontsWritten {
@@ -17,12 +19,15 @@ export function applyFonts(ctx: Ctx): FontsWritten {
   const body = fontOf(page.css, vars, /^(body|html)$/);
   const heading = fontOf(page.css, vars, /^h[1-6]$/);
   const fontUrls: string[] = [];
+  const written: FontsWritten['families'] = [];
   if (!body && !heading) result.missing.push('no font: no body or heading rule in the stylesheets names a font-family');
   else if (mayChange(rel('tokens', 'typography.json'))) {
     const file = path.join(destDir, 'tokens', 'typography.json');
     const tree = readJson(file);
     const families = (((tree['font'] ??= {}) as Json)['family'] ??= {}) as Json;
     const sans = body ?? heading!;
+    written.push({ family: sans.family, role: body ? 'body' : 'headings' });
+    if (heading && body && heading.family.toLowerCase() !== body.family.toLowerCase()) written.push({ family: heading.family, role: 'headings' });
     const entries: [string, FontPick][] = [
       ['body', sans],
       ['display', heading ?? sans],
@@ -61,5 +66,5 @@ export function applyFonts(ctx: Ctx): FontsWritten {
     writeJson(file, tree);
     result.written.push(rel('tokens', 'typography.json'));
   }
-  return { fontUrls };
+  return { fontUrls, families: written };
 }

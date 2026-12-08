@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import pc from '../../core/colors.js';
 import { copyStarter, ensureBuildIgnored, getTemplateDir } from '../../core/starter.js';
-import { applyFromSite, savedSite, webSite, type FromSiteResult, type SiteInput, type SitePage } from '../../core/init/from-site/index.js';
+import { applyFromSite, savedSite, webSite, type FromSiteResult, type FromSiteSummary, type SiteInput, type SitePage } from '../../core/init/from-site/index.js';
 import { applyAnswers, parseColor, parseDescription, parseFont, parseLogo, parseName, type Answers } from '../../core/init/answers.js';
 import { readJson, writeJson } from '../../core/init/vocabulary.js';
 import { clackPrompter, PromptCancelled, type Prompter } from '../../core/init/prompts.js';
@@ -11,6 +11,18 @@ import { lookFor, type Look } from '../init-ui.js';
 import type { ErrorCode } from '../errors.js';
 import type { Network } from '../../core/drift/fetch.js';
 import { blazonCommand, inDir, shownDir } from '../where.js';
+
+/** Where an agent finds the steps for what a site does not show; the file is in the blazon repository (manual chapter 20 says how to install it) */
+const SKILL_LINE =
+  'To fill what the site did not show (fonts, voice, a logo the page does not draw), have an agent follow skills/blazon-from-url/SKILL.md in the blazon repository';
+
+/** The end-of-run summary of a site read: what was taken and from where, then what is still blazon's and the file to replace. */
+function summaryLines(summary: FromSiteSummary): { took: string[]; starter: string[] } {
+  return {
+    took: summary.took.map((l) => `${l.what}: ${l.detail}`),
+    starter: summary.starter.map((l) => `${l.what}: ${l.file}`),
+  };
+}
 
 /** The last line of the next steps: the folder, not its name, is what makes a project. */
 const PROJECT_LINE = 'This folder is your project: the one holding blazon.json. Run blazon here, or give its path.';
@@ -105,6 +117,8 @@ export interface InitOptions {
    * a value that is not a pair of functions is ignored, so a user cannot switch the public-address rule off.
    */
   network?: Network;
+  /** Told what was read from the site and what still holds the starter's value, once a `--from` or `--from-dir` read is applied */
+  siteRead?: (read: { readFrom: string; summary: FromSiteSummary }) => void;
   /** Told why init ended with a status other than 0, as the code and the sentence `--json` carries */
   failure?: (failure: { code: ErrorCode; message: string }) => void;
 }
@@ -243,12 +257,22 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   if (from !== undefined) {
     try {
       site = await applyFromSite(destDir, from, created, new Date(), { page: plan.site?.findings.page ?? page, skipVars: plan.site?.skipVars, network: options.network });
+      options.siteRead?.({ readFrom: fromLabel!, summary: site.summary });
       if (!prompter) {
         console.log(pc.bold(`Read from ${fromLabel}:`));
         for (const file of site.written) console.log(`  ${pc.green('✔')} Wrote ${file}`);
         for (const item of site.removed) console.log(`  ${pc.green('✔')} Removed ${item}`);
         for (const item of site.repointed) console.log(`  ${pc.green('✔')} Re-pointed ${item}`);
         for (const item of site.missing) console.log(`  ${pc.yellow('!')} ${item}`);
+        const lines = summaryLines(site.summary);
+        if (lines.took.length > 0) {
+          console.log(pc.bold('\nTaken from the site:'));
+          for (const line of lines.took) console.log(`  ${pc.green('✔')} ${line}`);
+        }
+        if (lines.starter.length > 0) {
+          console.log(pc.bold("\nStill blazon's, replace these:"));
+          for (const line of lines.starter) console.log(`  ${pc.yellow('!')} ${line}`);
+        }
         console.log(pc.dim('\n  All of it is marked needs-review: it is a starting point, so confirm it with the brand owner.\n'));
       }
     } catch (err) {
@@ -301,6 +325,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
       0,
       `Add your logo: the book still shows blazon's own. Put it in ${em(inDir(dir, 'assets/logos/'))} and point ${em('logo')} in ${em(inDir(dir, 'blazon.json'))} at it`,
     );
+  if (site) nextSteps.push(SKILL_LINE);
   // The colors step says what is already done: --color set the primary, a site wrote the palette
   const colors = em(inDir(dir, 'tokens/colors.json'));
   const colorStep = applied.set.some((item) => item.startsWith('primary color'))
@@ -312,6 +337,10 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
     const wrote = [...created_lines.map((l) => `Created ${l}`), ...updated_lines.map((l) => `Updated ${l}`)];
     if (site)
       wrote.push(`Read from ${fromLabel}: ${site.written.length} files written, ${site.removed.length} starter files removed`, ...site.missing.map((m) => `Not found: ${m}`));
+    if (site) {
+      const lines = summaryLines(site.summary);
+      wrote.push(...lines.took.map((l) => `Taken from the site: ${l}`), ...lines.starter.map((l) => `Still blazon's: ${l}`));
+    }
     for (const item of applied.set) wrote.push(`Set ${item}`);
     wrote.push(...applied.hints.map((h) => `Note: ${h}`));
     prompter.note(wrote.join('\n'), 'What was written');

@@ -176,6 +176,28 @@ Each token that came from a stylesheet variable names it in `source.cssVar`, so 
 
 Then it tidies the starter. A starter color that no token aliases (followed through other aliases) and that no page or `blazon.json` names is deleted: with a site primary, that is blazon's orange and hazard yellow. `text.primary`, `surface.background` and `surface.canvas` move to a site color named for the role (`foreground`, `background`, `card`) and stay as they were without one. The contrast pair for `text.onSignal` follows the site's primary, and the ink on it is graphite, or bone when graphite is under AA (4.5:1) on that color and bone is not, or, when neither reaches it, white or near-black if one does (written as a new `color.base.white` or `color.base.black` token that `text.onSignal` aliases); when none of the four reaches it, the output says so and `blazon check` reports the pair. When a logo was written, blazon's `blazon-graphite` and `blazon-bone` files (`.svg` and `.json`) are deleted, none of the numbers in their sidecars (clear space 24px, minimum size 32px) are carried over: the site logo's sidecar gets a clear space of 0.3 of the artwork's height as a stand-in, no minimum size, and a description that says both are to be set, and `docs/01-principles.md` is rewritten with the site's name, description, address and the date. Each removal and change is printed on its own line.
 
+### The ending: what was read, what is still blazon's
+
+After the list of files, init prints two short blocks and then its next steps. This is the end of a run on a saved copy of a made-up site (`blazon init acme-brand --from-dir acme-site --yes`), where the logo sits in the page's `<nav>`:
+
+```text
+Taken from the site:
+  ✔ name: Acme (the page <title>)
+  ✔ description: the page <meta name="description">
+  ✔ colors: --brand-primary #4338ca (primary), --brand-accent #10b981
+  ✔ fonts: Inter (body), Space Grotesk (headings), from the font-family rules
+  ✔ logo: an inline SVG in <nav>, saved as assets/logos/acme-site.svg and assets/logos/acme-site-white.svg
+
+Still blazon's, replace these:
+  ! mono font: tokens/typography.json
+  ! pages: docs/02-logo.md to docs/12-web.md
+  ! artwork: assets/icons/, assets/backgrounds/, assets/construction/
+```
+
+The first block has one line for each thing taken from the site and where it was read: the name from `og:site_name`, `application-name`, the manifest or the `<title>`, the colors with the custom property each came from (at most five, then a count), the fonts with their role, and the logo with the element it was found in (`<header>` or `<nav>`), or the site icon. The second has one line for each thing that still holds blazon's value, with the file to edit. A thing the site did not give appears there instead of in the first block: `name` and `description` (`blazon.json`), `colors` or `primary color` (`tokens/colors.json`), `fonts` (`tokens/typography.json`) and `logo` (`assets/logos/` and `logo` in `blazon.json`). The mono font, the pages and the icon, background and construction artwork are always listed, because a stylesheet cannot say them. A file that already existed before the run is the person's own and is not listed. The lines hold no date, so the same site gives the same lines.
+
+The next steps then include running `blazon check` and `blazon dev`, and point at the agent skill `skills/blazon-from-url/SKILL.md` in the blazon repository ([chapter 20](20-blazon-for-agents.md)) for what the site did not show. With `--json`, the same two lists are in the result as `fromSite` (`readFrom`, `took` with `what` and `detail`, `starter` with `what` and `file`), and the text goes to standard error.
+
 It never overwrites: it changes only the files `blazon init` created in the same run, and a logo file that already exists is kept. It sends no cookies, runs no script from the site and never makes up a logo. It prints each file it wrote and each thing it could not find. It reads the page and its stylesheets before it copies anything: if one of them is refused by the rules in [What blazon fetches](#what-blazon-fetches), answers with an error status or does not answer, nothing is written (a folder that did not exist is not created, and one that did is left as it was), the reason is printed and the exit status is 2. Once the page is read, what is missing or does not load (no brand colors, a logo, an icon or a manifest that cannot be fetched) is printed as a note, and init carries on with the starter's own value.
 
 ### The record: extract.json
