@@ -24,7 +24,9 @@ npx blazon init my-brand
 npx blazon dev my-brand   # the book, with live reload, at http://localhost:3000
 ```
 
-After the install, `npx blazon` runs the installed program. Without an install, write `npx @iksnerd/blazon` in its place, because `npx blazon` alone runs an unrelated package. The rest of this README writes `blazon` for either. To work on blazon itself from a clone, see [CONTRIBUTING](CONTRIBUTING.md#local-setup).
+In an empty folder, `npm install` creates a `package.json` first. In a terminal, `blazon init` asks four short questions (name, primary color, font, logo): Enter accepts each default, and `--yes` skips them. When the book is open, `npx blazon check my-brand` lists what is left to replace and `npx blazon build my-brand` writes `my-brand/dist/`.
+
+After the install, `npx blazon` runs the installed program. Without an install, write `npx @iksnerd/blazon` in its place, because `npx blazon` alone runs an unrelated package. The rest of this README writes `blazon` for either: the bare word is not a command in your shell unless you installed blazon globally or ran `npm link`, so type `npx blazon`. To work on blazon itself from a clone, see [CONTRIBUTING](CONTRIBUTING.md#local-setup).
 
 `blazon init` copies blazon's own brand book, [`examples/blazon/`](examples/blazon/), into the folder:
 
@@ -32,10 +34,11 @@ After the install, `npx blazon` runs the installed program. Without an install, 
 my-brand/
 ├── tokens/        colors.json, typography.json, spacing.json, form.json, social.json (DTCG), and theme/dark.json
 ├── docs/          twelve pages, from principles, logo and color to diagrams, social, applications, voice and the web
-├── assets/        logos/, construction/, backgrounds/ and icons/, each file with a <name>.json sidecar
+├── assets/        logos/, construction/, backgrounds/ and icons/, each file with a <name>.json sidecar (a JSON file beside it that states its rules)
 ├── fonts/         the mono typeface as two font files, with its licence
 ├── AGENTS.md      notes for a coding agent that edits the brand (CLAUDE.md points to it)
 ├── blazon.resolver.json   loads the token files and the dark theme
+├── .gitignore     keeps the build output, dist/, out of git
 └── blazon.json
 ```
 
@@ -72,7 +75,7 @@ npx blazon mcp --check --brand my-brand                # finds the server? finds
 
 `--print-config` prints the command that registers it: `node`, the installed server file, `--brand` and `BLAZON_BIN`, under the brand's own name (`acme-brand` for a brand titled `Acme`; `--name` chooses another). To run the server by hand without installing, `npx -y -p @iksnerd/blazon blazon-mcp --brand my-brand` does it (`blazon-mcp --version` names the MCP SDK and zod it carries).
 
-`blazon mcp --check` writes no file, prints a `fix` command for each check that fails, and exits 1 when the server is not ready. It starts the server on the brand folder, which compiles it with no plugin; what a brand says reaches your agent as tool results, so use a brand you trust. [Blazon for agents](docs/manual/20-blazon-for-agents.md) has the tools and the clients. For an agent that reads skills, [`skills/blazon/SKILL.md`](skills/blazon/SKILL.md) teaches the loop (check, contrast, MCP tools, what never to edit). [`skills/blazon-moodboard/SKILL.md`](skills/blazon-moodboard/SKILL.md) starts a brand book from inspiration images, with a context per surface when a landing page and an app should look different.
+`blazon mcp --check` writes no file, prints a `fix` command for each check that fails, and exits 1 when the server is not ready. It starts the server on the brand folder, which compiles it with no plugin; what a brand says reaches your agent as tool results, so use a brand you trust. [Blazon for agents](docs/manual/20-blazon-for-agents.md) has the tools and the clients. For an agent that reads skills, [`skills/blazon/SKILL.md`](skills/blazon/SKILL.md) teaches the loop (check, contrast, MCP tools, what never to edit). [`skills/blazon-moodboard/SKILL.md`](skills/blazon-moodboard/SKILL.md) starts a brand book from inspiration images, with a context per surface when a landing page and an app should look different. [`skills/blazon-from-url/SKILL.md`](skills/blazon-from-url/SKILL.md) starts one from a company's live site: it runs `blazon init --from`, then reads what that misses (a logo in a nav bar, button style, tone) from the rendered page. To install a skill, copy its folder into the agent's skills directory ([how](docs/manual/20-blazon-for-agents.md)).
 
 ## A rule that fails the build
 
@@ -158,7 +161,7 @@ A plugin whose manifest lists a variable that is set, and that the entry does no
 | [`blazon.logo-geometry`](docs/manual/14-shipped-plugins.md#blazonlogo-geometry) | Each logo's symmetry, balance and grid, and a construction figure |
 | [`blazon.logo-kit`](docs/manual/14-shipped-plugins.md#blazonlogo-kit) | Lockups beside each partner's logo and a clear-space sheet |
 | [`blazon.office-template`](docs/manual/14-shipped-plugins.md#blazonoffice-template) | An editable PowerPoint template with the brand's theme |
-| [`blazon.platform-tokens`](docs/manual/14-shipped-plugins.md#blazonplatform-tokens) | Android XML, Swift and Kotlin from the color and dimension tokens |
+| [`blazon.platform-tokens`](docs/manual/14-shipped-plugins.md#blazonplatform-tokens) | Android XML, Swift and Kotlin from the color and dimension tokens; its `context` option writes an app's own values, such as `surface=app` |
 | [`blazon.press-kit`](docs/manual/14-shipped-plugins.md#blazonpress-kit) | A folder and zip for people outside the brand: logos, colors, fonts, a one-page PDF |
 | [`blazon.social-cards`](docs/manual/14-shipped-plugins.md#blazonsocial-cards) | Marketing images from the tokens and logo, checked for contrast |
 | [`blazon.tailwind`](docs/manual/14-shipped-plugins.md#blazontailwind) | A Tailwind v4 theme from the tokens |
@@ -183,6 +186,8 @@ getToken('space.4');           // "16px"
 getVar('interactive.primary'); // "var(--interactive-primary)"
 ```
 
+For an Android, iOS or Jetpack Compose app, name the `blazon.platform-tokens` plugin in `blazon.json`: `blazon build` then writes `dist/tokens/blazon.platform-tokens/` with `android/values/colors.xml` (`@color/interactive_primary`), `ios/BlazonTokens.swift` (`BlazonColors.interactivePrimary`) and `compose/`. Its `context` option takes an app's own context, such as `surface=app`, so the app gets its own sizes and not the web's ([manual](docs/manual/14-shipped-plugins.md#blazonplatform-tokens)).
+
 ## Commands
 
 | Command | Does |
@@ -196,6 +201,7 @@ getVar('interactive.primary'); // "var(--interactive-primary)"
 | `blazon drift <url-or-css-file>` | Compare tokens with a live site |
 | `blazon list [group]`, `blazon get <path>`, `blazon rules [path]`, `blazon can <fg> <bg>`, `blazon contrast <fg> <bg>`, `blazon fonts`, `blazon logo`, `blazon brand` | List the tokens, read one, its rules, a text-on-background answer, the fonts, the logo or the whole compiled brand (`blazon brand`, always JSON); `--json` prints JSON |
 | `blazon explain [code]` | Say what a finding code means, its severity, the fix and where to read more; with no code, list every code |
+| `blazon outputs [dir]` | List the files the last `tokens` or `build` wrote and whether each is fresh or stale; `--file <path>` prints one |
 | `blazon doctor` | Check this machine and folder: Node version, brand folder, plugin folder safety, Chrome (if a plugin needs it) and `blazon.lock`. Writes nothing |
 | `blazon pin [dir]` | Write `blazon.lock`, so only the pinned blazon runs `check`, `tokens` and `build` |
 

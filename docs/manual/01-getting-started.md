@@ -15,9 +15,11 @@ npx blazon init my-brand
 npx blazon dev my-brand
 ```
 
+In an empty folder, `npm install` creates a `package.json` first. In a terminal, `blazon init` asks four short questions and Enter accepts each default ([The guided start](#the-guided-start)); `--yes` skips them. Once the book is open, `npx blazon check my-brand` lists what is left to replace and `npx blazon build my-brand` writes `my-brand/dist/`.
+
 A project is any folder that holds `blazon.json`, with `tokens/` beside it; the folder name does not matter.
 
-After the install, `npx blazon` runs the installed program, and so does `./node_modules/.bin/blazon`. To run it once without installing, write `npx @iksnerd/blazon <command>`. The rest of this manual writes `blazon` for either. If port 3000 is busy, the dev server takes the next free port and prints it; `--strict-port` exits 2 instead.
+After the install, `npx blazon` runs the installed program, and so does `./node_modules/.bin/blazon`. To run it once without installing, write `npx @iksnerd/blazon <command>`. The rest of this manual writes `blazon` for either; the bare word is not a command in your shell unless you installed blazon globally or ran `npm link`, so type `npx blazon`. If port 3000 is busy, the dev server takes the next free port and prints it; `--strict-port` exits 2 instead.
 
 ## Former names
 
@@ -272,6 +274,10 @@ Each question has a flag, so a script can give the same answers: `--name <text>`
 | `blazon fonts [dir]` | Read the stylesheets and font files the brand loads and the families its tokens name. `--json` prints JSON; `--css` prints the `@font-face` rules for the font files, and `--base <url-prefix>` sets where their `src` points. Prints only; exits 0 |
 | `blazon brand [dir]` | Print the brand as `brand.json` holds it, compiled now and written nowhere. `--key <path>` prints one part, such as `theme.roles`. Always JSON; exits 2 for a key the document does not have |
 | `blazon logo [dir]` | Read the configured logo variants and the rules of each logo's sidecar. `--json` prints JSON. Prints only; exits 0 |
+| `blazon contrast <fg> <bg> [dir]` | Measure the contrast of the token `fg` on the token `bg`, as a measurement and not a verdict (exit 0; 2 when it cannot be measured). `--with <token>` and `--with-alpha <0-1>` blend a tint over the background first, `--alpha <0-1>` measures the foreground at an opacity, `--theme <name>` and `--context <modifier>=<name>` measure in a context, `--json` prints JSON. See [chapter 8](08-using-the-outputs.md#reading-the-brand-from-the-command-line) |
+| `blazon outputs [dir]` | List the files the last `blazon tokens` or `blazon build` wrote and whether each is `fresh` or `stale`. `--file <path>` prints one of them, `--json` prints JSON. Writes nothing; see [chapter 8](08-using-the-outputs.md#reading-the-brand-from-the-command-line) |
+| `blazon explain [code]` | Say what a finding code means, its severity, the fix and where to read more; with no code, list every code. `--json` prints JSON. Exits 2 for an unknown code. See [chapter 3](03-checks.md) |
+| `blazon plugin check <program>` | Check that a program follows the plugin protocol; `plugin pin <path>` prints the digest that pins it and `plugin profile` prints the profile blazon enforces. See [chapter 12](12-plugins.md) and [chapter 13](13-writing-a-plugin.md) |
 | `blazon mcp --print-config` | Print the config that registers `blazon-mcp` (the server that ships in this package) in a client (`--client claude-code`, `claude-desktop`, `cursor` or `vscode`; `--brand <dir>`; `--name <name>`, by default the brand's title as a slug, such as `acme-brand`). `--json` prints JSON. Writes no file; exits 0, or 2 for an unknown client, or 1 when an install has lost its server file. See [chapter 20](20-blazon-for-agents.md) |
 | `blazon mcp --check` | Test that `blazon-mcp` is ready: its server file is in the package, it can find blazon, answering a real MCP handshake on the brand (`--brand <dir>`, default the current folder), and registered in a client (`--client`). It runs no plugin, but what the brand says reaches your agent as tool results, so use a brand you trust. `--json` prints JSON. Writes no file; exits 0 when the server is ready, 1 when not, 2 for a wrong use. See [chapter 20](20-blazon-for-agents.md#check-that-it-works) |
 | `blazon pin [dir]` | Write `blazon.lock`, naming the commit of the blazon that runs it, so `check`, `tokens` and `build` refuse any other blazon, see [Pin the blazon you build with](15-maintaining-a-brand-book.md#pin-the-blazon-you-build-with). Exits 1 when this blazon has uncommitted changes or cannot say its commit |
