@@ -213,14 +213,14 @@ The `publish` job puts that same tarball on npm with provenance. It is skipped u
 
 The order that has been used:
 
-1. `npm run check:linux`, on a committed `main`.
+1. `npm run check:linux`, on a committed `main`. It runs two tests in Docker, so it catches a lockfile gap but not a problem that only the CI runner has (v0.15.0 failed CI on a Swift test the runner's Xcode could not build). Run `npm test` too.
 2. `npm run release -- X`: assembles the fragments, bumps the version, commits and tags. It pushes nothing.
 3. Review the commit with `git show`.
 4. `npm run push -- origin main vX` (or `git push origin main vX`; the wrapper runs the hook before the connection opens).
 5. Wait for CI on the tag to finish its `release` job.
 6. `npm run verify-release -- X`: downloads the GitHub release into a new `~/blazon-release-X`, then checks the checksum, the attestation (signer `ci.yml` on the tag, source digest equal to the tag's commit), the tarball's contents (version, no `/Users/`, no private marker), a fresh install (`npm audit`, `npm audit signatures`) and `init`, `check` and `build` of the installed package. It prints the exact `npm publish` line.
 7. The owner publishes that tarball by hand.
-8. `npm run verify-release -- X --registry`: waits for the package on npm, compares `dist.shasum` with the tarball, checks `latest` and repeats the install checks from the registry.
+8. `npm run verify-release -- X --registry`: waits for the package on npm, compares `dist.shasum` with the tarball, checks `latest` and repeats the install checks from the registry. It repeats step 6 and refuses to start while `~/blazon-release-X` exists, so remove that folder first.
 9. The website resync, in its own repo.
 
 The script needs `gh` signed in and `~/.config/blazon/private-markers.json`; a missing or empty marker file is a failure, not a pass. It removes its scratch folders and keeps the release folder with the tarball and `SHA256SUMS`.
