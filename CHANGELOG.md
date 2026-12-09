@@ -6,6 +6,59 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.15.0 (2026-12-09)
+
+### Added
+
+- `blazon.platform-tokens` takes a `context` option, `modifier=name` as `blazon get --context` does
+  (for example `surface=app`), and writes that context's values as the Android, iOS and Compose
+  files, so an app gets its own `layout.nav` and not the default's. The dark context still overlays
+  colors. An unknown context stops the build with the pairs the brand has, and writes nothing. With
+  no option the files are unchanged.
+- `blazon.platform-tokens` writes gradient, duration and cubicBezier tokens. A gradient
+  is an Android drawable, a Compose `Brush` and a SwiftUI `LinearGradient`, left to right,
+  because a DTCG gradient has stops and no angle. A duration is `<integer>` milliseconds,
+  `Int` milliseconds and a `TimeInterval`. An easing curve is a `pathInterpolator`, a
+  `CubicBezierEasing` and a SwiftUI `timingCurve`. A value that cannot be read is a
+  `gradient-unreadable` or `motion-unreadable` warning. A brand with none of these tokens
+  gets the same files as before.
+- `blazon.platform-tokens` writes typography. A `typography`, `fontFamily` or `fontWeight` token
+  becomes an Android `<style>` in `typography.xml` (sizes and line heights in `sp`), a Compose
+  `BlazonTypography` of `TextStyle`s, and a SwiftUI `BlazonTypography` of text styles in the Swift file.
+  A font is written as a name for the app to bind to the files it bundles. A weight is rounded to the
+  nearest of 100 to 900, a line height multiplier is turned into a size, and a style that cannot be
+  converted is a `typography-unreadable` warning. A brand with no typography token gets the same files
+  as before.
+- A new skill, `skills/blazon-from-url/SKILL.md`, teaches an agent to start a brand book from a live website: run `blazon init --from`, fill the gaps from the rendered page in a browser, replace the starter identity, and write pages that name the evidence for each value.
+- Two optional theme roles let the brand book draw its buttons the way the brand does: `buttonRadius` sets the corner of the viewer's buttons and of the tabs of its "On this page" bar, without rounding cards, inputs and menus (`radius` still does that), and `accentGradient` fills the accent buttons and the active tab with a gradient token in place of the flat accent. With no `theme` block they are read from `radius.button` and from `gradient.cta`, `gradient.button` or `gradient.accent`. A brand that sets neither is drawn as before. `blazon check` does not compare `accentText` with the gradient's stops; the manual says how to measure them with `blazon contrast`.
+- Two optional theme roles set the timing of the brand book's own transitions: `motionDuration` (150ms before) and `motionEasing` (`cubic-bezier(0.4, 0, 0.2, 1)` before). With no `theme` block they are read from `motion.duration.move` or `motion.duration.base`, and from `motion.easing.standard`. They apply to the hover, focus and color changes that take the default timing; a transition that sets its own duration keeps it, and reduced motion works as before. A brand that sets neither is drawn as before.
+- Three optional theme roles let the brand book use the brand's own type settings: `displayWeight` is the weight of its page titles and section headings (600 before), `bodyWeight` is the weight of its body text, and `displayTracking` is the letter spacing of its large page titles (tracked in by 3% of their size before; `0` for normal spacing). With no `theme` block they are read from `font.weight.display` or `font.weight.heading`, from `font.weight.body` or `font.weight.text`, and from `font.tracking.display`, `font.tracking.heading` or `letterSpacing.display`; other weight names such as `font.weight.regular` are not guessed. A brand that sets none is drawn as before. The print book's cover and chapter titles keep their own weight and tracking.
+
+### Changed
+
+- The README and the getting-started chapter now tell a first-time user what `blazon init` asks, that
+  `blazon` is shorthand for `npx blazon`, and what to run after `init` (`check`, `build`). The commands
+  table lists `contrast`, `outputs`, `explain` and `plugin`, the README lists `outputs`, points to the
+  `blazon-from-url` skill, and says how to use the tokens in a native app, with the `context` option of
+  `blazon.platform-tokens`. Chapter 8 has a "Native apps" section.
+- `blazon init --from` and `--from-dir` now end with a summary: one line for each thing taken from the site and where it was read (the name, the colors with their custom properties, the fonts, the logo with the `<header>` or `<nav>` it came from), then one line for each thing that still holds blazon's value with the file to edit, and a next step that points at the `blazon-from-url` skill. `--json` carries the same two lists as `fromSite`. Colors, fonts and the logo are chosen as before.
+- The manual now says that `logo-contrast-insufficient` also reports a color the
+  logo paints on top of its own shape, such as a white glyph on a gradient disc.
+- The getting-started page explains what to do when `--from` fails with an
+  incomplete certificate chain: fetch the intermediate and point
+  `NODE_EXTRA_CA_CERTS` at it.
+- The blazon-from-url skill now reads backgrounds, corner radii and spacing from
+  every page the nav links to, not the home page alone. A home-page read missed a
+  dark footer and every radius above 4px.
+
+### Fixed
+
+- `blazon doctor` no longer fails the `plugin-host` check because the folder you run from, or one above it such as `/tmp`, can be written by group or others. The plugin host never checks that folder: it checks the folder blazon is installed in, and `blazon build` runs plugins from a project there. Doctor now checks the same folder as the host, and its fix names the right one.
+- `blazon init --from` finds the logo of a page that has no `<header>`: it reads the first `<nav>` the same way, so a Bootstrap site whose logo is an SVG image in `nav.navbar` no longer ends with "no logo". The built-in Google Fonts list also gains Noto Sans and Noto Serif, so their stylesheet is added to `fonts` instead of left for you to write.
+- The exit status section of `blazon --help` said `blazon init --from` copies the starter before it exits 2 when the site cannot be read. It writes nothing then, as the manual says.
+- `blazon init --from-dir` and `--from` write the site's body and heading `font-weight` as `font.weight.text` and `font.weight.heading`, not `body` and `display`. The old names collided with `font.family.body` and `.display` in the Tailwind plugin (`blazon.tailwind/variable-duplicate`, both make `font-body`), so a first `blazon build` of an initialised brand exited 1.
+- `blazon init --from` and `blazon drift` say what to do when a server leaves out its intermediate certificate: point `NODE_EXTRA_CA_CERTS` at the intermediate. Node's own hint, `--use-system-ca`, does not add one.
+
 ## 0.14.0 (2026-12-07)
 
 ### Added
