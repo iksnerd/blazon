@@ -6,6 +6,12 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.15.1 (2026-12-09)
+
+### Fixed
+
+- The `blazon.platform-tokens` test that type-checks the Swift file for macOS 10.15 is skipped on a machine whose `swiftc` cannot build for that target, as the iOS 13 one is without a simulator SDK. The v0.15.0 tag's CI failed on it, so v0.15.0 has no release; use v0.15.1.
+
 ## 0.15.0 (2026-12-09)
 
 ### Added
