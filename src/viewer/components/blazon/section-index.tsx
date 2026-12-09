@@ -133,9 +133,11 @@ export function SectionIndex() {
                     ?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
                 }
                 className={cn(
-                  'min-h-11 shrink-0 rounded-[2px] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
+                  'min-h-11 shrink-0 rounded-[var(--blazon-button-radius,2px)] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
                   'xl:min-h-0 xl:rounded-none xl:border-0 xl:border-l-2 xl:border-transparent xl:py-1.5 xl:text-left xl:whitespace-normal xl:text-muted-foreground xl:hover:bg-transparent xl:hover:text-foreground',
                   'data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary xl:data-active:border-l-primary xl:data-active:bg-transparent xl:data-active:font-semibold xl:data-active:text-foreground',
+                  // The brand's gradient over the flat accent, in the bar only: the column at xl marks its tab with a rule, not a fill
+                  'data-active:bg-(image:--blazon-accent-gradient) xl:data-active:bg-none',
                 )}
               >
                 {entry.label}

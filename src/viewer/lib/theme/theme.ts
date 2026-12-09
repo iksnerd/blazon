@@ -18,6 +18,13 @@ const THEME_VARS: Record<ThemeRole, string> = {
   fontBody: '--blazon-font-body',
   fontMono: '--blazon-font-mono',
   radius: '--blazon-radius',
+  buttonRadius: '--blazon-button-radius',
+  accentGradient: '--blazon-accent-gradient',
+  displayWeight: '--blazon-display-weight',
+  bodyWeight: '--blazon-body-weight',
+  displayTracking: '--blazon-display-tracking',
+  motionDuration: '--blazon-motion-duration',
+  motionEasing: '--blazon-motion-easing',
 };
 
 /** WCAG AA for body text. */

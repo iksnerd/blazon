@@ -14,7 +14,21 @@ export type ThemeRole =
   /** The monospace typeface of code, labels and values */
   | 'fontMono'
   /** Corner radius of the viewer's own surfaces (cards, inputs, menus) */
-  | 'radius';
+  | 'radius'
+  /** Corner radius of the viewer's buttons and the tabs of its page index; a brand that is square but has pill buttons sets it apart from `radius` */
+  | 'buttonRadius'
+  /** A gradient that fills the viewer's accent buttons and active tab in place of the flat accent; `accentText` is the text on it */
+  | 'accentGradient'
+  /** Weight of the viewer's page titles and headings */
+  | 'displayWeight'
+  /** Weight of the viewer's body text */
+  | 'bodyWeight'
+  /** Letter spacing of the viewer's large page titles; `0` for a brand that is not tracked in */
+  | 'displayTracking'
+  /** How long the viewer's own transitions take (hover, focus and color changes) */
+  | 'motionDuration'
+  /** The curve of the viewer's own transitions */
+  | 'motionEasing';
 
 export type BrandTheme = Partial<Record<ThemeRole, string>>;
 

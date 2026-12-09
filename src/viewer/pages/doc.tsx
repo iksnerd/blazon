@@ -238,7 +238,9 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
             {group}
           </p>
           {/* 40px at the narrowest: a long one-word title (Photography) is wider than a phone at 64px; hyphenation, then a break, is the last resort */}
-          <h1 className="mb-7 font-heading text-[clamp(40px,10vw,152px)] leading-[0.95] font-semibold tracking-[-0.035em] hyphens-auto [overflow-wrap:anywhere]">{doc.title}</h1>
+          <h1 className="mb-7 font-heading text-[clamp(40px,10vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]">
+            {doc.title}
+          </h1>
           {description && (
             <p className="max-w-[34em] text-base">
               <ColorText text={description} />
@@ -251,7 +253,9 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           <p data-opener-label="" className="mb-3 text-[13px] font-semibold">
             {group}
           </p>
-          <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-semibold tracking-[-0.03em] [overflow-wrap:anywhere]">{doc.title}</h1>
+          <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)] [overflow-wrap:anywhere]">
+            {doc.title}
+          </h1>
           {description && (
             <p className="mt-4 max-w-[40em] text-base">
               <ColorText text={description} />
@@ -276,7 +280,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
             >
               {section.heading && (
                 <div>
-                  <h2 className="text-[15px] font-semibold" dangerouslySetInnerHTML={{ __html: section.heading }} />
+                  <h2 className="text-[15px] font-[weight:var(--blazon-display-weight,600)]" dangerouslySetInnerHTML={{ __html: section.heading }} />
                 </div>
               )}
               <DocBody html={section.body} data={data} print={print} />

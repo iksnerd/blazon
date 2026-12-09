@@ -18,6 +18,15 @@ export const CONVENTIONAL_ROLES: Record<ThemeRole, { types: TokenType[]; paths: 
   fontBody: { types: ['fontFamily'], paths: ['font.family.body', 'font.family.sans', 'font.family.base'] },
   fontMono: { types: ['fontFamily'], paths: ['font.family.mono', 'font.family.monospace', 'font.family.code'] },
   radius: { types: ['dimension'], paths: ['radius.default', 'radius.base', 'radius.md'] },
+  // `radius.pill` is not read: brands use that name for badges and chips as well as buttons
+  buttonRadius: { types: ['dimension'], paths: ['radius.button'] },
+  accentGradient: { types: ['gradient'], paths: ['gradient.cta', 'gradient.button', 'gradient.accent'] },
+  // `font.weight.regular` and the like are not read: they name a step of a scale, not what body text or titles use
+  displayWeight: { types: ['fontWeight'], paths: ['font.weight.display', 'font.weight.heading'] },
+  bodyWeight: { types: ['fontWeight'], paths: ['font.weight.body', 'font.weight.text'] },
+  displayTracking: { types: ['dimension'], paths: ['font.tracking.display', 'font.tracking.heading', 'letterSpacing.display'] },
+  motionDuration: { types: ['duration'], paths: ['motion.duration.move', 'motion.duration.base'] },
+  motionEasing: { types: ['cubicBezier'], paths: ['motion.easing.standard'] },
 };
 
 export interface InferredTheme {
