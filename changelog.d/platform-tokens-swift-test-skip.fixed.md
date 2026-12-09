@@ -1,0 +1,1 @@
+The `blazon.platform-tokens` test that type-checks the Swift file for macOS 10.15 is skipped on a machine whose `swiftc` cannot build for that target, as the iOS 13 one is without a simulator SDK. The v0.15.0 tag's CI failed on it, so v0.15.0 has no release; use v0.15.1.

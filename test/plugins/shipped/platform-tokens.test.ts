@@ -1213,8 +1213,13 @@ describe.skipIf(!hasSwiftc)('the Swift file', () => {
   };
   const arch = os.arch() === 'x64' ? 'x86_64' : 'arm64';
 
-  it('type-checks for macOS 10.15 with text styles, gradients and motion', () => {
-    const ran = spawnSync('swiftc', ['-typecheck', '-target', `${arch}-apple-macos10.15`, swiftFor()], { encoding: 'utf-8' });
+  // a newer Xcode drops the macOS 10.15 standard library (the CI runner's does), so the test is skipped where swiftc cannot build for it
+  const macTarget = `${arch}-apple-macos10.15`;
+  const probe = path.join(tempDir('blazon-platform-tokens-swift-probe-'), 'Probe.swift');
+  fs.writeFileSync(probe, 'let probe = 1\n');
+  const macOk = spawnSync('swiftc', ['-typecheck', '-target', macTarget, probe], { encoding: 'utf-8' }).status === 0;
+  it.skipIf(!macOk)('type-checks for macOS 10.15 with text styles, gradients and motion', () => {
+    const ran = spawnSync('swiftc', ['-typecheck', '-target', macTarget, swiftFor()], { encoding: 'utf-8' });
     expect(ran.stderr).toBe('');
     expect(ran.status).toBe(0);
   });
