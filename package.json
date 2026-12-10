@@ -1,7 +1,7 @@
 {
   "name": "@iksnerd/blazon",
   "version": "0.15.1",
-  "description": "Brand book and design token compiler: DTCG tokens, brand rules checked by blazon check, a static brand book that wears the brand",
+  "description": "Brand as code: DTCG design tokens, brand rules checked by blazon check, and a static brand book that wears the brand",
   "type": "module",
   "bin": {
     "blazon": "./bin/blazon.js",
@@ -133,6 +133,7 @@
     "vitest": "^5.1.0"
   },
   "keywords": [
+    "brand-as-code",
     "brandbook",
     "design-tokens",
     "design-system",
