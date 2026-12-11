@@ -221,7 +221,9 @@ The order that has been used:
 6. `npm run verify-release -- X`: downloads the GitHub release into a new `~/blazon-release-X`, then checks the checksum, the attestation (signer `ci.yml` on the tag, source digest equal to the tag's commit), the tarball's contents (version, no `/Users/`, no private marker), a fresh install (`npm audit`, `npm audit signatures`) and `init`, `check` and `build` of the installed package. It prints the exact `npm publish` line.
 7. The owner publishes that tarball by hand.
 8. `npm run verify-release -- X --registry`: waits for the package on npm, compares `dist.shasum` with the tarball, checks `latest` and repeats the install checks from the registry. It repeats step 6 and refuses to start while `~/blazon-release-X` exists, so remove that folder first.
-9. The website resync, in its own repo.
+9. The website resync, in its own repo: `npm run resync -- X --commit`, then push. It runs on this machine because its private-name scan reads `~/.config/blazon/private-markers.json`, which CI does not have. `verify-release -- X --registry` prints this command at the end.
+
+A change that reaches npm only through `package.json` metadata (the description, keywords) waits for the next release that has a user-visible change. It is not worth a release of its own.
 
 The script needs `gh` signed in and `~/.config/blazon/private-markers.json`; a missing or empty marker file is a failure, not a pass. It removes its scratch folders and keeps the release folder with the tarball and `SHA256SUMS`.
 

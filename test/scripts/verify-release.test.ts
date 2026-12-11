@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempDir } from '../support/project';
-import { parseArgs, loadMarkers, scanFiles, formatScan, checkAttestation, MarkersNotLoadedError } from '../../scripts/verify-release.mjs';
+import { parseArgs, loadMarkers, scanFiles, formatScan, checkAttestation, resyncHint, MarkersNotLoadedError } from '../../scripts/verify-release.mjs';
 
 // The marker scan is the part of the release check that must never pass by checking nothing: on 2026-11-25 a scan that filtered the
 // markers wrongly loaded zero of them and printed "0 hits". The markers here are made-up words.
@@ -143,5 +143,11 @@ describe('checkAttestation', () => {
     expect(checkAttestation([{}], want).ok).toBe(false);
     expect(checkAttestation(cert({ sourceRepositoryDigest: '' }), want).ok).toBe(false);
     expect(checkAttestation('nope', want).ok).toBe(false);
+  });
+});
+
+describe('resyncHint', () => {
+  it('names the version and the website command', () => {
+    expect(resyncHint('0.16.0')).toBe('next: resync the website. In the blazon-website repo run: npm run resync -- 0.16.0 --commit');
   });
 });

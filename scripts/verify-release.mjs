@@ -98,6 +98,11 @@ export function scanFiles(files, markers) {
 }
 
 /** One line from a scan result: counts, plus the names of files with a content hit (names that hold a marker are only counted). */
+/** The line printed after the registry check: the website follows a release by hand (CONTRIBUTING, "Releasing", step 9). */
+export function resyncHint(version) {
+  return `next: resync the website. In the blazon-website repo run: npm run resync -- ${version} --commit`;
+}
+
 export function formatScan(result) {
   const names = result.contentFiles.length > 0 ? ` (${result.contentFiles.join(', ')})` : '';
   return `${result.contentHits} file(s) with a hit in content${names}, ${result.nameHits} with a hit in the name`;
@@ -351,6 +356,8 @@ async function main() {
   if (!registry) {
     // The tarball path is required: without it npm looks for a package.json in the cwd.
     console.log(`to publish (sha1 ${sha1}):\ncd ~ && npm login && npm publish ./blazon-release-${version}/iksnerd-blazon-${version}.tgz --access public`);
+  } else {
+    console.log(resyncHint(version));
   }
 }
 
