@@ -61,7 +61,7 @@ function blockAfter(text: string, heading: string, lang: string): string {
 
 function readme(): Stats['readme'] {
   const text = read('README.md');
-  const status = /Status: ([a-z-]+)/.exec(text)?.[1];
+  const status = /Status: ([a-z][a-z0-9.-]*[a-z0-9])/.exec(text)?.[1];
   if (!status) throw new Error('README.md has no "Status: <word>" line');
   return { status, quickStart: blockAfter(text, 'Quick start', 'bash'), agentPrompt: blockAfter(text, 'Set up with your agent', 'text') };
 }

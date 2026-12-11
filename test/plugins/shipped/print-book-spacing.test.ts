@@ -11,7 +11,7 @@ import { starterProject } from '../../support/init-project';
 
 // The `layout` option of blazon.print-book, in a real browser: `compact` (the default) squeezes pictures and sets the prose
 // tighter, `roomy` is the book as it was before commit 9a41346. The page says which layout it used, and the page count of the
-// starter brand under `roomy` is 83 (the code before 9a41346 gave 81, measured before the fonts had settled).
+// starter brand under `roomy` is 84 (the code before 9a41346 gave 81, measured before the fonts had settled).
 
 const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
@@ -23,9 +23,9 @@ if (!CHROME) {
 const SLIDE = { width: 1280, height: 720 };
 /**
  * The starter brand's book with `roomy`, which draws every picture whole as the code before 9a41346 did. That code gave 81, but 81
- * was measured before the fonts had settled (the book was paginated with the fallback font); with the fonts in, it is 83.
+ * was measured before the fonts had settled (the book was paginated with the fallback font); with the fonts in, it was 83, and 84 since the starter pages gained a few lines.
  */
-const ROOMY_PAGES = 83;
+const ROOMY_PAGES = 84;
 
 let site: Awaited<ReturnType<typeof serve>>;
 let browser: Browser;
