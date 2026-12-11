@@ -59,7 +59,7 @@ for error in Draft202012Validator(schema).iter_errors(brand):
 
 It prints nothing when the file is valid, and one line for each mistake otherwise.
 
-The schema refuses a `format` that is not `blazon-brand`, a `version` other than 1, a missing key, and a `file` or `dir` that is absolute, is a URL, or leaves the folder with `..`. It also refuses `file` on a token or page: that name always means a path beside `brand.json`, and those entries use `sourceFile`. It allows keys it does not know, because a later blazon may add them. The same schema is in the repository at [`src/core/brand/brand.schema.json`](../../src/core/brand/brand.schema.json).
+The schema refuses a `format` that is not `blazon-brand`, a `version` other than 2, a missing key, and a `file` or `dir` that is absolute, is a URL, or leaves the folder with `..`. It also refuses `file` on a token or page: that name always means a path beside `brand.json`, and those entries use `sourceFile`. It allows keys it does not know, because a later blazon may add them. The same schema is in the repository at [`src/core/brand/brand.schema.json`](../../src/core/brand/brand.schema.json).
 
 ## Reading it
 

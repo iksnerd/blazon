@@ -26,7 +26,10 @@ export async function asJson(
   cwd: string = process.cwd(),
 ): Promise<void> {
   const log = console.log;
-  console.log = () => {}; // the document carries every finding: a list or banner on standard error would repeat it and break 2>&1
+  const error = console.error;
+  // The document carries every finding: a list, a banner or a "Check failed" line on standard error would repeat it and break 2>&1.
+  console.log = () => {};
+  console.error = () => {};
   let findings: Finding[];
   try {
     findings = (await run()).findings;
@@ -35,6 +38,7 @@ export async function asJson(
     findings = error.findings;
   } finally {
     console.log = log;
+    console.error = error;
   }
   const result = summarizeFindings(findings, { strict });
   const byCode: Record<string, number> = {};
