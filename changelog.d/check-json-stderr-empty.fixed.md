@@ -1,1 +1,0 @@
-`blazon check --json` (and `build --json`, `tokens --json`) no longer prints `Check failed.` on standard error when the check does not pass, so `2>&1` output still parses as one JSON document, as the manual says.

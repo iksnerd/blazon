@@ -6,6 +6,17 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.15.2 (2026-12-11)
+
+### Changed
+
+- The README and the npm description now call blazon brand as code, and `brand-as-code` is a package keyword.
+
+### Fixed
+
+- `blazon check --json` (and `build --json`, `tokens --json`) no longer prints `Check failed.` on standard error when the check does not pass, so `2>&1` output still parses as one JSON document, as the manual says.
+- Four sentences in the starter's principles, logo, voice and web pages named things blazon does not do as written; they now match the code, so a new brand book starts without those wrong claims.
+
 ## 0.15.1 (2026-12-09)
 
 ### Fixed
