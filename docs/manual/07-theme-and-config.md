@@ -19,7 +19,7 @@
 
 | Key | Default | Does |
 |---|---|---|
-| `title` | `<package.json name> Brand Book`, else `Blazon Brand Book` | The brand book's title: the heading, and the built page's `<title>` and Open Graph title |
+| `title` | The `package.json` name with its first letter capitalized, then ` Brand Book` (a package named `@iksnerd/blazon` is ignored), else `Blazon Brand Book` | The brand book's title: the heading, and the built page's `<title>` and Open Graph title |
 | `description` | `Design tokens and brand guidelines` | A tagline |
 | `tokensDir` | `./tokens` | Where the token files are. It must be inside the project folder, as `docsDir`, `assetsDir`, `resolver`, `outDir`, `tokensOutDir` and the `logo` files must: a path or a link that leaves it is the [`config-path-outside`](03-checks.md) error, and nothing is read from it or written to it. `blazon build -o` is the one way to put the site elsewhere. A category's `dir` may name a shared folder only when the person running blazon approves it with `--allow-dir <folder>` or `BLAZON_ALLOW_DIRS`: the config cannot approve a folder, see [An extra folder](06-assets-and-icons.md#an-extra-folder) |
 | `docsDir` | `./docs` | Where the pages are |
@@ -28,7 +28,7 @@
 | `tokensOutDir` | `./dist/tokens` | Where the code outputs go. It may sit inside `outDir`, but not be it or hold it, and not sit inside `tokensDir`, `docsDir` or `assetsDir` ([`output-dirs-overlap`](03-checks.md)) |
 | `cssPrefix` | `--` | The start of every CSS variable name |
 | `cssSelector` | `:root` | The selector the default context's variables sit under |
-| `port` | `3000` | The dev server port. `blazon dev -p` wins over it |
+| `port` | `3000` | The dev server port. `blazon dev -p` wins over it. The config check accepts 0 to 65535; the `-p` flag takes 1 to 65535 |
 | `logo` | required | The logo: one path, or `{ onLight, onDark }`. SVG or raster, relative to the project. A brand without one fails `blazon check` with `logo-missing` |
 | `theme` | inferred, see below | Theme role to token path |
 | `iconSets` | none | Icon packages to preview: [chapter 6](06-assets-and-icons.md#icon-sets) |
@@ -85,7 +85,7 @@ When the resolver has a modifier named `theme` with a `light` and a `dark` conte
 
 ### When there is no `theme`
 
-With no `theme` entry at all, blazon takes each role from the first token with a conventional name and the right type. `blazon check` prints a note saying which (`theme-inferred`), or that nothing matched and the book uses neutral colors (`theme-missing`). Any `theme` entry turns inference off, for every role.
+With no `theme` entry at all, or an empty one (`{}`), blazon takes each role from the first token with a conventional name and the right type. `blazon check` prints a note saying which (`theme-inferred`), or that nothing matched and the book uses neutral colors (`theme-missing`). Any `theme` entry turns inference off, for every role.
 
 | Role | Looks for, in order |
 |---|---|

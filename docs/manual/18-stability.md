@@ -76,7 +76,7 @@ This is the plan. None of it is a promise yet, and the table says what is met to
 | Criterion | How a reader checks it | Met today |
 |---|---|---|
 | Each stable surface above is recorded by a test | `test/surface/public-surface.json` and its test list every stable surface | Partly: shipped plugin options and findings are not recorded |
-| No open "Breaking" items | The newest CHANGELOG release has no entry under "Breaking" that is a known mistake still to fix | No: the 0.1.0 entry of the CHANGELOG still has a "Breaking" list |
+| No open "Breaking" items | The newest CHANGELOG release has no entry under "Breaking" that is a known mistake still to fix | Yes at 0.15.1: the newest release has no "Breaking" list (older releases keep theirs, which is history) |
 | The alias mechanism is built | An old config key, command or finding code works and warns with the new name | No |
 | The deprecation window is stated | This chapter gives the length | In minors, yes; in months, no |
 | Published | A version of `@iksnerd/blazon` is on npm and `npx @iksnerd/blazon` runs it | Yes, since 0.1.0 |

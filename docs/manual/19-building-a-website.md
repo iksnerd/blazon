@@ -37,7 +37,7 @@ The two CSS files name the same token differently, so do not mix the names. `the
 
 ### The utilities blazon generates
 
-Do not write a utility by hand from `var(--...)` when `tailwind.css` has one. Shadows, easings, font weights, font sizes and radii are in it, so a plate is `shadow-plate`, an easing is `ease-mechanical`, a weight is `font-heavy` and a card corner is `rounded-card`. The list of what maps is the table in [chapter 8](08-using-the-outputs.md#tailwind); `tailwind.css` lists every token that has one.
+Do not write a utility by hand from `var(--...)` when `tailwind.css` has one. Shadows, easings, font weights, font sizes and radii are in it, so a plate is `shadow-plate`, an easing is `ease-mechanical`, a weight is `font-heavy` and a corner is `rounded-hairline`. The list of what maps is the table in [chapter 8](08-using-the-outputs.md#tailwind); `tailwind.css` lists every token that has one.
 
 To make the brand the only theme, import `tailwind-reset.css` before `tailwind.css`, both from `dist/tokens/blazon.tailwind/`, as [chapter 8](08-using-the-outputs.md#closing-tailwinds-defaults) shows. After that `rounded-xl`, `p-5` and `bg-blue-500` generate nothing, so a utility that compiles is one the brand defines. Font weights follow the same rule: once the brand has `fontWeight` tokens, `font-bold` generates nothing unless the brand defines a `bold` weight, while `--font-*: initial` alone does not remove it.
 
@@ -261,4 +261,4 @@ A brand can write these in a page of its `docs/`, for example one called Web, so
 
 ## Ask blazon as tools
 
-A coding agent can call the read commands above as MCP tools instead of running them: `list_tokens`, `get_token`, `get_rules`, `can_use`, `get_fonts`, `get_logo` and `check_brand`. `list_tokens` is `blazon list`: it finds a token path. [Chapter 20](20-blazon-for-agents.md) says how to start the server.
+A coding agent can call the read commands above as MCP tools instead of running them: `list_tokens`, `get_token`, `get_rules`, `can_use`, `get_fonts`, `get_logo`, `measure_contrast`, `get_outputs` and `check_brand`. `list_tokens` is `blazon list`: it finds a token path. [Chapter 20](20-blazon-for-agents.md) says how to start the server.

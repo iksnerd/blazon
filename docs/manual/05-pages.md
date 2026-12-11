@@ -18,8 +18,8 @@ description: Our logo is the foundation of our brand identity.
 
 | Key | Does | If missing |
 |---|---|---|
-| `title` | The page title | The first H1 in the page, then the file name |
-| `order` | Sort position | The number at the start of the file name, then last |
+| `title` | The page title | The first H1 in the page, then the file name without its number, in title case |
+| `order` | Sort position | The number at the start of the file name, then last. Write a number, not a quoted one: `"3"` is ignored |
 | `group` | The section of the index the page sits in | `Guidelines` |
 | `cover` | The color of the opening band: `accent` (the theme's accent), `inverse` (its dark surface) or `canvas` (its subtle background). See [Theme roles](07-theme-and-config.md#theme-roles) | `canvas` |
 | `opener` | How the page opens: `full` (a full-height cover with the brand's mark) or `compact` (a short header, so the first screen shows content). The print book opens every chapter with the full cover | `full` for the book's first page, `compact` for the rest |

@@ -38,7 +38,7 @@ The folder name `press` has one meaning: [`blazon.press-kit`](14-shipped-plugins
 
 | Field | Does |
 |---|---|
-| `label` | The name in the sidebar and the page title. The folder name, capitalized, when absent |
+| `label` | The name in the sidebar and the page title. The folder name in words (`icon-usage` is "Icon usage"), when absent |
 | `order` | Where the category sits in the sidebar, lowest first. Categories with an `order` come first, then `logos`, then `icons`, then the rest by name |
 | `description` | One line under the page title |
 | `dir` | An extra folder whose images join this category. A path relative to the project or an absolute one. It may sit outside the project, such as a shared folder in a monorepo, only when you approve that folder when you run blazon, see [An extra folder](#an-extra-folder) |
@@ -93,7 +93,7 @@ The difference is what the book says. The brand book labels the category "Refere
 
 ### An extra folder
 
-Every image under a `dir` joins the category, in folders at any depth, with sidecars beside them as usual. Its files get the same ids and addresses as files in `assets/<key>/`: a file `deep/panel.png` in the folder is `illustrations/panel`, shown at `brand-assets/illustrations/deep/panel.png`. If `assets/<key>/` also exists, both are scanned. A key with a `dir` is a URL segment, so it is lowercase letters, digits and hyphens.
+Every image under a `dir` joins the category, in folders at any depth, with sidecars beside them as usual. Its files get the same ids and addresses as files in `assets/<key>/`: a file `deep/panel.png` in the folder is `illustrations/panel`, shown at `brand-assets/illustrations/deep/panel.png`. If `assets/<key>/` also exists, both are scanned. A key with a `dir` is a URL segment, so it is lowercase letters, digits and hyphens, and does not start with a hyphen.
 
 **A folder outside the project needs your approval.** A `dir` inside the project is read as it is. One outside it, by `../`, an absolute path or a link, is refused with the `config-path-outside` error (on `assets.<key>.dir`) and the category is left out, until the person running blazon approves the folder. The brand cannot do that for itself, because everything in `blazon.json` comes from the brand: there is no key for it, and a key that tries is an unknown field. Approve a folder on the command line, once for each folder:
 

@@ -48,14 +48,16 @@ For a small brand without the pages, fonts and dark theme, use [`--minimal`](#a-
 
 ```text
 my-brand/
-├── tokens/        colors.json, typography.json, spacing.json, form.json, social.json
+├── tokens/        colors.json, typography.json, spacing.json, form.json, social.json, and theme/dark.json (the dark theme)
 ├── docs/          twelve pages, 01-principles.md to 12-web.md: principles, logo, color, type, form, layout, icons, diagrams, social, applications, voice and tone, web
-├── assets/        logos/ (blazon's mark on light and on dark, each with a sidecar), construction/ (the figure that shows how the mark is built),
+├── assets/        logos/ (three logos: blazon's mark on light, on dark, and the mark alone, each with a sidecar), construction/ (the figure that shows how the mark is built),
 │                  backgrounds/ (one background), icons/ (six icons, each with a sidecar)
 ├── fonts/         IBMPlexMono-Regular-latin.woff2, IBMPlexMono-SemiBold-latin.woff2 and their licence, OFL.txt: the example of a font file the brand carries
 ├── AGENTS.md      notes for a coding agent that edits the brand
 ├── CLAUDE.md      one line that points Claude Code to AGENTS.md
-└── blazon.json
+├── blazon.json
+├── blazon.resolver.json   loads the dark theme as a context
+└── .gitignore
 ```
 
 The brand book is named after the project folder: `blazon init acme-brand` titles it "Acme Brand Book": a folder name that ends in `brand`, `book`, `guide` or `guidelines` is not repeated. Its description is a plain line, not blazon's. `AGENTS.md` tells a coding agent how the folder works: the check-and-fix loop on `blazon check --json`, where the brand data lives and what is safe to change, the MCP server and its tools, what not to touch and when to ask you for a fact. It names the manual by the `docs/manual/` folder of the blazon source repository and each chapter by its title: the manual is not in the installed package. It is guidance, not brand text, so `blazon check` does not note it as a starter file; keep it, edit it or delete it. Existing files are kept, so running `blazon init` in a project that has some of them is safe.
@@ -194,7 +196,7 @@ Still blazon's, replace these:
   ! artwork: assets/icons/, assets/backgrounds/, assets/construction/
 ```
 
-The first block has one line for each thing taken from the site and where it was read: the name from `og:site_name`, `application-name`, the manifest or the `<title>`, the colors with the custom property each came from (at most five, then a count), the fonts with their role, and the logo with the element it was found in (`<header>` or `<nav>`), or the site icon. The second has one line for each thing that still holds blazon's value, with the file to edit. A thing the site did not give appears there instead of in the first block: `name` and `description` (`blazon.json`), `colors` or `primary color` (`tokens/colors.json`), `fonts` (`tokens/typography.json`) and `logo` (`assets/logos/` and `logo` in `blazon.json`). The mono font, the pages and the icon, background and construction artwork are always listed, because a stylesheet cannot say them. A file that already existed before the run is the person's own and is not listed. The lines hold no date, so the same site gives the same lines.
+The first block has one line for each thing taken from the site and where it was read: the name from `og:site_name`, `application-name`, the manifest or the `<title>`, the colors with the custom property each came from (at most five, then a count), the fonts with their role, and the logo with the element it was found in (`<header>` or `<nav>`), or the site icon. The second has one line for each thing that still holds blazon's value, with the file to edit. A thing the site did not give appears there instead of in the first block: `name` and `description` (`blazon.json`), `colors` or `primary color` (`tokens/colors.json`), `fonts` (`tokens/typography.json`) and `logo` (`assets/logos/` and `logo` in `blazon.json`). The pages and the icon, background and construction artwork are always listed, and so is the mono font when no font was read (a `fonts` line stands in for it otherwise), because a stylesheet cannot say them. A file that already existed before the run is the person's own and is not listed. The lines hold no date, so the same site gives the same lines.
 
 The next steps then include running `blazon check` and `blazon dev`, and point at the agent skill `skills/blazon-from-url/SKILL.md` in the blazon repository ([chapter 20](20-blazon-for-agents.md)) for what the site did not show. With `--json`, the same two lists are in the result as `fromSite` (`readFrom`, `took` with `what` and `detail`, `starter` with `what` and `file`), and the text goes to standard error.
 
