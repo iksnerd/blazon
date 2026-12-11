@@ -97,6 +97,9 @@ jobs:
           node-version: 24
           cache: npm
       - uses: astral-sh/setup-uv@v10.4.2
+      # The print-book and press-kit browser tests read the PDF with pdftotext.
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: npm ci
       # What vitest assigns to this shard before it runs anything; shard-coverage compares it with what the run reports.
       - name: List the files planned for this shard
