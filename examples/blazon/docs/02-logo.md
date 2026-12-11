@@ -11,7 +11,7 @@ section: logo
 
 The mark is a sheet with its top-right corner folded down: a blazon. Two lines are cut out of it, the text on the page. The wordmark is Big Shoulders Stencil Display Black, outlined, so the stencil bridges are part of its paths. Both are paths, so the logo renders without any font loaded.
 
-The mark is a 40-unit square on a 2-unit grid. The fold and the two cut lines break its symmetry. The mark matches itself 78 to 82% under every mirror and turn, and its center of mass sits within 1% of the center. The figure is measured, not drawn by hand: the `blazon.logo-geometry` plugin, given `logos: [{ id: 'logos/blazon-graphite', crop: [0, 0, 40, 40], grid: 2 }]`, redraws it.
+The mark is a 40-unit square on a 2-unit grid. The fold and the two cut lines break its symmetry. The mark matches itself 78 to 82% under every mirror and turn, and its center of mass sits within 1% of the center. The figure is measured, not drawn by hand: the `blazon.logo-geometry` plugin, given `logos: [{ id: 'logos/blazon-graphite', crop: [0, 0, 40, 40], grid: 2 }]`, redraws it. The starter does not run the plugin; `assets/construction/blazon-mark.svg` is the checked-in result.
 
 <!-- blazon:assets construction -->
 

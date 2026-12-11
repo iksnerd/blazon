@@ -1,6 +1,6 @@
 # RFC 0003: Adopting blazon from npm
 
-Status: draft 1, sections 2 to 5 not implemented, and section 1 done by hand for 0.1.0 (published to npm, CI publish not set up); some walls of the motivation fixed (see Status) · Scope: the commands and output a company sees from its first `npx` to a checked, built and printed brand book in its own repository
+Status: draft 1, section 4 partly built (`blazon doctor`), sections 2, 3 and 5 not built, and section 1 done by hand for 0.1.0 (published to npm, CI publish not set up); some walls of the motivation fixed (see Status) · Scope: the commands and output a company sees from its first `npx` to a checked, built and printed brand book in its own repository
 Numbering: blazon RFCs, starting at 0001. Builds on [RFC 0001](0001-data-model.md) (the data model) and [RFC 0002](0002-extension-model.md) (plugins).
 
 ## Summary
@@ -55,7 +55,7 @@ Installing straight from git (`npm install github:iksnerd/blazon`) does not work
 
 `dir` defaults to `brand`. `init` MUST:
 
-- **Title the book after the project**, not the folder: the `name` in the project's `package.json`, humanized ("acme-web" becomes "Acme Web Brand Book"), else the folder name. `--title` overrides.
+- **Title the book after the project**, not the folder: the `name` in the project's `package.json`, humanized ("acme-web" becomes "Acme Web Brand Book"), else the folder name. `--name` overrides.
 - **Detect its sources** and import them, in this order. Each detector reads a file and writes tokens; none runs project code.
 
   | Detector | Recognizes | Imports |
@@ -140,7 +140,7 @@ Each MUST above is to be tested against a fixture project in `test/fixtures/adop
 
 ## Compatibility
 
-A project made by today's `init` keeps working: it has no `sources`, so `sync` has nothing to do and says so. `--starter` gives today's output: blazon's own brand book.
+A project made by today's `init` keeps working: it has no `sources`, so `sync` has nothing to do and says so. `--starter` (proposed) would give today's output: blazon's own brand book, which `init` writes by default now.
 
 New keys and where each is specified:
 
@@ -158,7 +158,7 @@ Detectors read files inside the project root only, after following symlinks (the
 
 ## Status
 
-Sections 2 to 5 are not implemented. Section 1 is done as far as the name goes: the package is called `@iksnerd/blazon`, and 0.1.0 is on npm, published by hand from the tarball the tagged release built; CI publishing is not set up. This RFC stays a draft: sections 2 to 5 describe what a company would do and are not built. The walls of the motivation that were fixed since the run, each by its commit:
+Section 4 is partly built (`blazon doctor`, which checks `node`, `brand`, `plugin-host`, `chrome` and `lock`); sections 2, 3 and 5 are not built. Section 1 is done as far as the name goes: the package is called `@iksnerd/blazon`, and 0.1.0 was the first release on npm, published by hand from the tarball the tagged release built (0.15.x is current); CI publishing is set up but gated on the `NPM_PUBLISH` variable, and the owner still runs `npm publish` by hand. This RFC stays a draft: sections 2, 3 and 5 describe what a company would do and are not built. The walls of the motivation that were fixed since the run, each by its commit:
 
 | # | Fixed by |
 |---|---|
@@ -167,7 +167,7 @@ Sections 2 to 5 are not implemented. Section 1 is done as far as the name goes: 
 | 10 | `f85f0de feat(plugins): run the plugins that ship with blazon in place, once their folder and install are verified`. Not re-run from a packed tarball for this note |
 | 11 | `4afc592 fix(viewer): show a guideline page in the contexts the reader chose` |
 
-Partly addressed, and still open: wall 5, by `46616d2 feat(template): ship original demo artwork in place of dashed placeholder boxes` and `553867b feat(check): note files that are still the starter's text` (the demo artwork was flagged `needs-review` and each unedited starter file gets a `starter-file-unchanged` note). Since then the starter is no longer a demo brand with placeholder values: `init` copies blazon's own brand book, `examples/blazon/`, as the one source, so the starter and the example cannot drift apart, and the placeholder artwork and its `needs-review` flags are gone. That does not fix wall 5. A company still gets a brand that is not its own: eleven pages and eight files that describe blazon, which `blazon check` lists as 24 `starter-file-unchanged` notes (checked on a fresh `blazon init`: 0 errors, 0 warnings) and which the company still has to rewrite or delete by hand. Only section 2's import of the project's own tokens and pages closes it. Walls 1, 4, 6, 7, 8 and 9 are unchanged: the next steps are still fixed strings, and the title still comes from the folder name, not from the project's `package.json` (section 2). A guided run in a terminal asks for a name and `--name` gives one, but a bare `blazon init dir` still derives the title from the folder.
+Partly addressed, and still open: wall 5, by `46616d2 feat(template): ship original demo artwork in place of dashed placeholder boxes` and `553867b feat(check): note files that are still the starter's text` (the demo artwork was flagged `needs-review` and each unedited starter file gets a `starter-file-unchanged` note). Since then the starter is no longer a demo brand with placeholder values: `init` copies blazon's own brand book, `examples/blazon/`, as the one source, so the starter and the example cannot drift apart, and the placeholder artwork and its `needs-review` flags are gone. That does not fix wall 5. A company still gets a brand that is not its own: twelve pages and eight files that describe blazon, which `blazon check` lists as 24 `starter-file-unchanged` notes (counted on a fresh `blazon init` in 2026-10: 0 errors, 0 warnings) and which the company still has to rewrite or delete by hand. Only section 2's import of the project's own tokens and pages closes it. Walls 1, 4, 6, 7, 8 and 9 are unchanged: the next steps are still fixed strings, and the title still comes from the folder name, not from the project's `package.json` (section 2). A guided run in a terminal asks for a name and `--name` gives one, but a bare `blazon init dir` still derives the title from the folder.
 
 `blazon init --from <url>` (`3a8b2e3 feat(init): add --from to start a brand book from a live site`, then `8d90a43` and `89654c7`) is a different route from section 2. It reads a live site's page and stylesheets, not a project's files, writes everything `needs-review`, and names the tokens' `source.cssVar` for `blazon drift`. Section 2 first named its explicit CSS form `--from css <file>`, which would have collided with it. That is settled: `--from <url>` keeps its name, because it ships and the manual describes it in chapter 1, and section 2's flag is `--css <file>` (repeatable; it takes the same `--context <selector>=<name>` option). The two never share a flag. `--from` takes an http(s) address only, and `blazon init` exits 2 for anything else, so a file path cannot be mistaken for a site. The `from: 'css'` key of a `sources` entry in `blazon.json` is a config field, not a flag, and is unchanged.
 

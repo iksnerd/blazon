@@ -9,7 +9,7 @@ The site is the source of truth. Read it, write each value with where it came fr
 
 ## Rules
 
-- The site is the source of truth, so values are not marked `needs-review`. Each token and sidecar records its `source`: the `doc` (the site and the date read) and the `locator` (a custom property, a selector and property, a copy sample).
+- The site is the source of truth, so once you have read the page, replace the `needs-review` marks `blazon init --from` writes with the `source` record below. Each token and sidecar records its `source`: the `doc` (the site and the date read) and the `locator` (a custom property, a selector and property, a copy sample).
 - Where the site is silent, derive the value from what it does show, get creative, and say so: the `doc` of its `source` starts with `Derived:` and gives the rule. A page states only what the site shows or what a named rule derives. A guess from a screenshot is neither.
 - Read only: no login, no form submitted, no dialog opened. A public page is fine to read; nothing about the person's own company goes into the brand.
 
@@ -67,7 +67,7 @@ One page per decision the site makes, each quoting its evidence: what the compan
 
 ## 7. More surfaces and languages
 
-A brand varies by place and language: an app is not the website, and a Bulgarian brand may need an English book. Blazon holds each as a context of a modifier in `blazon.resolver.json` (`docs/manual/04-contexts.md`): `surface` with a `web` default and an `app` context, `locale` with the site's `lang` as the default. A context file holds only what changes; blazon finds the text styles that use a changed family. Read the app's store page the same way as the site (screens, description), and the site itself at a phone size (390 by 844) for measured values. A store screenshot is evidence of look, not of a font name or a size: adopt a font only if a source names it, and check an open stand-in for Cyrillic coverage in the Google Fonts stylesheet's subset comments (Barlow has none). Derive what is lacking (touch targets of 44 and 48), and check with `blazon can` and the `--context` flag, one context at a time. The native files of `blazon.platform-tokens` hold color and dimension tokens; set its `context` option (`surface=app`) to write the app's context, and note that type, gradient and motion tokens are not exported yet.
+A brand varies by place and language: an app is not the website, and a Bulgarian brand may need an English book. Blazon holds each as a context of a modifier in `blazon.resolver.json` (`docs/manual/04-contexts.md`): `surface` with a `web` default and an `app` context, `locale` with the site's `lang` as the default. A context file holds only what changes; blazon finds the text styles that use a changed family. Read the app's store page the same way as the site (screens, description), and the site itself at a phone size (390 by 844) for measured values. A store screenshot is evidence of look, not of a font name or a size: adopt a font only if a source names it, and check an open stand-in for Cyrillic coverage in the Google Fonts stylesheet's subset comments (Barlow has none). Derive what is lacking (touch targets of 44 and 48), and check with `blazon can` and the `--context` flag, one context at a time. The native files of `blazon.platform-tokens` hold the color, dimension, typography, gradient and motion tokens; set its `context` option (`surface=app`) to write the app's context.
 
 ## 8. Verify
 

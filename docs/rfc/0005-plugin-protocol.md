@@ -147,7 +147,7 @@ Blazon starts the program with the single argument `--blazon-manifest`. Standard
 | `secret_fields` | no | Empty or absent for every blazon role (section 3.5) |
 | `title`, `description`, `version`, `homepage` | no | For people. Blazon MUST NOT use them to run the plugin. One that is present must be valid: no control or format character, a `title` of at most 60 grapheme clusters, a `description` of at most 160, a `version` of 1 to 32 letters, digits, dots, plus signs and minus signs, and a `homepage` of at most 200 characters that is an `http` or `https` address with a host and no credentials |
 
-Blazon ignores a field it does not know, so a manifest written for a newer blazon still loads. Reading a manifest's `timeout_ms` as written needs the text of a JSON number, which Node 22 or later provides, and is the reason blazon needs it.
+Blazon ignores a field it does not know, so a manifest written for a newer blazon still loads. Reading a manifest's `timeout_ms` as written needs the text of a JSON number, which Node 24 or later provides (blazon requires it), and is the reason blazon needs it.
 
 ## 4. Invocation
 
@@ -215,7 +215,7 @@ Case 4 is a test, not a proof: a plugin that encodes the value passes it. The ch
 
 `blazon plugin check <program> --core` runs only the core cases above, with no case 6 to 9 and no layout line (section 3.6); the exit status is the same, and `--json` adds `core: true`.
 
-After the core cases, `blazon plugin check` runs blazon's own cases, 6 to 9, for each role the manifest declares: the exit code, the output limit, the shape of the answer, and for `build` a warning when the plugin writes in `tokens_dir` outside `out_dir`. They are blazon's, not the protocol's: the shared corpus holds only the core cases of section 9 of the family's protocol specification. Each is derived when the check runs from blazon's profile (`BLAZON_PROFILE` in `src/plugins/wire/profile.ts`, which `blazon plugin profile` prints) and from the answer blazon's roles accept, so this RFC does not restate them. [Writing a plugin](../manual/13-writing-a-plugin.md#write-and-check-a-plugin) describes each one.
+After the core cases, `blazon plugin check` runs blazon's own cases, 6 to 9, for each role the manifest declares: the exit code, the output limit, the shape of the answer, and for `build` a warning when the plugin writes in `tokens_dir` outside `out_dir`. They are blazon's, not the protocol's: the corpus vendored in `test/spec/` holds only the core cases of section 9 of the family's protocol specification. Each is derived when the check runs from blazon's profile (`BLAZON_PROFILE` in `src/plugins/wire/profile.ts`, which `blazon plugin profile` prints) and from the answer blazon's roles accept, so this RFC does not restate them. [Writing a plugin](../manual/13-writing-a-plugin.md#write-and-check-a-plugin) describes each one.
 
 Blazon adds case 10, outside any role, when the working folder holds a project whose config lists the plugin: it fails when an entry of the plugin does not approve a name the manifest lists in `env` (section 4), because blazon would not start the plugin there. It is skipped for a manifest with no `env`, for a plugin the config does not list and outside a project.
 

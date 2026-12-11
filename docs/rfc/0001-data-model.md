@@ -11,6 +11,8 @@ The model was derived by encoding a real brand book, the Auth0 Brand Guidelines 
 
 ## Motivation
 
+This section describes blazon as it was when the RFC was drafted (2026-10); the Status section says what has since been built. The current parser lives in `src/core/tokens/`.
+
 The original proposal described blazon as JSON tokens plus Markdown in, CSS, TypeScript and a static site out. When the Auth0 deck was encoded against the current parser (`src/core/tokens/walk.ts`), most of the deck fit only by pushing facts into `$description` strings:
 
 | The deck has | Example | Current blazon |
@@ -223,7 +225,7 @@ A new command, which also runs at the start of `blazon build`:
 
 **Code names.** A code MUST be kebab-case and have the form `<area>-<problem>`: the area first, naming what the check looks at, and the problem last, one word from the list `PROBLEMS` in the catalogue (`invalid`, `unknown`, `unresolved`, `missing`, `duplicate`, `unreadable`, `unused`, `stale`, `mismatch`, `violated`, `pending` and a few single-case words). The same trouble takes the same word in every area. Codes are public surface and freeze at 1.0; a reader MUST treat a code it does not know as unknown, and blazon keeps no alias for a name it dropped. A test fails for a code that breaks the rule ([manual, Checks](../manual/03-checks.md#how-codes-are-named)).
 
-**Finding codes.** Each finding has a `code`, a `severity` and a `path`. The check catalogue, `src/core/checker/catalogue.ts`, is the machine-readable form of the list below: for each code it holds the severity, a one-sentence summary, the RFC section that names the code and the manual page that explains it. The table is written from the catalogue by `npm run checks-docs` and a test fails when it differs. The text after the table says what each code means, and it is normative: where the two differ, this text decides. Codes that plugins report (`name/code`) are not in the catalogue. The manual's chapter on checks says what to do about each code.
+**Finding codes.** Each finding has a `code`, a `severity` and a `path`. The check catalogue, `src/core/checker/catalogue.ts`, is the machine-readable form of the list below: for each code it holds the severity, a one-sentence summary, the RFC section that names the code and the manual page that explains it. The table is written from the catalogue by `npm run checks-docs` and a test fails when it differs. The text after the table says what the less obvious codes mean, and it is normative: where the two differ, this text decides. Codes that plugins report (`name/code`) are not in the catalogue. The manual's chapter on checks says what to do about each code.
 
 <!-- checks:begin -->
 | Code | Severity | Summary |
@@ -323,7 +325,7 @@ What each code means:
 - `alias-circular`: An alias leads back to itself
 - `config-invalid`: `blazon.json` has an unknown key or a value of the wrong type (section 14)
 - `contrast-insufficient`: A `pairs` contrast pair is below its WCAG level
-- `contrast-unknown`: A pair has a value that is not a CSS color (a gradient, a `var()`), so it cannot be measured
+- `contrast-unknown`: A pair has a value that is not a CSS color (a gradient, a `var()`), a background is translucent, or a logo colorway cannot be read, so it cannot be measured
 - `css-variable-duplicate`: Two tokens write one CSS custom property in the same output block (`theme.css` or a resolver context's block); reported at the later token, the first keeps the variable
 - `alias-deprecated`: A token aliases one marked `$deprecated`
 - `directive-deprecated`: A page has `<!-- folio:name -->`, the old spelling, which blazon does not read; reported at its page and line
@@ -342,7 +344,7 @@ What each code means:
 - `asset-review-missing`: An asset has `generated` in its sidecar and no `review` (section 7), once for each id; not reported for an asset in an experimental or reference category (section 11)
 - `icon-set-invalid`: An icon set cannot be read: its name, package, folder or categories file is wrong (section 9)
 - `icon-unknown`: A categories map names an icon the package does not have
-- `font-meta-invalid`: A `font` on a token or group is not `{ source?, license?, licenseUrl? }` of non-empty single-line strings (at least one), has an address that is not http(s), or sits on a token that is not a `fontFamily`
+- `font-meta-invalid`: A `font` on a token or group is not the object of section 2 (`source?`, `license?`, `licenseUrl?`, `role?`, `reason?`, `fallbackFor?`) of non-empty single-line strings (at least one), has an address that is not http(s), or sits on a token that is not a `fontFamily`
 - `page-frontmatter-invalid`: A page's front matter is not valid YAML; the page is left out
 - `token-file-invalid`: A token file is not valid JSON, or its top level is not an object
 - `logo-rule-invalid`: A `logo` rule on a token or group is not `{ deny: string[], reason?: string }`
@@ -354,7 +356,7 @@ What each code means:
 - `logo-contrast-insufficient`: A color an SVG logo paints is within 1.5:1 contrast of a theme surface the brand book shows that logo on, in any context, and no `logo` rule forbids the logo there. The light-surface logo is shown on a light surface and the dark-surface logo on a dark one, judged by the text color the theme pairs with the surface
 - `logo-missing`: The configured `logo` is not an image file in the project
 - `token-type-missing`: A token has no `$type`, and neither do its groups or the token it aliases
-- `needs-review`: A token, group or asset is marked `review.status: needs-review`; not reported for an asset in an experimental or reference category (section 11)
+- `review-pending`: A token, group or asset is marked `review.status: needs-review`; not reported for an asset in an experimental or reference category (section 11)
 - `page-review-pending`: A page draws an asset whose sidecar is `review.status: needs-review`; an asset in an experimental or reference category (section 11) is not counted
 - `output-dirs-overlap`: `outDir` and `tokensOutDir` are the same folder, or `tokensOutDir` holds `outDir`; `outDir` is or holds an input the build reads; `outDir` or `tokensOutDir` is inside an input folder (sections 12 and 14)
 - `plugin-failed`: A plugin could not do its role: it is not pinned when it must be, its pin no longer matches, it could not be found, its manifest is not one blazon loads, a call broke (a timeout, an exit that is not an answer, too much output), it could not answer, or its answer breaks the rules for findings (RFC 0002 of blazon, section 2)
@@ -510,7 +512,7 @@ A **measure** is a dimension (`{"value": 20, "unit": "px"}`, or an alias to a di
 
 `blazon check` reports, as `asset-sidecar-invalid` errors: a multiple with no `unit`; `units` that is not a number above 0 or a multiple with another key; a `unit` taller than the artwork, which is a unit measured in the wrong size; a `lockup` not in the list; a `placement` that is not a non-empty list of distinct known corners; a `partnership` that is not an object, lacks a `gap`, or has an unknown field; an `initiative` that is not an object, lacks a `name`, a `mark` or a `gap`, has a `mark` that is not an asset id or names no asset, a `position` other than `beside` or `below`, or an unknown field.
 
-Five directives draw them, in the same table as the others (`src/core/docs/directives.ts`), where `needsMeta` now lists the sidecar fields a directive needs, any one of them:
+Six directives draw them, in the same table as the others (`src/core/docs/directives.ts`), where `needsMeta` now lists the sidecar fields a directive needs, any one of them:
 
 - `blazon:logo-lockups <folder> [name ...]` groups the logos by `lockup`, each with its clear space.
 - `blazon:logo-partner <logo> <partner>` lays the logo, a divider and the partner on one baseline. The gap and the divider's height come from the logo's `partnership`; a partnership with no `dividerHeight` is drawn with no divider and one gap.
@@ -688,11 +690,11 @@ Not in it, on purpose: a section id is not a page address (the slug is), and a s
 
 **Mistakes.** An unknown key, and a value of the wrong type, are each an error (`config-invalid`) on the key, and the message names the key blazon is closest to when one is within two edits (`unknown key "asset"; ... (did you mean "assets"?)`). A key set to `undefined` counts as absent. `loadConfig` stops on any such error with every mistake listed, so the run does not go on with a config it only half understood. `compileBlazonData` reports the same mistakes as findings for a caller that builds the config itself, leaves the wrong value out and uses the default in its place.
 
-**A config that cannot be loaded** (a syntax error, an import that fails, or no default export) also stops the run, with the file's name and the cause. It does not fall back to the defaults: a brand book built from them looks fine and carries the wrong title and no theme or logo. In the dev server, a config that is wrong half-way through an edit is reported and the last good config stays in force.
+**A config that cannot be loaded** (a file that is not valid JSON) also stops the run, with the file's name and the cause. It does not fall back to the defaults: a brand book built from them looks fine and carries the wrong title and no theme or logo. In the dev server, a config that is wrong half-way through an edit is reported and the last good config stays in force.
 
 The rest of a key's rules (a theme role, an `assets` entry, an icon set) are checked where the key is used, in the section named in the table.
 
-**`blazon.lock`.** A brand book may name the blazon it builds with in `blazon.lock`, next to `blazon.json`. Every commit of the blazon repository says `0.1.0` in `package.json`, so the commit, not the version number, says which blazon it is; a published release is built from one commit. The file is JSON, written by `blazon pin` and committed with the book:
+**`blazon.lock`.** A brand book may name the blazon it builds with in `blazon.lock`, next to `blazon.json`. Commits between releases carry the same version string in `package.json`, so the commit, not the version number, says which blazon it is; a published release is built from one commit. The file is JSON, written by `blazon pin` and committed with the book:
 
 ```json
 { "v": 1, "commit": "0123456789abcdef0123456789abcdef01234567" }
@@ -730,8 +732,8 @@ A match shows that the running blazon was built from the pinned commit. It does 
 
 - Editing tokens. Blazon reads files. Figma, Tokens Studio or a text editor writes them.
 - Importing decks. Turning a `.pptx` into tokens stays a manual, reviewed step. `scripts/extract-deck.py` shows the extraction used for the Auth0 deck, but a generic importer would invent structure the source doesn't have. That is the failure this RFC exists to make visible.
-- Checking proportions. "60% neutrals" describes a composition, not a value.
-- Platform outputs beyond CSS, TS and JSON (Android XML, Swift). DTCG JSON output lets Style Dictionary cover them.
+- Checking what a page shows of a proportion. "60% neutrals" describes a composition, not a value; blazon checks the references and that the shares add up (`proportion-invalid`, `proportion-total-mismatch`).
+- Platform outputs in the core beyond CSS, TS and JSON. Android XML, Swift and Kotlin come from the `blazon.platform-tokens` plugin (RFC 0002); DTCG JSON output also lets Style Dictionary cover them.
 
 ## Alternatives and prior art
 

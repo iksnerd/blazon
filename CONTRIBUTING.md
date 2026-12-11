@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Blazon needs Node 24 or later (`engines` in `package.json`), the current LTS, which CI uses. On a slow or loaded machine the suite's time limits are generous on purpose (`hookTimeout` in `vitest.config.ts`, per-test limits on the slow ones); a timeout that still fires there is worth a look, not a bump. [uv](https://docs.astral.sh/uv/) is needed for the Python script tests.
+Blazon needs Node 24 or later (`engines` in `package.json`); CI runs Node 24. On a slow or loaded machine the suite's time limits are generous on purpose (`hookTimeout` in `vitest.config.ts`, per-test limits on the slow ones); a timeout that still fires there is worth a look, not a bump. [uv](https://docs.astral.sh/uv/) is needed for the Python script tests.
 
 ```bash
 git clone https://github.com/iksnerd/blazon.git

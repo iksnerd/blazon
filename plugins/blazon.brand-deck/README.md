@@ -17,7 +17,7 @@ The deck sets its titles in the brand's display family and its text in the body 
 - the font files in the project's `fonts` config, which blazon embeds in `brand.json` (`theme.fonts`) as `data:` stylesheets: `.ttf`, `.otf`, `.woff` and `.woff2`;
 - TrueType and OpenType files in the folders `BLAZON_DECK_FONTS` names (separated as a PATH is).
 
-A font is known by the family and weight it says it has, not by its file name. Variable fonts, italics, collections and fonts whose license forbids embedding are not used, and standard error says which and why. Text is not limited to Latin-1: any character the font has is drawn.
+A font is known by the family and weight it says it has, not by its file name. Variable fonts, italics, collections and fonts whose license forbids embedding are not used, and standard error says which and why; the warning finding `blazon.brand-deck/font-not-used` names the file. Text is not limited to Latin-1: any character the font has is drawn.
 
 ## Options
 
@@ -29,7 +29,7 @@ A name that is no category of the brand is a `warning` finding, `blazon.brand-de
 
 ## Favicons
 
-The deck finds the favicon set where `blazon.favicons` leaves it, `<tokensOutDir>/blazon.favicons`, so list `blazon.favicons` before `blazon.brand-deck`. A `favicons.json` that is there and damaged is exit `2` naming the file; a set for a symbol the brand does not have is said on standard error and left out.
+The deck finds the favicon set where `blazon.favicons` leaves it, `<tokensOutDir>/blazon.favicons`, so list `blazon.favicons` before `blazon.brand-deck`. A `favicons.json` that is there and damaged is exit `2` naming the file; a set for a symbol the brand does not have is said on standard error, is the warning `blazon.brand-deck/favicons-not-drawn`, and is left out.
 
 ## Exit status and the command line
 

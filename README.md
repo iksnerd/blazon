@@ -24,7 +24,7 @@ npx blazon init my-brand
 npx blazon dev my-brand   # the book, with live reload, at http://localhost:3000
 ```
 
-In an empty folder, `npm install` creates a `package.json` first. In a terminal, `blazon init` asks four short questions (name, primary color, font, logo): Enter accepts each default, and `--yes` skips them. When the book is open, `npx blazon check my-brand` lists what is left to replace and `npx blazon build my-brand` writes `my-brand/dist/`.
+In an empty folder, `npm install` creates a `package.json` first. In a terminal, `blazon init` asks a few short questions (name, one-line description, then the primary color, font and logo, or a site to read them from): Enter accepts each default, and `--yes` skips them. When the book is open, `npx blazon check my-brand` lists what is left to replace and `npx blazon build my-brand` writes `my-brand/dist/`.
 
 After the install, `npx blazon` runs the installed program. Without an install, write `npx @iksnerd/blazon` in its place, because `npx blazon` alone runs an unrelated package. The rest of this README writes `blazon` for either: the bare word is not a command in your shell unless you installed blazon globally or ran `npm link`, so type `npx blazon`. To work on blazon itself from a clone, see [CONTRIBUTING](CONTRIBUTING.md#local-setup).
 
@@ -101,7 +101,7 @@ The same token is written as `--color-signal-orange: #FF5A1F;` in `theme.css` an
 ## When not to use blazon
 
 - **You need a stable interface.** Blazon is 0.x: a minor version may break a stable surface, and the CHANGELOG lists it under "Breaking". Pin the version you build with ([chapter 15](docs/manual/15-maintaining-a-brand-book.md#pin-the-blazon-you-build-with)).
-- **You need many output formats.** Blazon writes CSS, TypeScript and JSON, the Tailwind and shadcn/ui plugins write a Tailwind v4 theme and the shadcn/ui variables, and the platform plugin writes Android, Swift and Kotlin for colors and dimensions only. [Style Dictionary](https://styledictionary.com) has a general system of custom transforms and formats.
+- **You need many output formats.** Blazon writes CSS, TypeScript and JSON, the Tailwind and shadcn/ui plugins write a Tailwind v4 theme and the shadcn/ui variables, and the platform plugin writes Android, Swift and Kotlin for colors, dimensions, typography, gradients and motion. [Style Dictionary](https://styledictionary.com) has a general system of custom transforms and formats.
 - **You want rules enforced in a design tool.** Blazon reads token files in the repo and does not sync with Figma or Tokens Studio. A file exported from them works if it is DTCG 2025.10, but the `usage` roles and `tier` names are blazon's, so the editor will not enforce them.
 - **You are on Windows.** It is tested on macOS and Linux with Node 24; WSL is untried.
 
@@ -124,7 +124,7 @@ The same compile feeds the dev server, so a change to a token, a page or the con
 
 ## What it does
 
-- **Reads DTCG 2025.10 tokens.** Every `.json` file in `tokens/` merges into one tree, aliases are full paths (`{color.brand.indigo}`), and composite types (typography, gradient, shadow, border, transition) are supported. [Tokens](docs/manual/02-tokens.md)
+- **Reads DTCG 2025.10 tokens.** Without a resolver document every `.json` file in `tokens/` merges into one tree; with one, the files its `sets` list do.  aliases are full paths (`{color.brand.indigo}`), and composite types (typography, gradient, shadow, border, transition) are supported. [Tokens](docs/manual/02-tokens.md)
 - **Holds the brand's rules, not only its values.** `$extensions["dev.blazon"]` carries where a token may be used, its role and tier, print specs (CMYK, PMS, RAL), contrast pairs, forbidden logo backgrounds and proportions.
 - **Varies them by context.** A [DTCG resolver document](https://www.designtokens.org/TR/2025.10/resolver/) declares modifiers such as `locale` or `theme`. Each context compiles to its own CSS block holding only what it changes, and the book gets a switcher. [Contexts](docs/manual/04-contexts.md)
 - **Checks them.** Bad aliases and types, a token used where its source denies it, contrast below its level, duplicate values, values still marked for review, malformed asset sidecars, page directives that name nothing, and more. [Every finding](docs/manual/03-checks.md)
@@ -161,7 +161,7 @@ A plugin whose manifest lists a variable that is set, and that the entry does no
 | [`blazon.logo-geometry`](docs/manual/14-shipped-plugins.md#blazonlogo-geometry) | Each logo's symmetry, balance and grid, and a construction figure |
 | [`blazon.logo-kit`](docs/manual/14-shipped-plugins.md#blazonlogo-kit) | Lockups beside each partner's logo and a clear-space sheet |
 | [`blazon.office-template`](docs/manual/14-shipped-plugins.md#blazonoffice-template) | An editable PowerPoint template with the brand's theme |
-| [`blazon.platform-tokens`](docs/manual/14-shipped-plugins.md#blazonplatform-tokens) | Android XML, Swift and Kotlin from the color and dimension tokens; its `context` option writes an app's own values, such as `surface=app` |
+| [`blazon.platform-tokens`](docs/manual/14-shipped-plugins.md#blazonplatform-tokens) | Android XML, Swift and Kotlin from the color, dimension, typography, gradient and motion tokens; its `context` option writes an app's own values, such as `surface=app` |
 | [`blazon.press-kit`](docs/manual/14-shipped-plugins.md#blazonpress-kit) | A folder and zip for people outside the brand: logos, colors, fonts, a one-page PDF |
 | [`blazon.social-cards`](docs/manual/14-shipped-plugins.md#blazonsocial-cards) | Marketing images from the tokens and logo, checked for contrast |
 | [`blazon.tailwind`](docs/manual/14-shipped-plugins.md#blazontailwind) | A Tailwind v4 theme from the tokens |

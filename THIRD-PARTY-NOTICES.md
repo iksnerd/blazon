@@ -21,31 +21,37 @@ These are blazon's direct dependencies and the packages bundled into the viewer 
 | Package | Version | License |
 |---|---|---|
 | `@base-ui/react` | 1.9.0 | MIT |
-| `@clack/prompts` | 1.8.1 | MIT |
+| `@clack/prompts` | 1.9.0 | MIT |
+| `@modelcontextprotocol/sdk` | 1.32.2 | MIT |
 | `@shadcn/react` | 0.3.1 | MIT |
-| `cac` | 7.1.0 | MIT |
+| `cac` | 7.1.1 | MIT |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 |
 | `clsx` | 2.1.1 | MIT |
 | `cmdk` | 1.1.1 | MIT |
+| `cn` | 0.5.2 | MIT |
 | `colorjs.io` | 0.7.1 | MIT |
-| `dompurify` | 3.4.17 | MPL-2.0 OR Apache-2.0 |
+| `date-fns` | 4.4.0 | MIT |
+| `dompurify` | 3.5.1 | MPL-2.0 OR Apache-2.0 |
 | `embla-carousel-react` | 8.6.0 | MIT |
 | `gray-matter` | 4.0.3 | MIT |
-| `image-size` | 2.0.4 | MIT |
-| `lucide-react` | 1.69.0 | ISC |
-| `marked` | 18.1.3 | MIT |
+| `image-size` | 2.3.0 | MIT |
+| `input-otp` | 1.5.0 | MIT |
+| `lucide-react` | 1.87.0 | ISC |
+| `marked` | 18.4.0 | MIT |
 | `pdf-lib` | 1.17.1 | MIT |
 | `picocolors` | 1.1.1 | ISC |
-| `playwright-core` | 1.64.1 | Apache-2.0 |
+| `playwright-core` | 1.65.2 | Apache-2.0 |
 | `pptxgenjs` | 4.0.1 | MIT |
 | `react` | 19.3.1 | MIT |
+| `react-day-picker` | 10.0.2 | MIT |
 | `react-dom` | 19.3.1 | MIT |
-| `react-resizable-panels` | 4.18.1 | MIT |
-| `recharts` | 3.10.1 | MIT |
+| `react-resizable-panels` | 4.27.0 | MIT |
+| `recharts` | 3.11.3 | MIT |
 | `shiki` | 4.6.0 | MIT |
-| `tailwind-merge` | 3.7.0 | MIT |
+| `tailwind-merge` | 3.7.3 | MIT |
 | `tw-animate-css` | 1.4.0 | MIT |
-| `vite` | 8.3.6 | MIT |
+| `vite` | 8.4.1 | MIT |
+| `zod` | 4.6.7 | MIT |
 
 `playwright-core` is a dependency, but blazon never downloads a browser: plugins that need Chrome use the one on the computer (`BLAZON_CHROME`).
 
@@ -55,6 +61,6 @@ Packages with a license other than those, and how blazon uses them:
 |---|---|---|
 | `jszip` 3.10.2 | MIT OR GPL-3.0-or-later | Used by `pptxgenjs`, which is bundled into the `blazon.print-book` plugin program. Blazon uses it under the MIT license. |
 | `lightningcss` 1.33.0 | MPL-2.0 | A dependency of `vite`, so it is installed with blazon, and of the viewer's build. Blazon does not modify it or bundle it into its own files. |
-| `pako` 1.0.11 | MIT AND Zlib | A dependency of `pdf-lib`, which is bundled into the plugin programs. |
+| `pako` 1.0.11 | MIT AND Zlib | A dependency of `pdf-lib`, which blazon installs and the plugin programs load from `node_modules`. |
 
 A new direct or bundled dependency needs a row here.

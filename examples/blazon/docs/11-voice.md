@@ -63,7 +63,7 @@ Hype words (powerful, seamless, robust, effortless) get a number or are cut. A c
 - **Code.** Files, flags, commands, config keys and token paths go in backticks. A token path is written as the code writes it: `interactive.primary`.
 - **Dates.** Year, month, day: `2026-10-26`.
 - **Punctuation.** No em-dashes. Use a period, a colon or parentheses.
-- **Links.** Relative to the file, and to a heading that exists. The docs tests check every link and anchor.
+- **Links.** Relative to the file, and to a heading that exists. Keep every link and anchor alive; blazon's own docs tests check them in the manual and README.
 
 ## Before you publish
 

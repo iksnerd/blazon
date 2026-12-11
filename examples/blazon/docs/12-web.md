@@ -152,6 +152,7 @@ A shadcn/ui project takes its colors from the brand through the `blazon.shadcn` 
 The brand has no role for two groups of shadcn variables, so the `variables` option of `blazon.shadcn` in `blazon.json` maps them:
 
 - `destructive` is `text.primary`. The brand has no red. An error is `text.primary` with `border.rule`, and the message is in words. It is never a red fill.
+- `ring` and `sidebar-ring` are `text.primary`; `destructive` is allowed to match `ring` (`allowSame`).
 - `chart-1` to `chart-5` are `text.primary`, `text.muted`, `surface.canvas`, `rule.default` and `rule.quiet`, in that order. Separate series with `rule.default` hatching. Add no hue.
 
 ## Do not

@@ -42,7 +42,7 @@ Chrome writes `fi` and `fl` ligature markers that Ghostscript can move out of th
 
 A Markdown task list (`- [ ]`, `- [x]`) prints without a bullet, as a box with a border in the text color; a checked box is filled.
 
-It exits `2` with the reason and writes nothing when the request or its options are wrong, when `site_dir` has no `index.html`, when it finds no browser, and when the page does not say it is ready in time.
+It exits `2` with the reason and writes nothing when the request is wrong, when `site_dir` has no `index.html`, when it finds no browser, and when the page does not say it is ready in time. A wrong option is the error finding `blazon.print-book/option-invalid`, and nothing is printed.
 
 ## Use it
 
