@@ -6,8 +6,6 @@ Brand as code: design tokens, guidelines and brand assets in one repo, compiled 
 
 [![npm](https://img.shields.io/npm/v/@iksnerd/blazon.svg)](https://www.npmjs.com/package/@iksnerd/blazon) [![Release CI](https://github.com/iksnerd/blazon/actions/workflows/ci.yml/badge.svg)](https://github.com/iksnerd/blazon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 24 or later](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
 
-![Blazon's own brand book, built by blazon from its tokens and Markdown](docs/images/brand-book-home.png)
-
 Brand guidelines usually live in a PDF or a slide deck, and the values developers need are copied out of it by hand. Blazon keeps them in the repo as [DTCG](https://www.designtokens.org/TR/2025.10/format/) (Design Tokens Community Group) token files and Markdown. One build writes the CSS variables, a typed TypeScript module and a static brand book, and `blazon check` fails the build when a token breaks the brand's own rules. It reads the same DTCG files as Style Dictionary and Tokens Studio, and adds the rules, the checks and the book.
 
 > **Status: pre-1.0, on npm as `@iksnerd/blazon`.** It is 0.x, so a minor version may break ([versioning](#versioning-and-stability)). The npm package named `blazon` is an unrelated project (a type checker): `npx blazon` in a folder where `@iksnerd/blazon` is not installed runs that one, not this tool. Run it with `npx @iksnerd/blazon <command>`, or install it and run `npx blazon` (the installed program wins) or `./node_modules/.bin/blazon`.
