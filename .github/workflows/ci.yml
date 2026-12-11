@@ -80,6 +80,11 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # The ubuntu-24.04 image ships Google Chrome at /usr/bin/google-chrome. Without BLAZON_CHROME the Chrome tests skip on Linux, and
+    # BLAZON_REQUIRE_CHROME turns a missing Chrome into a failure instead of a skip.
+    env:
+      BLAZON_CHROME: /usr/bin/google-chrome
+      BLAZON_REQUIRE_CHROME: '1'
     strategy:
       fail-fast: false
       matrix:
