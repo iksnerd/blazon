@@ -301,7 +301,7 @@ A new command, which also runs at the start of `blazon build`:
 | `token-path-duplicate` | warning | Two token files define the same path. |
 | `token-type-missing` | error | A token has no $type, and neither its groups nor its alias target give one. |
 | `token-type-unknown` | error | A $type is not a DTCG type. |
-| `token-value-duplicate` | warning | Two primitive tokens in one group have the same value. |
+| `token-value-duplicate` | warning | Two color tokens in one group have the same value. |
 | `token-value-invalid` | error | A token value does not fit its $type. |
 | `tokens-missing` | warning | The tokens folder holds no tokens. |
 | `usage-role-unknown` | error | A usage role is not one blazon knows. |

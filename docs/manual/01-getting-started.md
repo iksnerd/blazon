@@ -68,12 +68,12 @@ The starter tokens are blazon's own, and later chapters use these names when the
 
 | File | Defines |
 |---|---|
-| `colors.json` | `color.*`, the raw palette (`color.base.*` surfaces, `color.ink.*` text and rules (with `color.base.carbon` and `color.ink.zinc` for the dark theme), `color.signal.*` the action colors); and the roles that alias it: `text.*`, `surface.*`, `interactive.primary` and `rule.*` |
+| `colors.json` | `color.*`, the raw palette (`color.base.*` surfaces, `color.ink.*` text and rules (with `color.base.carbon` and `color.ink.zinc` for the dark theme), `color.signal.*` the action colors, `color.pigment.*` six accent hues); `syntax.*`, the six code colors; and the roles that alias the palette: `text.*`, `surface.*`, `interactive.primary` and `rule.*` |
 | `typography.json` | `font.family.display`, `.body` and `.mono`, `font.weight.*` and the text styles `type.display` to `type.label` and `type.code` |
 | `spacing.json` | `space.*` |
 | `form.json` | `radius.*`, `border.*`, `shadow.plate`, `shadow.shim` and `shadow.recess`, and `motion.*` |
 | `social.json` | `social.format.*`, three social post sizes |
-| `theme/dark.json` | The dark theme: new values for `text.*`, `surface.*`, `rule.*` and the three shadows. `blazon.resolver.json` loads it as the `dark` context of the `theme` modifier ([chapter 4](04-contexts.md)), and loads the five files above as the base |
+| `theme/dark.json` | The dark theme: new values for `text.*`, `surface.*`, `rule.*`, `syntax.*` and the three shadows. `blazon.resolver.json` loads it as the `dark` context of the `theme` modifier ([chapter 4](04-contexts.md)), and loads the five files above as the base |
 
 The brand has one signal color. `interactive.primary` is it, `text.onSignal` is the ink on it, and the viewer's theme reads these names without a `theme` block ([chapter 7](07-theme-and-config.md)). There is no hover color, secondary color, accent or gradient to replace.
 
@@ -306,7 +306,7 @@ Each question has a flag, so a script can give the same answers: `--name <text>`
 | `blazon doctor` | Check that this machine and folder are fit to run blazon, one line per check: `ok`, `warn` or `fail`, and a fix under each that is not `ok`. It checks the Node version against blazon's `engines`, that a brand folder is found (a tokens folder, and a `blazon.json` that loads), that the folder blazon is installed in is one the plugin host accepts (not writable by group or others, the rule in [chapter 12](12-plugins.md); the folder you run from is not checked), that Google Chrome is there when a configured plugin draws in one, and that `blazon.lock`, when there is one, names the blazon that runs. It runs no plugin and writes no file. `--json` prints `{ command, passed, checks: [{ id, status, message, fix }] }`. Exits 0 when nothing fails, 1 when a check fails. See [Troubleshooting](10-troubleshooting.md#blazon-doctor) |
 | `blazon preview [dir]` | Serve the built site. `-p, --port <port>` sets the port (default: `port` in `blazon.json`, else 3000); `--strict-port` exits 2 when it is in use; `--host [address]` as for `blazon dev`. Serves only files inside the built site: a link in it that leaves the folder answers 403. Answers 404 on `/__open-in-editor`. Exits 2 and says to run `blazon build` when there is no built site |
 
-`dir` is the project folder and defaults to the current folder.
+`dir` is the project folder and defaults to the current folder. For `list`, `rules`, `get` and `can`, a lone word is read as the group or path, so the folder goes last or is given with `--cwd`.
 
 **`--cwd <dir>`** works with every command and sets the folder blazon works from, the same as running blazon from that folder. Blazon moves into it once, before the command starts, so a command's default folder, `-o` and every path in what blazon prints are as if you had run it there. A folder argument is relative to `--cwd`: `blazon --cwd ./brands check acme` checks `./brands/acme`. A `--cwd` that is not a folder exits 2 with the usual "no folder" error and nothing runs. It can come before or after the command: `blazon --cwd ./acme check` and `blazon check --cwd ./acme` are the same. `blazon tokens` and `blazon build` run the check first and stop if it finds errors.
 

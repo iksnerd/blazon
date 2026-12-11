@@ -644,7 +644,7 @@ export const CHECKS = {
   },
   'token-value-duplicate': {
     severity: 'warning',
-    summary: 'Two primitive tokens in one group have the same value.',
+    summary: 'Two color tokens in one group have the same value.',
     fix: 'Remove one of the two tokens, or make the second an alias of the first.',
     appliesTo: ['token'],
     rfc: '1#4',

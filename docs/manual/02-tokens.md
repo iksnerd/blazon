@@ -176,7 +176,7 @@ There is no key for "fails AA, accepted by design", and none is needed. Declare 
 }
 ```
 
-`blazon check` passes with no finding for these tokens, because the pair meets the level it states. If someone changes the grey so that it drops under 3:1, the pair becomes a `contrast-insufficient` error. `blazon can acme.grey.muted acme.white` says `denied`, with `{acme.grey.muted} allows only "border", "icon", not "text"` and `pairs on acme list {acme.grey.muted} on {acme.white}: AA-large needs 3:1, this is 3.36:1`. `blazon can acme.grey.muted acme.white --role ui` says `allowed`, with `non-text contrast needs 3:1, this is 3.36:1`. `blazon contrast acme.grey.muted acme.white` prints `3.36:1  AA-large  acme.grey.muted on acme.white`.
+`blazon check` passes with no finding for these tokens, because the pair meets the level it states. If someone changes the grey so that it drops under 3:1, the pair becomes a `contrast-insufficient` error. `blazon can acme.grey.muted acme.white` says `denied`, with `{acme.grey.muted} allows only "border", "icon", not "text"`; the line `pairs on acme list {acme.grey.muted} on {acme.white}: AA-large needs 3:1, this is 3.36:1` is listed below it as `ok`. `blazon can acme.grey.muted acme.white --role ui` says `allowed`, with `non-text contrast needs 3:1, this is 3.36:1`. `blazon contrast acme.grey.muted acme.white` prints `3.36:1  AA-large  acme.grey.muted on acme.white`.
 
 ### Forbidden logo backgrounds
 

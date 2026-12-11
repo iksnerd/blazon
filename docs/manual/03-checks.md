@@ -229,7 +229,7 @@ The table lists each code with its severity and a one-line summary. It is writte
 | `token-path-duplicate` | Warning | Two token files define the same path. |
 | `token-type-missing` | Error | A token has no $type, and neither its groups nor its alias target give one. |
 | `token-type-unknown` | Error | A $type is not a DTCG type. |
-| `token-value-duplicate` | Warning | Two primitive tokens in one group have the same value. |
+| `token-value-duplicate` | Warning | Two color tokens in one group have the same value. |
 | `token-value-invalid` | Error | A token value does not fit its $type. |
 | `tokens-missing` | Warning | The tokens folder holds no tokens. |
 | `usage-role-unknown` | Error | A usage role is not one blazon knows. |
