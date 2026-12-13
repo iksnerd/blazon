@@ -259,6 +259,11 @@ main:not([data-print-book]) .blazon-prose {
     font-size: 15px;
   }
 }
+/* Swatch and sample-card grids on screen: three to a row where the body is wide, and a row of fewer cards stretches to the
+   measure (auto-fit) instead of leaving an empty track. The print book keeps the grid its utility class sets. */
+main:not([data-print-book]) .blazon-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+}
 /* The "On this page" column (section-index.tsx) sits at the right from 1280px: a page that shows it gives its content
    the room, the gutter plus the column's 14rem and a 2.5rem gap */
 @media (width >= 80rem) {

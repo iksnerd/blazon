@@ -55,7 +55,7 @@ function TokenCard({ token }: { token: TokenItem }) {
 /** The `<!-- blazon:tokens path ... -->` directive: live previews of the named tokens inside a doc. */
 export function TokenPreviews({ data, paths }: { data: BlazonData; paths: string[] }) {
   return (
-    <div className="not-prose my-4 grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-2.5">
+    <div className="blazon-cards not-prose my-4 grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-2.5">
       {paths.flatMap((path) => {
         const tokens = tokensAt(data, path);
         if (tokens.length === 0) {

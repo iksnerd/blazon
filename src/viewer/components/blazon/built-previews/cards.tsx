@@ -14,7 +14,7 @@ export function SampleCards({ data, args }: { data: BlazonData; args: string[] }
   const logo = data.logo?.onLight ?? data.logo?.onDark;
   return (
     <figure className="not-prose my-4 flex flex-col gap-2">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2.5">
+      <div className="blazon-cards grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2.5">
         {paints(data, args).map((item) =>
           'missing' in item ? (
             <Missing key={item.missing}>No token at {item.missing}</Missing>

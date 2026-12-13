@@ -232,8 +232,10 @@ function fullOpener(data: BlazonData, doc: DocItem): boolean {
 }
 
 export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; doc: DocItem; mode: Mode; print?: boolean }) {
-  const cover: Cover = String(doc.meta.cover) in COVERS ? (String(doc.meta.cover) as Cover) : 'canvas';
   const full = print || fullOpener(data, doc);
+  // The book's first page, when its brand chose neither a cover nor an opener, opens in the brand's accent: the flat canvas grey carries nothing of the brand
+  const isDefaultFirstPage = !print && doc.meta.cover === undefined && doc.meta.opener === undefined && data.docs[0]?.slug === doc.slug;
+  const cover: Cover = String(doc.meta.cover) in COVERS ? (String(doc.meta.cover) as Cover) : isDefaultFirstPage ? 'accent' : 'canvas';
   const group = docGroup(doc);
   // The canvas cover follows the page the reader sees; the accent and inverse covers keep their brand pair in both
   const dark =
@@ -327,9 +329,11 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               id={id}
               data-section={text || undefined}
               className={cn(
-                'grid scroll-mt-28 gap-x-12 gap-y-6 border-b py-10 last:border-b-0',
-                // A page's lead, before its first heading, starts at the header's edge rather than in the content column
-                section.heading && 'lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]',
+                'grid scroll-mt-28 gap-y-6 border-b py-10 last:border-b-0',
+                // A page's lead, before its first heading, starts at the header's edge rather than in the content column. On
+                // screen the heading rides beside the body only where the body keeps its room next to the sidebar and the
+                // "On this page" column; below that it sits above, so a card grid gets the whole measure.
+                section.heading && (print ? 'gap-x-12 lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]' : 'gap-x-8 2xl:grid-cols-[minmax(120px,176px)_minmax(0,1fr)]'),
               )}
             >
               {section.heading && (
