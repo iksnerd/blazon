@@ -1,11 +1,12 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ChevronDownIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import type { BlazonData } from '../../types/index.js';
 import { assetCategories, docGroups, logoForPage, TOKEN_PAGES } from '@/lib/brand';
 import type { Favicons } from '@/lib/favicons';
 import type { Mode } from '@/lib/theme/theme';
 import { modeModifier, type SelectedContexts } from '@/lib/theme/contexts';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
+import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   Sidebar,
@@ -47,7 +48,11 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
   return (
     <SidebarMenuItem>
       {active && <span aria-hidden="true" className="absolute inset-y-1.5 -left-2 w-1 rounded-full bg-primary" />}
-      <SidebarMenuButton isActive={active} className="data-active:font-semibold" render={<a href={href} aria-current={active ? 'page' : undefined} />}>
+      <SidebarMenuButton
+        isActive={active}
+        className="data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground"
+        render={<a href={href} aria-current={active ? 'page' : undefined} />}
+      >
         <span>{label}</span>
       </SidebarMenuButton>
       {count !== undefined && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
@@ -56,7 +61,7 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
 }
 
 /** A section of the index whose label opens and closes it, set off from the one above by a rule. */
-function NavGroup({ title, open, onOpenChange, children }: { title: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
+function NavGroup({ title, index, open, onOpenChange, children }: { title: string; index: number; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
   return (
     <Collapsible
       open={open}
@@ -67,9 +72,12 @@ function NavGroup({ title, open, onOpenChange, children }: { title: string; open
     >
       <SidebarGroupLabel
         render={<CollapsibleTrigger />}
-        className="w-full cursor-pointer justify-between text-[13px] font-semibold text-sidebar-foreground hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
+        className="w-full cursor-pointer justify-between gap-2 font-mono text-[11px] font-medium tracking-widest text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
       >
-        {title}
+        <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <span className="mr-auto truncate text-left">{title}</span>
         <ChevronDownIcon aria-hidden="true" className="text-sidebar-foreground/60 transition-transform" />
       </SidebarGroupLabel>
       <CollapsibleContent>
@@ -84,7 +92,11 @@ export function Brand({ data, mode }: { data: BlazonData; mode: Mode }) {
   const logo = logoForPage(data, mode);
   return (
     <a href="#" aria-label="Home" className="flex h-12 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
-      {logo ? <img src={logo} alt={data.title} className="h-[26px] w-auto" /> : <span className="truncate font-heading text-base font-semibold">{data.title}</span>}
+      {logo ? (
+        <img src={logo} alt={data.title} className="h-9 w-auto max-w-48 object-contain" />
+      ) : (
+        <span className="truncate font-heading text-base font-semibold">{data.title}</span>
+      )}
     </a>
   );
 }
@@ -115,15 +127,19 @@ export function AppSidebar({
   const { isMobile } = useSidebar();
   const [closed, setClosed] = useState(readClosed);
   // Every group of the index by its title: what "Expand all" and "Collapse all" act on
-  const titles = [...docGroups(data).map(([title]) => title), 'Tokens', ...(assets.length > 0 || favicons ? ['Assets'] : []), 'Quality'];
+  const docCount = docGroups(data).length;
+  const hasAssets = assets.length > 0 || Boolean(favicons);
+  const titles = [...docGroups(data).map(([title]) => title), 'Tokens', ...(hasAssets ? ['Assets'] : []), 'Quality'];
   const allOpen = titles.every((title) => !closed.includes(title));
   const setAll = (open: boolean) => {
     const next = open ? [] : titles;
     setClosed(next);
     writeClosed(next);
   };
-  const group = (title: string) => ({
+  // The number each group wears is its place in the index as drawn, which `titles` cannot give: a doc group may share a title with Assets
+  const group = (title: string, position: number) => ({
     title,
+    index: position,
     open: !closed.includes(title),
     onOpenChange: (open: boolean) => {
       const next = open ? closed.filter((t) => t !== title) : [...closed, title];
@@ -134,47 +150,56 @@ export function AppSidebar({
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      {/* On a wide screen the logo is in the top bar, which the sidebar sits under */}
-      {isMobile && (
+      {/* On a wide screen the logo is in the top bar, which the sidebar sits under: the head here names the book, with no second logo */}
+      {isMobile ? (
         <SidebarHeader>
           <Brand data={view} mode={mode} />
           <ContextSwitcher data={data} selected={contexts} onSelect={onSelectContext} exclude={modeModifier(data)} className="flex-wrap pt-2 md:hidden" />
         </SidebarHeader>
+      ) : (
+        <SidebarHeader className="gap-1 border-b px-4 py-3">
+          <span className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Brand book</span>
+          <span className="truncate font-heading text-base leading-tight font-semibold">{view.title}</span>
+        </SidebarHeader>
       )}
-      <SidebarContent>
+      {/* The index scrolls inside the sidebar; its bottom edge fades out so a cut-off row reads as more to scroll to */}
+      <SidebarContent className="[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
         <div className="flex justify-end px-3 pt-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="xs"
             aria-pressed={allOpen}
             onClick={() => setAll(!allOpen)}
-            className="rounded-[2px] px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none"
+            className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
           >
+            {allOpen ? <ChevronsDownUpIcon data-icon="inline-start" /> : <ChevronsUpDownIcon data-icon="inline-start" />}
             {allOpen ? 'Collapse all' : 'Expand all'}
-          </button>
+          </Button>
         </div>
-        <nav aria-label="Brand book">
-          {docGroups(data).map(([title, docs]) => (
-            <NavGroup key={title} {...group(title)}>
+        <nav aria-label="Brand book" className="pb-10">
+          {docGroups(data).map(([title, docs], groupIndex) => (
+            <NavGroup key={title} {...group(title, groupIndex)}>
               {docs.map((doc) => (
                 <NavLink key={doc.slug} href={`#doc/${doc.slug}`} current={hash} label={doc.title} />
               ))}
             </NavGroup>
           ))}
-          <NavGroup {...group('Tokens')}>
+          <NavGroup {...group('Tokens', docCount)}>
             {tokenPages.map((page) => (
               <NavLink key={page.hash} href={page.hash} current={hash} label={page.label} />
             ))}
             <NavLink href="#tokens/all" current={hash} label="All tokens" count={data.tokens.items.length} />
           </NavGroup>
-          {(assets.length > 0 || favicons) && (
-            <NavGroup {...group('Assets')}>
+          {hasAssets && (
+            <NavGroup {...group('Assets', docCount + 1)}>
               {assets.map((c) => (
                 <NavLink key={c.category} href={`#assets/${c.category}`} current={hash} label={c.label} count={c.assets.length} />
               ))}
               {favicons && <NavLink href="#favicons" current={hash} label="Favicons" />}
             </NavGroup>
           )}
-          <NavGroup {...group('Quality')}>
+          <NavGroup {...group('Quality', docCount + (hasAssets ? 2 : 1))}>
             <NavLink href="#review" current={hash} label="Review" count={data.findings.filter((f) => f.severity !== 'info').length} />
           </NavGroup>
         </nav>

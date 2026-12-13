@@ -6,7 +6,7 @@ import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } fro
 import { notify } from '@/lib/copy';
 import { useFavicons, type Favicons } from '@/lib/favicons';
 import { contextFor, effectiveData, modeModifier, useSelectedContexts, withMode } from '@/lib/theme/contexts';
-import { MenuIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { MenuIcon, MoonIcon, SearchIcon, SunIcon } from 'lucide-react';
 import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
@@ -16,6 +16,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbS
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
+import { cn } from '@/lib/utils';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DocPage } from '@/pages/doc';
 import { SearchPage } from '@/pages/tokens';
@@ -90,6 +91,37 @@ function MenuButton() {
   );
 }
 
+/**
+ * The search field at md and up; under md an icon button opens it as a full-width row under the top bar, where the field has room
+ * to show its placeholder. One field, so the page has one "Search" control either way.
+ */
+function HeaderSearch({ data, query, onQueryChange }: { data: BlazonData; query: string; onQueryChange: (query: string) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isOpen) row.current?.querySelector('input')?.focus();
+  }, [isOpen]);
+  return (
+    <>
+      <Button variant="ghost" size="icon" aria-label="Open search" aria-expanded={isOpen} className="size-11 md:hidden" onClick={() => setIsOpen((wasOpen) => !wasOpen)}>
+        <SearchIcon />
+      </Button>
+      <div
+        ref={row}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') setIsOpen(false);
+        }}
+        className={cn(
+          'min-w-0 max-md:[&_[data-slot=input-group]]:w-full',
+          isOpen ? 'max-md:absolute max-md:inset-x-0 max-md:top-full max-md:border-b max-md:bg-background max-md:p-2' : 'max-md:hidden',
+        )}
+      >
+        <SiteSearch data={data} query={query} onQueryChange={onQueryChange} />
+      </div>
+    </>
+  );
+}
+
 export function App() {
   const data = useBlazonData();
   const rawHash = useHash();
@@ -149,29 +181,31 @@ export function App() {
       <TooltipProvider>
         <SidebarProvider open onOpenChange={KEEP_OPEN} className="flex-col">
           {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
-          <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
+          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
             <div className="flex shrink-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
               <MenuButton />
               <Brand data={view} mode={mode} />
             </div>
             <Breadcrumb className="hidden min-w-0 md:flex">
-              <BreadcrumbList>
-                <BreadcrumbItem>{here.section}</BreadcrumbItem>
+              <BreadcrumbList className="flex-nowrap gap-2 text-xs">
+                <BreadcrumbItem className="font-mono tracking-wider text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate">{here.page}</BreadcrumbPage>
+                  <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
             {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
             <div className="ml-auto flex min-w-0 items-center gap-2">
-              <SiteSearch data={view} query={query} onQueryChange={setQuery} />
+              <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
               <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
               <ConnectAgent />
               <Toggle aria-label="Dark mode" pressed={mode === 'dark'} onPressedChange={(pressed) => setMode(pressed ? 'dark' : 'light')} className="size-11 md:size-8">
                 {mode === 'dark' ? <SunIcon /> : <MoonIcon />}
               </Toggle>
             </div>
+            {/* The brand's accent as a rule under the bar, fading out toward the right */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-0.5 bg-linear-to-r from-primary via-primary/40 to-transparent" />
           </header>
           <div className="flex flex-1">
             <AppSidebar
@@ -182,7 +216,7 @@ export function App() {
               favicons={favicons}
               contexts={contexts}
               onSelectContext={selectContext}
-              className="lg:top-14 lg:h-[calc(100svh-3.5rem)]"
+              className="lg:top-16 lg:h-[calc(100svh-4rem)]"
             />
             {/* :lang() rules and glyph shaping follow the chosen locale */}
             <SidebarInset ref={main} lang={contextFor(data, 'locale', contexts)} className="min-w-0">
