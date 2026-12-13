@@ -6,7 +6,7 @@ Choose **MP4** for a finished video with a solid background or **WebM** for a tr
 
 ## Before you start
 
-- Use a logged-in macOS desktop with Metal, Godot 4.7.2, Google Chrome and FFmpeg.
+- Use a logged-in macOS desktop with Metal, Godot 4.7.2, Google Chrome and FFmpeg. The plugin needs a logged-in desktop with Metal. A locked screen, a session with no logged-in desktop and an SSH session have not been tested.
 - Choose artwork with a transparent background. The plugin gives depth to the opaque silhouette. A solid image background produces a raised rectangle.
 - Configure a logo for your chosen [brand theme](../../docs/manual/07-theme-and-config.md#logo-and-fonts). The default theme is dark.
 
@@ -88,9 +88,12 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `option-invalid` | Check the pixel and frame budgets. Put options directly under `options`. The plugin accepts one render and rejects a `videos` array. |
 | `missing-logo`, `missing-token` or `logo-contrast` | Check the logo and color roles for the selected theme, then check contrast against the intended background. |
 | `godot-missing` or `ffmpeg-missing` | Check the executable paths and the plugin’s approved environment variables. Point Godot at the executable inside the app bundle. |
-| `render-failed` | Check Chrome, the source artwork and the Metal desktop session. If the render times out, try 1280 × 720 at 24 fps. Godot has 40 seconds within the plugin’s 60-second budget. |
+| `render-timeout` | Godot did not finish within its 40 seconds, inside the plugin’s 60-second budget. Lower `duration` or `fps` to reduce the frame count, or lower `width` and `height`. The plugin does not estimate render time beforehand. |
+| `render-failed` | Check Chrome, the source artwork and the Metal desktop session. The message holds what Godot or FFmpeg reported. |
 
-Chrome rasterizes the logo offline. Godot receives a PNG and shot parameters in a temporary project and runs outside Chrome’s network policy. FFmpeg encodes the resulting frames. The plugin pin covers the bundled plugin code. External executables are installed independently, and GPU output can vary across machines.
+Chrome rasterizes the logo offline. Godot receives a PNG and shot parameters in a temporary project and runs outside Chrome’s network policy. FFmpeg encodes the resulting frames. The plugin pin covers the bundled plugin code. External executables are installed independently.
+
+**What is and is not repeatable.** The plugin has no random seed. Sparks and light come from the frame position, so the same options and artwork ask Godot for the same frames: a fixed frame count at a fixed frame rate, drawn on a transparent background and saved as a PNG sequence that FFmpeg encodes. Byte-identical files are not promised. GPU and driver differences can change pixels. Whether two runs on one machine decode to identical frames is not tested.
 
 ## Development
 

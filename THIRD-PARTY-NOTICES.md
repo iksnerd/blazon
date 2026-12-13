@@ -67,4 +67,7 @@ A new direct or bundled dependency needs a row here.
 
 ## Optional renderer
 
-The motion-3d plugin can run a separately installed [Godot Engine](https://godotengine.org/license/) (MIT). Blazon does not distribute Godot.
+The motion-3d plugin can run a separately installed [Godot Engine](https://godotengine.org/license/) (MIT). Blazon does not distribute Godot. Its license text begins:
+
+> Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
+> Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.

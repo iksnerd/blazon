@@ -462,7 +462,11 @@ Every error leaves `out_dir` empty, for all the videos of the call. The plugin e
 
 This optional build plugin renders one logo animation per build. It uses the logo and colors for the selected theme and the brand’s motion duration. Chrome rasterizes the artwork offline. Godot applies perspective and simulates depth by sampling the silhouette, then FFmpeg encodes the frames. A flat image with a solid background will give the whole rectangle depth. Use a logo with transparency.
 
-Use a logged-in Mac with Metal, Godot 4.7.2, Chrome and FFmpeg. Set `BLAZON_GODOT` to an absolute executable path if Godot is outside Applications. Godot runs outside Chrome’s network policy. Its window minimizes and may briefly appear. GPU output can vary across machines. The render has 40 seconds within a 60-second plugin budget. Reduce the size or frame count if it times out.
+Use a logged-in Mac with Metal, Godot 4.7.2, Chrome and FFmpeg. Set `BLAZON_GODOT` to an absolute executable path if Godot is outside Applications. Godot runs outside Chrome’s network policy. Its window minimizes and may briefly appear. The plugin needs a logged-in desktop with Metal; a locked screen, a session with no logged-in desktop and an SSH session have not been tested.
+
+**Same frames?** The plugin has no random seed. Sparks and light come from the frame position, so the same options and artwork ask Godot for the same frames: a fixed frame count at a fixed frame rate, on a transparent background, saved as a PNG sequence that ffmpeg encodes in the bit-exact mode of motion above. Byte-identical files are not promised, because GPU and driver differences can change pixels. Two runs on one machine decoding to identical frames is not tested.
+
+**Time.** Godot has 40 seconds within the 60-second plugin budget. The plugin does not estimate render time beforehand. When Godot does not finish, the finding is `render-timeout`: lower `duration` or `fps` to reduce the frame count, or lower `width` and `height`.
 
 ```json
 {
@@ -488,7 +492,7 @@ The example writes `studio.mp4` and transparent `studio.webm` under `<tokensOutD
 | `angle`, `depth` | Starting yaw from −65 to 65 degrees and simulated depth from 0 to 0.12 of the shorter frame dimension |
 | `orbit`, `glow`, `sparks`, `reflection`, `sweep` | Each ranges from 0 (off) to 1 (full effect) |
 
-Findings under `blazon.motion-3d/` include `option-invalid`, `missing-logo`, `missing-token`, `logo-contrast`, `godot-missing`, `ffmpeg-missing` and `render-failed`. Check the reported executable or artwork before retrying.
+Findings under `blazon.motion-3d/` include `option-invalid`, `missing-logo`, `missing-token`, `logo-contrast`, `godot-missing`, `ffmpeg-missing`, `render-timeout` and `render-failed`. Check the reported executable or artwork before retrying.
 
 ---
 

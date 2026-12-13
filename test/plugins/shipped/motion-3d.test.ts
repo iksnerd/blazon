@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {settings} from '../../../src/shipped/motion-3d/options.js';
+import {settings,timeoutMessage} from '../../../src/shipped/motion-3d/options.js';
 
 describe('motion-3d',()=>{
  it('starts on Eclipse with four seconds and both formats',()=>{
@@ -17,5 +17,11 @@ describe('motion-3d',()=>{
  });
  it.each([{preset:'constructor'},{depth:-1},{angle:90},{glow:null},{orbit:2},{accent:'red'},{background:'#fff'},{fps:60,duration:4},{width:3840,height:2160},{videos:[]},{shader:'x'},{scale:0}])('rejects invalid settings %j',options=>{
  expect(()=>settings(options)).toThrow();
+ });
+ it('names the 40 second limit and what to lower when Godot times out',()=>{
+ const message=timeoutMessage(240,1920,1080);
+ expect(message).toContain('240 frames at 1920 x 1080');
+ expect(message).toContain('40 seconds');
+ expect(message).toMatch(/Lower duration or fps/);
  });
 });

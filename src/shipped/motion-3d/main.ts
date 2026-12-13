@@ -8,7 +8,7 @@ import { buildJob, runPlugin, findingFor, isObject, OptionError, optionFinding }
 import { writeFolder } from '../shared/folder.js';
 import { planLook } from '../motion/brand.js';
 import { ffmpegProgram, ffmpegProblem, startEncoder } from '../motion/ffmpeg.js';
-import { settings } from './options.js';
+import { settings, captureTimeoutMs, timeoutMessage } from './options.js';
 import { script, scene } from './scene.js';
 
 const name = 'blazon.motion-3d';
@@ -22,6 +22,8 @@ const manifest = {
   env: ['BLAZON_CHROME', 'BLAZON_FFMPEG', 'BLAZON_GODOT', 'HOME', 'TMPDIR'],
 };
 const finding = findingFor(name);
+
+class CaptureTimeout extends Error {}
 
 async function raster(logo: string, width: number, height: number, file: string) {
   const browser = await launchChrome(process.env, 'rasterize a logo');
@@ -42,6 +44,7 @@ async function raster(logo: string, width: number, height: number, file: string)
 
 function capture(program: string, folder: string, frames: number, fps: number) {
   return new Promise<void>((resolve, reject) => {
+    let isStopped = false;
     const child = execFile(
       program,
       [
@@ -58,14 +61,16 @@ function capture(program: string, folder: string, frames: number, fps: number) {
         '--quit-after',
         String(frames),
       ],
-      { cwd: folder, timeout: 40000, killSignal: 'SIGKILL', env: { HOME: process.env.HOME, TMPDIR: folder } },
+      { cwd: folder, timeout: captureTimeoutMs, killSignal: 'SIGKILL', env: { HOME: process.env.HOME, TMPDIR: folder } },
       (error, stdout, stderr) => {
         process.off('SIGTERM', stop);
-        if (error || /ERROR:/.test(stderr)) reject(new Error((stderr || error?.message || stdout).slice(0, 600)));
+        if (error?.killed && !isStopped) reject(new CaptureTimeout());
+        else if (error || /ERROR:/.test(stderr)) reject(new Error((stderr || error?.message || stdout).slice(0, 600)));
         else resolve();
       },
     );
     function stop() {
+      isStopped = true;
       child.kill('SIGKILL');
     }
     process.once('SIGTERM', stop);
@@ -140,7 +145,8 @@ viewport/transparent_background=true
       video.formats.map((format) => [video.name + '.' + format, fs.readFileSync(files[format])]),
     );
   } catch (error) {
-    findings.push(finding('render-failed', 'error', 'render', String(error).slice(0, 700)));
+    if (error instanceof CaptureTimeout) findings.push(finding('render-timeout', 'error', 'render', timeoutMessage(config.fx.frames, config.video.width, config.video.height)));
+    else findings.push(finding('render-failed', 'error', 'render', String(error).slice(0, 700)));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

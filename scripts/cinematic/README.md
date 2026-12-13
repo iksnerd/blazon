@@ -16,7 +16,7 @@ Scrub the timeline to pause. Space toggles playback on the timeline and activate
 node scripts/cinematic/render.mjs examples/blazon/assets/logos/blazon-bone.svg /tmp/blazon-shot /tmp/blazon-edit/settings.json --uhd
 ```
 
-By default the renderer writes a 1280 × 720 `preview.mp4` beside `logo.glb`. Use `--uhd` for 3840 × 2160. Allow space for 240 temporary PNGs at 60 fps or 120 at 30 fps. Godot has eight minutes for UHD and three for HD. Encoding has a separate three-minute limit. Use `--audio impact.wav --delay 2433` for an AAC track delayed by 2,433 milliseconds, near the Genesis reveal. The encoder pads or trims audio to four seconds. The 16:9 preview fits the window. Below 970 pixels wide the inspector moves underneath the six-card gallery in a compact grid.
+By default the renderer writes a 1280 × 720 `preview.mp4` beside `logo.glb`. Use `--uhd` for 3840 × 2160. Allow space for 240 temporary PNGs at 60 fps or 120 at 30 fps. Godot has eight minutes for UHD and three for HD. Encoding has a separate three-minute limit. A render that passes a limit stops with an error. Use `--audio impact.wav --delay 2433` for an AAC track delayed by 2,433 milliseconds, near the Genesis reveal. The encoder pads or trims audio to four seconds. The 16:9 preview fits the window. Below 970 pixels wide the inspector moves underneath the six-card gallery in a compact grid.
 
 The six cards below the timeline render your logo at 3.2 seconds. Click a card to pause there and apply its camera, lighting and finish. The seed in the opening settings determines the variations. Your artwork, palette, geometry and reveal stay intact. Reset restores the opening settings. Save settings to keep that recipe.
 
@@ -87,7 +87,7 @@ Use trusted SVG artwork with opaque hex colors. Paths, polygons, circles, ellips
 | particles, seed | 0–100000 particles, integer seed from 0 to 2147483647 |
 | iridescence, mist | 0–1. Prism adds a pearl finish over the original pigment. Monolith uses a procedural fog overlay |
 
-The particle seed fixes triangle sampling. GPU shading may vary across machines. The clip uses an animated logo transform and a moving camera. Audio timing uses a fixed offset.
+The particle seed fixes triangle sampling, and in the editor the same seed gives the same six gallery shots. Everything else in the scene comes from the settings and the frame number, so the same settings and logo ask Godot for the same frames. Byte-identical movies are not promised: GPU shading may vary across machines, and identical frames on one machine are not tested. The clip uses an animated logo transform and a moving camera. Audio timing uses a fixed offset.
 
 ## Batch and checks
 

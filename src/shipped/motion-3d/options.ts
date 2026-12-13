@@ -47,3 +47,9 @@ export function settings(raw: unknown) {
     },
   };
 }
+
+export const captureTimeoutMs = 40000;
+
+export function timeoutMessage(frames: number, width: number, height: number) {
+  return `Godot did not finish ${frames} frames at ${width} x ${height} within ${captureTimeoutMs / 1000} seconds. Lower duration or fps to reduce the frame count, or lower width and height.`;
+}
