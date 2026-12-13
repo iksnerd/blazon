@@ -14,6 +14,8 @@ import { tileSvg } from '../../src/viewer/components/blazon/layout-previews';
 import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, DocItem, BlazonData, TokenItem } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
+import { DocPage } from '../../src/viewer/pages/doc';
+import { docGroups } from '../../src/viewer/lib/brand';
 import { starterFacts } from '../support/starter-facts';
 
 // The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
@@ -1189,5 +1191,42 @@ describe.skipIf(!PRESENT)('blazon:section', () => {
     openViewer('#doc/guide', withDoc('<!-- blazon:section photograpy --><!-- blazon:section photography nope -->'));
     expect(main().getByText('No asset at photograpy')).toBeTruthy();
     expect(main().getByText('No asset at photography/nope')).toBeTruthy();
+  });
+});
+
+describe('previous and next page links', () => {
+  const pager = () => screen.queryByRole('navigation', { name: 'Pages' });
+
+  it('link a middle doc page to the pages around it in the sidebar order', () => {
+    const grouped = docGroups(data).flatMap(([, docs]) => docs);
+    const middle = grouped[1]!;
+    openViewer(`#doc/${middle.slug}`);
+    const nav = within(pager()!);
+    expect(nav.getByRole('link', { name: /Previous/ }).getAttribute('href')).toBe(`#doc/${grouped[0]!.slug}`);
+    expect(nav.getByRole('link', { name: /Next/ }).getAttribute('href')).toBe(`#doc/${grouped[2]!.slug}`);
+  });
+
+  it('give the first page no previous link and the last no next link', () => {
+    const grouped = docGroups(data).flatMap(([, docs]) => docs);
+    openViewer(`#doc/${grouped[0]!.slug}`);
+    expect(within(pager()!).queryByRole('link', { name: /Previous/ })).toBeNull();
+    expect(within(pager()!).getByRole('link', { name: /Next/ })).toBeTruthy();
+    cleanup();
+    openViewer(`#doc/${grouped[grouped.length - 1]!.slug}`);
+    expect(within(pager()!).queryByRole('link', { name: /Next/ })).toBeNull();
+    expect(within(pager()!).getByRole('link', { name: /Previous/ })).toBeTruthy();
+  });
+
+  it('render nothing for a brand with a single doc, and nothing on other pages', () => {
+    openViewer('#doc/' + data.docs[0]!.slug, { ...data, docs: [data.docs[0]!] });
+    expect(pager()).toBeNull();
+    cleanup();
+    openViewer('#tokens/colors');
+    expect(pager()).toBeNull();
+  });
+
+  it('render nothing in the print book', () => {
+    const { container } = render(<DocPage data={data} doc={data.docs[1]!} mode="light" print />);
+    expect(container.querySelector('nav')).toBeNull();
   });
 });

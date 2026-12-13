@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { SectionIndex } from '@/components/blazon/section-index';
-import type { BlazonData } from '../../../types/index.js';
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
+import type { BlazonData, DocItem } from '../../../types/index.js';
 import { logoForPage } from '@/lib/brand';
 
 /** Page gutter shared by headers, sections and footers, as in the deck. */
@@ -27,7 +28,7 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
  * The brand's lockup, the book's title and where the page sits. The footer has no mode of its own, and `data` is optional (a page that does not pass it shows no logo), so a brand with a logo per
  * background gets both files and the `dark` class on <html> shows the right one; a brand with one file gets one image.
  */
-export function PageFooter({ title, trail, data }: { title: string; trail: string; data?: BlazonData }) {
+export function PageFooter({ title, trail, data, neighbours }: { title: string; trail: string; data?: BlazonData; neighbours?: { previous?: DocItem; next?: DocItem } }) {
   const onLight = data && logoForPage(data, 'light');
   const onDark = data && logoForPage(data, 'dark');
   const logos =
@@ -44,7 +45,34 @@ export function PageFooter({ title, trail, data }: { title: string; trail: strin
         <span>{title}</span>
       </span>
       <span>{trail}</span>
+      {(neighbours?.previous || neighbours?.next) && (
+        <nav aria-label="Pages" className="grid basis-full grid-cols-2 gap-px border-2 border-foreground bg-foreground">
+          {neighbours.previous ? <PagerLink doc={neighbours.previous} direction="previous" /> : <span className="bg-background" />}
+          {neighbours.next ? <PagerLink doc={neighbours.next} direction="next" /> : <span className="bg-background" />}
+        </nav>
+      )}
     </footer>
+  );
+}
+
+function PagerLink({ doc, direction }: { doc: DocItem; direction: 'previous' | 'next' }) {
+  const isNext = direction === 'next';
+  return (
+    <a
+      href={`#doc/${doc.slug}`}
+      rel={direction === 'previous' ? 'prev' : 'next'}
+      className={cn(
+        'flex flex-col gap-1 bg-background p-4 text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+        isNext && 'items-end text-right',
+      )}
+    >
+      <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+        {!isNext && <ArrowLeftIcon aria-hidden className="size-3.5" />}
+        {isNext ? 'Next' : 'Previous'}
+        {isNext && <ArrowRightIcon aria-hidden className="size-3.5" />}
+      </span>
+      <span className="font-heading text-sm font-medium [overflow-wrap:anywhere]">{doc.title}</span>
+    </a>
   );
 }
 

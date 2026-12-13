@@ -33,6 +33,13 @@ export function docGroups(data: BlazonData): [string, DocItem[]][] {
   return [...groups.entries()];
 }
 
+/** The docs before and after one, in the sidebar's order (grouped, each group in data order). */
+export function docNeighbours(data: BlazonData, doc: DocItem): { previous?: DocItem; next?: DocItem } {
+  const ordered = docGroups(data).flatMap(([, docs]) => docs);
+  const index = ordered.findIndex((d) => d.slug === doc.slug);
+  return index < 0 ? {} : { previous: ordered[index - 1], next: ordered[index + 1] };
+}
+
 export interface AssetCategoryView {
   category: string;
   label: string;

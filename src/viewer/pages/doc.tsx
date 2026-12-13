@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DocItem, BlazonData, ThemeRole } from '../../types/index.js';
 import { type DirectiveName } from '../../core/docs/directives.js';
-import { docGroup, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, themeRoleToken } from '@/lib/brand';
+import { docGroup, docNeighbours, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, themeRoleToken } from '@/lib/brand';
 import type { Mode } from '@/lib/theme/theme';
 import { cn } from '@/lib/utils';
 import { GUTTER, PageFooter } from '@/components/blazon/page';
@@ -354,7 +354,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           );
         })}
       </article>
-      <PageFooter data={data} title={data.title} trail={`${group} / ${doc.title}`} />
+      <PageFooter data={data} title={data.title} trail={`${group} / ${doc.title}`} neighbours={print ? undefined : docNeighbours(data, doc)} />
     </>
   );
 }
