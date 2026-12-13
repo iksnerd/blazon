@@ -1,0 +1,12 @@
+[
+  {
+    "code": "page-review-pending",
+    "severity": "warning",
+    "path": "02-logo.md"
+  },
+  {
+    "code": "review-pending",
+    "severity": "warning",
+    "path": "logos/acme-black"
+  }
+]

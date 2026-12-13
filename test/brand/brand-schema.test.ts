@@ -12,6 +12,7 @@ import { LOGO_CORNERS, MISUSE_KINDS } from '../../src/types/index.js';
 import { starterProject } from '../support/init-project';
 import { REPO } from '../support/paths';
 import { hasReference, referencePath } from '../support/reference';
+import { acmeChecksProject } from '../support/acme-checks';
 
 // The JSON Schema of brand.json (RFC 0001 §12): the contract in a form any language can check a file against.
 // A schema that lets a reader ignore keys it does not know cannot also catch a key the code added and the schema
@@ -48,6 +49,7 @@ beforeAll(async () => {
   validate = ajv().compile(BRAND_SCHEMA);
   validateStrict = ajv().compile(strictCopy(BRAND_SCHEMA));
   if (hasReference('examples/auth0')) exports.auth0 = await exportOf(referencePath('examples/auth0'));
+  exports.acme = await exportOf(acmeChecksProject());
   exports.blazon = await exportOf(path.join(ROOT, 'examples/blazon'));
   exports.conformance = await exportOf(path.join(ROOT, 'examples/conformance'));
   const starter = await starterProject();
@@ -62,7 +64,7 @@ describe('the schema', () => {
     expect(ajv().validateSchema(BRAND_SCHEMA)).toBe(true);
   });
 
-  it.each(['blazon', 'starter'])('accepts the %s export, and a copy that forbids undescribed keys accepts it too', (name) => {
+  it.each(['blazon', 'starter', 'acme'])('accepts the %s export, and a copy that forbids undescribed keys accepts it too', (name) => {
     expect(validate(exports[name]), errors(validate)).toBe(true);
     expect(validateStrict(exports[name]), errors(validateStrict)).toBe(true);
   });

@@ -1,0 +1,1 @@
+{ "type": { "h1": { "$value": { "fontFamily": "{font.family.display}", "fontSize": { "value": 36, "unit": "px" }, "fontWeight": 700, "letterSpacing": { "value": -0.01, "unit": "em" }, "lineHeight": 1.1 } } } }

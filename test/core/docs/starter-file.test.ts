@@ -8,6 +8,7 @@ import { starterFiles as allStarterFiles } from '../../../src/core/starter.js';
 import { starterProject } from '../../support/init-project';
 import { REPO } from '../../support/paths';
 import { hasReference, referencePath } from '../../support/reference';
+import { acmeChecksProject } from '../../support/acme-checks';
 
 // `starter-file-unchanged` (RFC 0001 §4): a note for each file still byte for byte what `blazon init` wrote.
 
@@ -110,6 +111,10 @@ describe('starter-file-unchanged', () => {
 });
 
 describe('starter-file-unchanged in the repo examples', () => {
+  it('reports none for the Acme fixture', async () => {
+    expect(await notes(acmeChecksProject())).toEqual([]);
+  });
+
   it.skipIf(!hasReference('examples/auth0'))('reports none for the reference brand', async () => {
     expect(await notes(referencePath('examples/auth0'))).toEqual([]);
   });

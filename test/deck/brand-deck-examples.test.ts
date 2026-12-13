@@ -17,9 +17,10 @@ import { hasReference, referencePath } from '../support/reference';
 import { spawnSync } from '../support/spawn';
 import { tempDir } from '../support/project';
 import { starterProject } from '../support/init-project';
+import { acmeChecksProject } from '../support/acme-checks';
 
-// The deck of the real brands: the starter `blazon init` writes, and Auth0's, which has pages, sections, grids, print values and
-// 78 slides. These are the cases of test/deck/brand-deck.test.ts that read the PDF of a real brand, which tested the Python deck
+// The deck of the real brands: the starter `blazon init` writes, the tracked Acme fixture, and Auth0's, which has pages, sections, grids,
+// print values and 78 slides. These are the cases of test/deck/brand-deck.test.ts that read the PDF of a real brand, which tested the Python deck
 // before it was ported: the plugin, as blazon starts it, in a real browser.
 
 const ENTRY = path.join(REPO, 'src/shipped/brand-deck/main.ts');
@@ -63,18 +64,20 @@ const HAS_AUTH0 = hasReference('examples/auth0');
 
 describe('the HTML of the real brands', () => {
   let starter: Site;
+  let acme: Site;
   let auth0: Site;
 
   beforeAll(async () => {
     starter = await built(await starterProject());
+    acme = await built(acmeChecksProject());
     if (!HAS_AUTH0) return;
     const auth0Root = tempDir('blazon-deck-auth0-');
     fs.cpSync(referencePath('examples/auth0'), auth0Root, { recursive: true, filter: (src) => !/[\\/](dist|node_modules)$/.test(src) });
     auth0 = await built(auth0Root);
   }, 240_000);
 
-  it('sets no text below 10 points and the footer at 10, in the starter and in Auth0', () => {
-    for (const site of HAS_AUTH0 ? [starter, auth0] : [starter]) {
+  it('sets no text below 10 points and the footer at 10, in the starter, in Acme and in Auth0', () => {
+    for (const site of HAS_AUTH0 ? [starter, acme, auth0] : [starter, acme]) {
       const brand = readBrand(site.brand);
       const measure = new Measure();
       const painter = new Painter({ brand, measure, images: new Images(measure), table: FontTable.scan([]), siteDir: site.siteDir });
@@ -107,6 +110,39 @@ describe('the HTML of the real brands', () => {
       expect(text).toContain('Clear space');
       expect(text).toContain('Type scale');
       expect(text).toMatch(/Signal|Orange|Graphite/);
+    }, 240_000);
+
+    it('draws the figures of the `blazon:assets` directives of Acme as a grid slide: the heading above them, and each title under its picture', () => {
+      const { pages } = deckOf(acme);
+      // docs/02-logo.md: "## The badge" holds `blazon:assets logo-usage badge badge-applications`
+      expect(
+        pages.find((page) => page.includes('The badge') && page.includes('Badge applications')),
+        'a grid slide titled The badge with both captions',
+      ).toBeDefined();
+    }, 240_000);
+
+    it('states the Acme print values and logo rules on the right pages, and the whole palette', () => {
+      const { pages } = deckOf(acme);
+      const colors = pages.filter((page) => page.includes('#2F5BEA'));
+      expect(colors.length).toBeGreaterThan(0);
+      expect(colors[0]).toContain('CMYK 82 63 0 0');
+      expect(colors[0]).toContain('PMS 2727 C');
+      const logo = pages.find((page) => page.includes('Clear space') && page.includes('20px'));
+      expect(logo, 'a logo page with the 20px clear space').toBeDefined();
+      expect(logo).toContain('top-left, bottom-left');
+      // Every color of the palette is in the deck
+      const palette = acme.brand.tokens.filter((t: any) => t.type === 'color' && !t.aliasOf);
+      expect(palette.length).toBeGreaterThan(0);
+      for (const t of palette) expect(pages.join('\n'), t.path).toContain(String(t.value).toUpperCase());
+    }, 240_000);
+
+    it('draws every Acme page', () => {
+      const { pages } = deckOf(acme);
+      for (const p of acme.brand.pages)
+        expect(
+          pages.some((page) => page.includes(p.title)),
+          p.title,
+        ).toBe(true);
     }, 240_000);
 
     it.skipIf(!HAS_AUTH0)(

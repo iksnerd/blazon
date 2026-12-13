@@ -230,8 +230,9 @@ describe('check on a family that nothing loads', () => {
     const { ROOT } = await import('../support/spec-helpers.js');
     const { starterProject } = await import('../support/init-project.js');
     const { hasReference, referencePath } = await import('../support/reference.js');
+    const { acmeChecksProject } = await import('../support/acme-checks.js');
     const reference = hasReference('examples/slack') ? [referencePath('examples/slack')] : [];
-    for (const dir of ['examples/blazon', ...reference, await starterProject()]) {
+    for (const dir of ['examples/blazon', ...reference, await starterProject(), acmeChecksProject()]) {
       const root = path.resolve(ROOT, dir);
       expect(codes((await compileBlazonData(await loadConfig(root), root)).findings), dir).toEqual([]);
     }

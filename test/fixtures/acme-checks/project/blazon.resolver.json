@@ -1,0 +1,21 @@
+{
+  "version": "2025.10",
+  "sets": {
+    "base": {
+      "sources": [{ "$ref": "tokens/colors.json" }, { "$ref": "tokens/typography.json" }]
+    }
+  },
+  "modifiers": {
+    "locale": {
+      "description": "English is the default. Each other locale changes the one token its script or language needs.",
+      "contexts": {
+        "en": [],
+        "ja": [{ "$ref": "tokens/locale/ja.json" }],
+        "de": [{ "$ref": "tokens/locale/de.json" }],
+        "fr": [{ "$ref": "tokens/locale/fr.json" }]
+      },
+      "default": "en"
+    }
+  },
+  "resolutionOrder": [{ "$ref": "#/sets/base" }, { "$ref": "#/modifiers/locale" }]
+}

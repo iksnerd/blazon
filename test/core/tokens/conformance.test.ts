@@ -8,6 +8,7 @@ import { formatBrandJson } from '../../../src/core/brand/export.js';
 import { BRAND_SCHEMA } from '../../../src/core/brand/schema.js';
 import { BLAZON_LOCK, blazonPinFindings, writeBlazonPin, type BlazonIdentity } from '../../../src/core/blazon-pin.js';
 import { copyProject } from '../../support/examples';
+import { acmeChecksProject, ACME_CHECKS_GOLDEN } from '../../support/acme-checks';
 import { tempDir } from '../../support/project';
 import { REPO } from '../../support/paths';
 import { hasReference, referencePath } from '../../support/reference';
@@ -83,6 +84,45 @@ describe.skipIf(!PRESENT)('conformance: the reference brand (docs/personal/refer
     // validated as written, with its generator: the golden has it removed, and the schema requires it
     expect(validBrandJson(JSON.parse(written)), JSON.stringify(validBrandJson.errors)).toBe(true);
     // the same file with a generator, as another build writes it, compares equal once it is removed
+    const stamped = JSON.stringify({ ...JSON.parse(written), generator: { name: 'blazon', commit: 'a'.repeat(40), dirty: true } });
+    expect(brandJsonGolden(stamped).text).toBe(text);
+  });
+});
+
+// The tracked Acme fixture (test/fixtures/acme-checks), which runs everywhere: a palette with print values, locale contexts, a
+// display family the book cannot load, logo rules and PNG figures. It is invented, so its goldens are tracked beside it.
+describe('conformance: the Acme fixture', async () => {
+  const root = acmeChecksProject();
+  const outDir = tempDir();
+  const config = { ...(await loadConfig(root)), tokensOutDir: outDir };
+  const data = await compileBlazonData(config, root);
+  const emitted = await emitTokenOutputs(data, config, root);
+
+  it.each([
+    ['theme.css', emitted.cssPath],
+    ['typography.css', emitted.typographyPath!],
+    ['tokens.ts', emitted.tsPath],
+    ['tokens.json', emitted.jsonPath],
+    ['tokens.locale.ja.json', path.join(outDir, 'tokens.locale.ja.json')],
+  ])('emits %s', (name, file) => {
+    matchGolden(name, fs.readFileSync(file, 'utf-8'), ACME_CHECKS_GOLDEN);
+  });
+
+  it('reports exactly the one asset that still needs review, on its page too, in every locale', () => {
+    const findings = findingsOf(data);
+    matchGolden('check.json', `${JSON.stringify(findings, null, 2)}\n`, ACME_CHECKS_GOLDEN);
+    // by name, so the golden cannot be regenerated into a different story without this failing
+    expect(findings).toEqual([
+      { code: 'page-review-pending', severity: 'warning', path: '02-logo.md' },
+      { code: 'review-pending', severity: 'warning', path: 'logos/acme-black' },
+    ]);
+  });
+
+  it('exports the brand.json in the golden, whatever the blazon build that wrote it', () => {
+    const written = formatBrandJson(data, config, root);
+    const { text } = brandJsonGolden(written);
+    matchGolden('brand.json', text, ACME_CHECKS_GOLDEN);
+    expect(validBrandJson(JSON.parse(written)), JSON.stringify(validBrandJson.errors)).toBe(true);
     const stamped = JSON.stringify({ ...JSON.parse(written), generator: { name: 'blazon', commit: 'a'.repeat(40), dirty: true } });
     expect(brandJsonGolden(stamped).text).toBe(text);
   });

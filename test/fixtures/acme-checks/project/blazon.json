@@ -1,0 +1,33 @@
+{
+  "title": "Acme Brand Book",
+  "description": "A small invented brand that exercises the checks, the exports and the plugins in blazon's own tests.",
+  "sections": ["intro", "logo", "color", "typography"],
+  "tokensDir": "./tokens",
+  "docsDir": "./docs",
+  "assetsDir": "./assets",
+  "outDir": "./dist/site",
+  "tokensOutDir": "./dist/tokens",
+  "port": 3000,
+  "logo": {
+    "onLight": "./assets/logos/acme-black.svg",
+    "onDark": "./assets/logos/acme-white.svg"
+  },
+  "theme": {
+    "background": "surface.background",
+    "canvas": "surface.canvas",
+    "text": "text.primary",
+    "muted": "text.muted",
+    "border": "rule.default",
+    "accent": "interactive.primary",
+    "accentText": "text.onAccent",
+    "inverse": "surface.inverse",
+    "inverseText": "text.inverse",
+    "fontDisplay": "font.family.display",
+    "fontBody": "font.family.body",
+    "fontMono": "font.family.mono"
+  },
+  "plugins": [
+    { "name": "blazon.brand-deck", "env": ["BLAZON_CHROME", "BLAZON_DECK_FONTS", "HOME", "TMPDIR"] },
+    { "name": "blazon.print-book", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] }
+  ]
+}

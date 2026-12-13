@@ -1,0 +1,8 @@
+{
+  "description": "The peak alone, for favicons and small sizes.",
+  "lockup": "mark",
+  "background": "light",
+  "unit": { "value": 20, "unit": "px" },
+  "clearSpace": { "units": 1 },
+  "review": { "status": "ok", "note": "Same drawing as the Navy file" }
+}

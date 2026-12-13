@@ -1,0 +1,45 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$extensions": { "dev.blazon": { "tier": "primitive" } },
+      "display": {
+        "$value": ["Acme Display", "Helvetica Neue", "Arial", "sans-serif"],
+        "$description": "Headlines. A commercial family the book cannot load, so the brand book falls back to the stack",
+        "$extensions": { "dev.blazon": { "webFont": false } }
+      },
+      "body": {
+        "$value": ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        "$description": "Reading text in the system's own font: nothing to load"
+      },
+      "mono": {
+        "$value": ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+        "$description": "Code and file names"
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "$extensions": { "dev.blazon": { "tier": "primitive" } },
+    "h1": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": { "value": 40, "unit": "px" },
+        "fontWeight": 700,
+        "letterSpacing": { "value": -0.01, "unit": "em" },
+        "lineHeight": 1.1
+      },
+      "$description": "40/44px"
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": { "value": 16, "unit": "px" },
+        "fontWeight": 400,
+        "letterSpacing": { "value": 0, "unit": "em" },
+        "lineHeight": 1.5
+      },
+      "$description": "16/24px"
+    }
+  }
+}

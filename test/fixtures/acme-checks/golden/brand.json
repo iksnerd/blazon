@@ -1,0 +1,1213 @@
+{
+  "$schema": "brand.schema.json",
+  "format": "blazon-brand",
+  "version": 2,
+  "brand": {
+    "title": "Acme Brand Book",
+    "description": "A small invented brand that exercises the checks, the exports and the plugins in blazon's own tests."
+  },
+  "theme": {
+    "roles": {
+      "background": "#F7F5F0",
+      "canvas": "#E4E1D8",
+      "text": "#121826",
+      "muted": "#566074",
+      "border": "#121826",
+      "accent": "#2F5BEA",
+      "accentText": "#F7F5F0",
+      "inverse": "#16224D",
+      "inverseText": "#F7F5F0",
+      "fontDisplay": "'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+      "fontBody": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "fontMono": "ui-monospace, SFMono-Regular, Menlo, monospace"
+    },
+    "tokens": {
+      "background": "surface.background",
+      "canvas": "surface.canvas",
+      "text": "text.primary",
+      "muted": "text.muted",
+      "border": "rule.default",
+      "accent": "interactive.primary",
+      "accentText": "text.onAccent",
+      "inverse": "surface.inverse",
+      "inverseText": "text.inverse",
+      "fontDisplay": "font.family.display",
+      "fontBody": "font.family.body",
+      "fontMono": "font.family.mono"
+    },
+    "fonts": []
+  },
+  "logo": {
+    "onLight": "brand-assets/logos/acme-black.svg",
+    "onDark": "brand-assets/logos/acme-white.svg"
+  },
+  "vocabulary": {
+    "lockups": [
+      "horizontal",
+      "stacked",
+      "mark",
+      "wordmark"
+    ],
+    "usageRoles": [
+      "text",
+      "background",
+      "border",
+      "icon",
+      "illustration",
+      "accent",
+      "interactive"
+    ]
+  },
+  "sections": [
+    {
+      "id": "intro",
+      "title": "Introduction",
+      "standard": true
+    },
+    {
+      "id": "logo",
+      "title": "Logo",
+      "standard": true
+    },
+    {
+      "id": "color",
+      "title": "Color",
+      "standard": true
+    },
+    {
+      "id": "typography",
+      "title": "Typography",
+      "standard": true
+    },
+    {
+      "id": "icons",
+      "title": "Icons",
+      "standard": true
+    },
+    {
+      "id": "illustration",
+      "title": "Illustration",
+      "standard": true
+    },
+    {
+      "id": "photography",
+      "title": "Photography",
+      "standard": true
+    },
+    {
+      "id": "patterns",
+      "title": "Patterns",
+      "standard": true
+    },
+    {
+      "id": "3d",
+      "title": "3D graphics",
+      "standard": true
+    },
+    {
+      "id": "diagrams",
+      "title": "Diagrams",
+      "standard": true
+    },
+    {
+      "id": "motion",
+      "title": "Motion",
+      "standard": true
+    },
+    {
+      "id": "layout",
+      "title": "Layout",
+      "standard": true
+    },
+    {
+      "id": "social",
+      "title": "Social",
+      "standard": true
+    },
+    {
+      "id": "applications",
+      "title": "Applications",
+      "standard": true
+    }
+  ],
+  "tokens": [
+    {
+      "path": "color.brand.cobalt",
+      "type": "color",
+      "value": "#2F5BEA",
+      "resolvedValue": "#2F5BEA",
+      "rawValue": "#2F5BEA",
+      "description": "Cobalt: the brand color, for actions and the mark",
+      "cssVariable": "--color-brand-cobalt",
+      "sourceFile": "tokens/colors.json",
+      "extensions": {
+        "dev.blazon": {
+          "print": {
+            "cmyk": [
+              82,
+              63,
+              0,
+              0
+            ],
+            "pms": "2727 C"
+          }
+        }
+      },
+      "blazon": {
+        "tier": "primitive",
+        "print": {
+          "cmyk": [
+            82,
+            63,
+            0,
+            0
+          ],
+          "pms": "2727 C"
+        }
+      }
+    },
+    {
+      "path": "color.brand.navy",
+      "type": "color",
+      "value": "#16224D",
+      "resolvedValue": "#16224D",
+      "rawValue": "#16224D",
+      "description": "Navy: dark surfaces and the logo on light",
+      "cssVariable": "--color-brand-navy",
+      "sourceFile": "tokens/colors.json",
+      "extensions": {
+        "dev.blazon": {
+          "print": {
+            "cmyk": [
+              100,
+              92,
+              38,
+              36
+            ],
+            "pms": "2766 C"
+          }
+        }
+      },
+      "blazon": {
+        "tier": "primitive",
+        "print": {
+          "cmyk": [
+            100,
+            92,
+            38,
+            36
+          ],
+          "pms": "2766 C"
+        }
+      }
+    },
+    {
+      "path": "color.neutral.ink",
+      "type": "color",
+      "value": "#121826",
+      "resolvedValue": "#121826",
+      "rawValue": "#121826",
+      "description": "Ink: text in the light theme",
+      "cssVariable": "--color-neutral-ink",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "color.neutral.slate",
+      "type": "color",
+      "value": "#566074",
+      "resolvedValue": "#566074",
+      "rawValue": "#566074",
+      "description": "Slate: muted text and quiet rules",
+      "cssVariable": "--color-neutral-slate",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "color.neutral.mist",
+      "type": "color",
+      "value": "#E4E1D8",
+      "resolvedValue": "#E4E1D8",
+      "rawValue": "#E4E1D8",
+      "description": "Mist: the canvas",
+      "cssVariable": "--color-neutral-mist",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "color.neutral.paper",
+      "type": "color",
+      "value": "#F7F5F0",
+      "resolvedValue": "#F7F5F0",
+      "rawValue": "#F7F5F0",
+      "description": "Paper: the page",
+      "cssVariable": "--color-neutral-paper",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "color.accent.coral",
+      "type": "color",
+      "value": "#FF6B4A",
+      "resolvedValue": "#FF6B4A",
+      "rawValue": "#FF6B4A",
+      "description": "Coral: one small spot of warmth, never text",
+      "cssVariable": "--color-accent-coral",
+      "sourceFile": "tokens/colors.json",
+      "extensions": {
+        "dev.blazon": {
+          "logo": {
+            "deny": [
+              "onLight",
+              "onDark"
+            ],
+            "reason": "The mark has no coral, so it would not stand out on it"
+          }
+        }
+      },
+      "blazon": {
+        "tier": "primitive",
+        "usage": {
+          "deny": [
+            "text"
+          ]
+        },
+        "logo": {
+          "deny": [
+            "onLight",
+            "onDark"
+          ],
+          "reason": "The mark has no coral, so it would not stand out on it"
+        }
+      }
+    },
+    {
+      "path": "text.primary",
+      "type": "color",
+      "value": "#121826",
+      "resolvedValue": "#121826",
+      "rawValue": "{color.neutral.ink}",
+      "aliasOf": "color.neutral.ink",
+      "cssVariable": "--text-primary",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "text"
+      }
+    },
+    {
+      "path": "text.muted",
+      "type": "color",
+      "value": "#566074",
+      "resolvedValue": "#566074",
+      "rawValue": "{color.neutral.slate}",
+      "aliasOf": "color.neutral.slate",
+      "cssVariable": "--text-muted",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "text"
+      }
+    },
+    {
+      "path": "text.inverse",
+      "type": "color",
+      "value": "#F7F5F0",
+      "resolvedValue": "#F7F5F0",
+      "rawValue": "{color.neutral.paper}",
+      "aliasOf": "color.neutral.paper",
+      "cssVariable": "--text-inverse",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "text"
+      }
+    },
+    {
+      "path": "text.onAccent",
+      "type": "color",
+      "value": "#F7F5F0",
+      "resolvedValue": "#F7F5F0",
+      "rawValue": "{color.neutral.paper}",
+      "aliasOf": "color.neutral.paper",
+      "cssVariable": "--text-on-accent",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "text"
+      }
+    },
+    {
+      "path": "surface.background",
+      "type": "color",
+      "value": "#F7F5F0",
+      "resolvedValue": "#F7F5F0",
+      "rawValue": "{color.neutral.paper}",
+      "aliasOf": "color.neutral.paper",
+      "cssVariable": "--surface-background",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    {
+      "path": "surface.canvas",
+      "type": "color",
+      "value": "#E4E1D8",
+      "resolvedValue": "#E4E1D8",
+      "rawValue": "{color.neutral.mist}",
+      "aliasOf": "color.neutral.mist",
+      "cssVariable": "--surface-canvas",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    {
+      "path": "surface.inverse",
+      "type": "color",
+      "value": "#16224D",
+      "resolvedValue": "#16224D",
+      "rawValue": "{color.brand.navy}",
+      "aliasOf": "color.brand.navy",
+      "cssVariable": "--surface-inverse",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    {
+      "path": "interactive.primary",
+      "type": "color",
+      "value": "#2F5BEA",
+      "resolvedValue": "#2F5BEA",
+      "rawValue": "{color.brand.cobalt}",
+      "aliasOf": "color.brand.cobalt",
+      "cssVariable": "--interactive-primary",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "interactive"
+      }
+    },
+    {
+      "path": "rule.default",
+      "type": "color",
+      "value": "#121826",
+      "resolvedValue": "#121826",
+      "rawValue": "{color.neutral.ink}",
+      "aliasOf": "color.neutral.ink",
+      "cssVariable": "--rule-default",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    {
+      "path": "rule.quiet",
+      "type": "color",
+      "value": "#566074",
+      "resolvedValue": "#566074",
+      "rawValue": "{color.neutral.slate}",
+      "aliasOf": "color.neutral.slate",
+      "cssVariable": "--rule-quiet",
+      "sourceFile": "tokens/colors.json",
+      "blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    {
+      "path": "font.family.display",
+      "type": "fontFamily",
+      "value": "'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+      "resolvedValue": [
+        "Acme Display",
+        "Helvetica Neue",
+        "Arial",
+        "sans-serif"
+      ],
+      "rawValue": [
+        "Acme Display",
+        "Helvetica Neue",
+        "Arial",
+        "sans-serif"
+      ],
+      "description": "Headlines. A commercial family the book cannot load, so the brand book falls back to the stack",
+      "cssVariable": "--font-family-display",
+      "sourceFile": "tokens/typography.json",
+      "extensions": {
+        "dev.blazon": {
+          "webFont": false
+        }
+      },
+      "blazon": {
+        "tier": "primitive",
+        "webFont": false
+      }
+    },
+    {
+      "path": "font.family.body",
+      "type": "fontFamily",
+      "value": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "resolvedValue": [
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "rawValue": [
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "sans-serif"
+      ],
+      "description": "Reading text in the system's own font: nothing to load",
+      "cssVariable": "--font-family-body",
+      "sourceFile": "tokens/typography.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "font.family.mono",
+      "type": "fontFamily",
+      "value": "ui-monospace, SFMono-Regular, Menlo, monospace",
+      "resolvedValue": [
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "monospace"
+      ],
+      "rawValue": [
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "monospace"
+      ],
+      "description": "Code and file names",
+      "cssVariable": "--font-family-mono",
+      "sourceFile": "tokens/typography.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "type.h1",
+      "type": "typography",
+      "value": "700 40px/1.1 'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+      "resolvedValue": {
+        "fontFamily": [
+          "Acme Display",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif"
+        ],
+        "fontSize": {
+          "value": 40,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.01,
+          "unit": "em"
+        },
+        "lineHeight": 1.1
+      },
+      "rawValue": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 40,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.01,
+          "unit": "em"
+        },
+        "lineHeight": 1.1
+      },
+      "parts": {
+        "fontFamily": "'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+        "fontSize": "40px",
+        "fontWeight": 700,
+        "letterSpacing": "-0.01em",
+        "lineHeight": 1.1
+      },
+      "description": "40/44px",
+      "cssVariable": "--type-h1",
+      "sourceFile": "tokens/typography.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "type.body",
+      "type": "typography",
+      "value": "400 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "resolvedValue": {
+        "fontFamily": [
+          "system-ui",
+          "-apple-system",
+          "Segoe UI",
+          "sans-serif"
+        ],
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      },
+      "rawValue": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      },
+      "parts": {
+        "fontFamily": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "letterSpacing": "0em",
+        "lineHeight": 1.5
+      },
+      "description": "16/24px",
+      "cssVariable": "--type-body",
+      "sourceFile": "tokens/typography.json",
+      "blazon": {
+        "tier": "primitive"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "path": "color",
+      "description": "Six colors. Semantic roles alias them.",
+      "blazon": {
+        "tier": "primitive",
+        "proportion": {
+          "color.neutral": 0.7,
+          "color.brand": 0.25,
+          "color.accent": 0.05
+        }
+      }
+    },
+    {
+      "path": "color.accent",
+      "blazon": {
+        "usage": {
+          "deny": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "path": "text",
+      "blazon": {
+        "tier": "semantic",
+        "role": "text",
+        "pairs": [
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.background}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.canvas}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.muted}",
+            "bg": "{surface.background}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.onAccent}",
+            "bg": "{interactive.primary}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.inverse}",
+            "bg": "{surface.inverse}",
+            "min": "AAA"
+          }
+        ]
+      }
+    },
+    {
+      "path": "surface",
+      "blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    {
+      "path": "interactive",
+      "blazon": {
+        "tier": "semantic",
+        "role": "interactive"
+      }
+    },
+    {
+      "path": "rule",
+      "blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    {
+      "path": "font.family",
+      "blazon": {
+        "tier": "primitive"
+      }
+    },
+    {
+      "path": "type",
+      "blazon": {
+        "tier": "primitive"
+      }
+    }
+  ],
+  "modifiers": [
+    {
+      "name": "locale",
+      "default": "en",
+      "contexts": [
+        "en",
+        "ja",
+        "de",
+        "fr"
+      ]
+    }
+  ],
+  "contexts": [
+    {
+      "modifier": "locale",
+      "context": "ja",
+      "selector": ":lang(ja)",
+      "tokens": [
+        {
+          "path": "font.family.body",
+          "type": "fontFamily",
+          "value": "'Hiragino Sans', 'Yu Gothic', sans-serif",
+          "resolvedValue": [
+            "Hiragino Sans",
+            "Yu Gothic",
+            "sans-serif"
+          ],
+          "rawValue": [
+            "Hiragino Sans",
+            "Yu Gothic",
+            "sans-serif"
+          ],
+          "cssVariable": "--font-family-body",
+          "sourceFile": "tokens/locale/ja.json",
+          "blazon": {
+            "tier": "primitive"
+          }
+        },
+        {
+          "path": "type.body",
+          "type": "typography",
+          "value": "400 16px/1.5 'Hiragino Sans', 'Yu Gothic', sans-serif",
+          "resolvedValue": {
+            "fontFamily": [
+              "Hiragino Sans",
+              "Yu Gothic",
+              "sans-serif"
+            ],
+            "fontSize": {
+              "value": 16,
+              "unit": "px"
+            },
+            "fontWeight": 400,
+            "letterSpacing": {
+              "value": 0,
+              "unit": "em"
+            },
+            "lineHeight": 1.5
+          },
+          "rawValue": {
+            "fontFamily": "{font.family.body}",
+            "fontSize": {
+              "value": 16,
+              "unit": "px"
+            },
+            "fontWeight": 400,
+            "letterSpacing": {
+              "value": 0,
+              "unit": "em"
+            },
+            "lineHeight": 1.5
+          },
+          "parts": {
+            "fontFamily": "'Hiragino Sans', 'Yu Gothic', sans-serif",
+            "fontSize": "16px",
+            "fontWeight": 400,
+            "letterSpacing": "0em",
+            "lineHeight": 1.5
+          },
+          "description": "16/24px",
+          "cssVariable": "--type-body",
+          "sourceFile": "tokens/typography.json",
+          "blazon": {
+            "tier": "primitive"
+          }
+        }
+      ]
+    },
+    {
+      "modifier": "locale",
+      "context": "de",
+      "selector": ":lang(de)",
+      "tokens": [
+        {
+          "path": "type.body",
+          "type": "typography",
+          "value": "400 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif",
+          "resolvedValue": {
+            "fontFamily": [
+              "system-ui",
+              "-apple-system",
+              "Segoe UI",
+              "sans-serif"
+            ],
+            "fontSize": {
+              "value": 16,
+              "unit": "px"
+            },
+            "fontWeight": 400,
+            "letterSpacing": {
+              "value": 0,
+              "unit": "em"
+            },
+            "lineHeight": 1.6
+          },
+          "rawValue": {
+            "fontFamily": "{font.family.body}",
+            "fontSize": {
+              "value": 16,
+              "unit": "px"
+            },
+            "fontWeight": 400,
+            "letterSpacing": {
+              "value": 0,
+              "unit": "em"
+            },
+            "lineHeight": 1.6
+          },
+          "parts": {
+            "fontFamily": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+            "fontSize": "16px",
+            "fontWeight": 400,
+            "letterSpacing": "0em",
+            "lineHeight": 1.6
+          },
+          "cssVariable": "--type-body",
+          "sourceFile": "tokens/locale/de.json",
+          "blazon": {
+            "tier": "primitive"
+          }
+        }
+      ]
+    },
+    {
+      "modifier": "locale",
+      "context": "fr",
+      "selector": ":lang(fr)",
+      "tokens": [
+        {
+          "path": "type.h1",
+          "type": "typography",
+          "value": "700 36px/1.1 'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+          "resolvedValue": {
+            "fontFamily": [
+              "Acme Display",
+              "Helvetica Neue",
+              "Arial",
+              "sans-serif"
+            ],
+            "fontSize": {
+              "value": 36,
+              "unit": "px"
+            },
+            "fontWeight": 700,
+            "letterSpacing": {
+              "value": -0.01,
+              "unit": "em"
+            },
+            "lineHeight": 1.1
+          },
+          "rawValue": {
+            "fontFamily": "{font.family.display}",
+            "fontSize": {
+              "value": 36,
+              "unit": "px"
+            },
+            "fontWeight": 700,
+            "letterSpacing": {
+              "value": -0.01,
+              "unit": "em"
+            },
+            "lineHeight": 1.1
+          },
+          "parts": {
+            "fontFamily": "'Acme Display', 'Helvetica Neue', Arial, sans-serif",
+            "fontSize": "36px",
+            "fontWeight": 700,
+            "letterSpacing": "-0.01em",
+            "lineHeight": 1.1
+          },
+          "cssVariable": "--type-h1",
+          "sourceFile": "tokens/locale/fr.json",
+          "blazon": {
+            "tier": "primitive"
+          }
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "slug": "intro",
+      "sourceFile": "01-intro.md",
+      "title": "About Acme",
+      "order": 1,
+      "meta": {
+        "title": "About Acme",
+        "order": 1,
+        "group": "Foundations",
+        "cover": "accent",
+        "description": "What Acme is and how this book is used.",
+        "section": "intro"
+      },
+      "sections": [
+        "intro"
+      ],
+      "markdown": "\n## What Acme is\n\nAcme is an invented company. This book exists so that blazon's tests have a small, complete brand to check, export and print.\n\n## How to use this book\n\nColors and type come from the files in `tokens/`. If a page and a token disagree, the token is right.\n",
+      "directives": []
+    },
+    {
+      "slug": "logo",
+      "sourceFile": "02-logo.md",
+      "title": "Logotype",
+      "order": 2,
+      "meta": {
+        "title": "Logotype",
+        "order": 2,
+        "group": "System elements",
+        "cover": "inverse",
+        "description": "A peak and a lowercase wordmark.",
+        "section": "logo"
+      },
+      "sections": [
+        "logo"
+      ],
+      "markdown": "\n## Usage\n\nNavy on light surfaces, Paper on dark ones.\n\n<!-- blazon:logo-usage -->\n\n<!-- blazon:assets logos -->\n\n<!-- blazon:logo-on color.neutral.paper color.brand.navy -->\n\n## Clear space\n\nKeep one unit, 20px at the file's size, clear on every side. The file is never shown below 24px high.\n\n<!-- blazon:logo-space logos -->\n\n## Lockups\n\n<!-- blazon:logo-lockups logos -->\n\n## Partnership lockup\n\nA partner mark sits beside the logo with the same clear space between them.\n\n## The badge\n\n<!-- blazon:assets logo-usage badge badge-applications -->\n\n## Placement\n\n<!-- blazon:logo-placement logos/acme-black -->\n",
+      "directives": [
+        {
+          "name": "logo-usage",
+          "args": []
+        },
+        {
+          "name": "assets",
+          "args": [
+            "logos"
+          ]
+        },
+        {
+          "name": "logo-on",
+          "args": [
+            "color.neutral.paper",
+            "color.brand.navy"
+          ]
+        },
+        {
+          "name": "logo-space",
+          "args": [
+            "logos"
+          ]
+        },
+        {
+          "name": "logo-lockups",
+          "args": [
+            "logos"
+          ]
+        },
+        {
+          "name": "assets",
+          "args": [
+            "logo-usage",
+            "badge",
+            "badge-applications"
+          ]
+        },
+        {
+          "name": "logo-placement",
+          "args": [
+            "logos/acme-black"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "color",
+      "sourceFile": "03-color.md",
+      "title": "Color",
+      "order": 3,
+      "meta": {
+        "title": "Color",
+        "order": 3,
+        "group": "System elements",
+        "cover": "canvas",
+        "description": "Cobalt and Navy lead. Coral is a small spot, never text.",
+        "section": "color"
+      },
+      "sections": [
+        "color"
+      ],
+      "markdown": "\n## The palette\n\n<!-- blazon:tokens color.brand color.neutral color.accent -->\n\n## Contrast pairs\n\n<!-- blazon:tokens text surface -->\n",
+      "directives": [
+        {
+          "name": "tokens",
+          "args": [
+            "color.brand",
+            "color.neutral",
+            "color.accent"
+          ]
+        },
+        {
+          "name": "tokens",
+          "args": [
+            "text",
+            "surface"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "type",
+      "sourceFile": "04-type.md",
+      "title": "Type",
+      "order": 4,
+      "meta": {
+        "title": "Type",
+        "order": 4,
+        "group": "System elements",
+        "cover": "canvas",
+        "description": "One display family and the system font for reading.",
+        "section": "typography"
+      },
+      "sections": [
+        "typography"
+      ],
+      "markdown": "\n## Families\n\n<!-- blazon:tokens font -->\n\n## Scale\n\n<!-- blazon:tokens type -->\n",
+      "directives": [
+        {
+          "name": "tokens",
+          "args": [
+            "font"
+          ]
+        },
+        {
+          "name": "tokens",
+          "args": [
+            "type"
+          ]
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "logo-usage/badge-applications",
+      "name": "badge-applications",
+      "category": "logo-usage",
+      "file": "brand-assets/logo-usage/badge-applications.png",
+      "format": "png",
+      "mediaType": "image/png",
+      "bytes": 654,
+      "width": 320,
+      "height": 180,
+      "meta": {
+        "title": "Badge applications",
+        "alt": "A navy square on a mist ground",
+        "description": "The badge on a printed card.",
+        "background": "light"
+      }
+    },
+    {
+      "id": "logo-usage/badge",
+      "name": "badge",
+      "category": "logo-usage",
+      "file": "brand-assets/logo-usage/badge.png",
+      "format": "png",
+      "mediaType": "image/png",
+      "bytes": 654,
+      "width": 320,
+      "height": 180,
+      "meta": {
+        "title": "Badge",
+        "alt": "A blue square on a pale ground",
+        "description": "The badge on a light ground.",
+        "background": "light"
+      }
+    },
+    {
+      "id": "logos/acme-black",
+      "name": "acme-black",
+      "category": "logos",
+      "file": "brand-assets/logos/acme-black.svg",
+      "format": "svg",
+      "mediaType": "image/svg+xml",
+      "bytes": 425,
+      "width": 400,
+      "height": 80,
+      "meta": {
+        "unit": {
+          "value": 20,
+          "unit": "px"
+        },
+        "description": "Navy on light surfaces: the peak and the wordmark.",
+        "background": "light",
+        "clearSpace": {
+          "units": 1
+        },
+        "minSize": {
+          "height": {
+            "value": 24,
+            "unit": "px"
+          }
+        },
+        "replacedBelow": {
+          "width": {
+            "value": 30,
+            "unit": "px"
+          },
+          "by": "logos/acme-mark"
+        },
+        "lockup": "horizontal",
+        "placement": [
+          "top-left",
+          "bottom-left"
+        ],
+        "review": {
+          "status": "needs-review",
+          "note": "Drawn for the fixture; a designer has not signed it off"
+        }
+      }
+    },
+    {
+      "id": "logos/acme-mark",
+      "name": "acme-mark",
+      "category": "logos",
+      "file": "brand-assets/logos/acme-mark.svg",
+      "format": "svg",
+      "mediaType": "image/svg+xml",
+      "bytes": 224,
+      "width": 80,
+      "height": 80,
+      "meta": {
+        "unit": {
+          "value": 20,
+          "unit": "px"
+        },
+        "description": "The peak alone, for favicons and small sizes.",
+        "background": "light",
+        "clearSpace": {
+          "units": 1
+        },
+        "lockup": "mark",
+        "review": {
+          "status": "ok",
+          "note": "Same drawing as the Navy file"
+        }
+      }
+    },
+    {
+      "id": "logos/acme-white",
+      "name": "acme-white",
+      "category": "logos",
+      "file": "brand-assets/logos/acme-white.svg",
+      "format": "svg",
+      "mediaType": "image/svg+xml",
+      "bytes": 425,
+      "width": 400,
+      "height": 80,
+      "meta": {
+        "unit": {
+          "value": 20,
+          "unit": "px"
+        },
+        "description": "Paper on dark surfaces.",
+        "background": "dark",
+        "clearSpace": {
+          "units": 1
+        },
+        "minSize": {
+          "height": {
+            "value": 24,
+            "unit": "px"
+          }
+        },
+        "lockup": "horizontal",
+        "review": {
+          "status": "ok",
+          "note": "Same drawing as the Navy file"
+        }
+      }
+    }
+  ],
+  "categories": [
+    {
+      "category": "logos",
+      "label": "Logos"
+    },
+    {
+      "category": "logo-usage",
+      "label": "Logo usage"
+    }
+  ],
+  "iconSets": [],
+  "findings": [
+    {
+      "code": "page-review-pending",
+      "severity": "warning",
+      "path": "02-logo.md",
+      "message": "Shows 1 asset still marked needs-review: logos/acme-black"
+    },
+    {
+      "code": "review-pending",
+      "severity": "warning",
+      "path": "logos/acme-black",
+      "message": "Drawn for the fixture; a designer has not signed it off",
+      "file": "assets/logos/acme-black.svg"
+    }
+  ]
+}

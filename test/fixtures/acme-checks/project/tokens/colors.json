@@ -1,0 +1,73 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "Six colors. Semantic roles alias them.",
+    "$extensions": {
+      "dev.blazon": { "tier": "primitive", "proportion": { "color.neutral": 0.7, "color.brand": 0.25, "color.accent": 0.05 } }
+    },
+    "brand": {
+      "cobalt": {
+        "$value": "#2F5BEA",
+        "$description": "Cobalt: the brand color, for actions and the mark",
+        "$extensions": { "dev.blazon": { "print": { "cmyk": [82, 63, 0, 0], "pms": "2727 C" } } }
+      },
+      "navy": {
+        "$value": "#16224D",
+        "$description": "Navy: dark surfaces and the logo on light",
+        "$extensions": { "dev.blazon": { "print": { "cmyk": [100, 92, 38, 36], "pms": "2766 C" } } }
+      }
+    },
+    "neutral": {
+      "ink": { "$value": "#121826", "$description": "Ink: text in the light theme" },
+      "slate": { "$value": "#566074", "$description": "Slate: muted text and quiet rules" },
+      "mist": { "$value": "#E4E1D8", "$description": "Mist: the canvas" },
+      "paper": { "$value": "#F7F5F0", "$description": "Paper: the page" }
+    },
+    "accent": {
+      "$extensions": { "dev.blazon": { "usage": { "deny": ["text"] } } },
+      "coral": {
+        "$value": "#FF6B4A",
+        "$description": "Coral: one small spot of warmth, never text",
+        "$extensions": { "dev.blazon": { "logo": { "deny": ["onLight", "onDark"], "reason": "The mark has no coral, so it would not stand out on it" } } }
+      }
+    }
+  },
+  "text": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "text",
+        "pairs": [
+          { "fg": "{text.primary}", "bg": "{surface.background}", "min": "AAA" },
+          { "fg": "{text.primary}", "bg": "{surface.canvas}", "min": "AAA" },
+          { "fg": "{text.muted}", "bg": "{surface.background}", "min": "AA" },
+          { "fg": "{text.onAccent}", "bg": "{interactive.primary}", "min": "AA" },
+          { "fg": "{text.inverse}", "bg": "{surface.inverse}", "min": "AAA" }
+        ]
+      }
+    },
+    "primary": { "$value": "{color.neutral.ink}" },
+    "muted": { "$value": "{color.neutral.slate}" },
+    "inverse": { "$value": "{color.neutral.paper}" },
+    "onAccent": { "$value": "{color.neutral.paper}" }
+  },
+  "surface": {
+    "$type": "color",
+    "$extensions": { "dev.blazon": { "tier": "semantic", "role": "background" } },
+    "background": { "$value": "{color.neutral.paper}" },
+    "canvas": { "$value": "{color.neutral.mist}" },
+    "inverse": { "$value": "{color.brand.navy}" }
+  },
+  "interactive": {
+    "$type": "color",
+    "$extensions": { "dev.blazon": { "tier": "semantic", "role": "interactive" } },
+    "primary": { "$value": "{color.brand.cobalt}" }
+  },
+  "rule": {
+    "$type": "color",
+    "$extensions": { "dev.blazon": { "tier": "semantic", "role": "border" } },
+    "default": { "$value": "{color.neutral.ink}" },
+    "quiet": { "$value": "{color.neutral.slate}" }
+  }
+}

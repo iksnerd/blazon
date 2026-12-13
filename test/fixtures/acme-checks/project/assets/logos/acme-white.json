@@ -1,0 +1,9 @@
+{
+  "description": "Paper on dark surfaces.",
+  "lockup": "horizontal",
+  "background": "dark",
+  "unit": { "value": 20, "unit": "px" },
+  "clearSpace": { "units": 1 },
+  "minSize": { "height": { "value": 24, "unit": "px" } },
+  "review": { "status": "ok", "note": "Same drawing as the Navy file" }
+}

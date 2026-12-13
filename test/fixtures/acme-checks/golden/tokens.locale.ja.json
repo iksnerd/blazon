@@ -1,0 +1,212 @@
+{
+  "color": {
+    "brand": {
+      "cobalt": {
+        "$type": "color",
+        "$value": "#2F5BEA",
+        "$description": "Cobalt: the brand color, for actions and the mark",
+        "$extensions": {
+          "dev.blazon": {
+            "print": {
+              "cmyk": [
+                82,
+                63,
+                0,
+                0
+              ],
+              "pms": "2727 C"
+            }
+          }
+        }
+      },
+      "navy": {
+        "$type": "color",
+        "$value": "#16224D",
+        "$description": "Navy: dark surfaces and the logo on light",
+        "$extensions": {
+          "dev.blazon": {
+            "print": {
+              "cmyk": [
+                100,
+                92,
+                38,
+                36
+              ],
+              "pms": "2766 C"
+            }
+          }
+        }
+      }
+    },
+    "neutral": {
+      "ink": {
+        "$type": "color",
+        "$value": "#121826",
+        "$description": "Ink: text in the light theme"
+      },
+      "slate": {
+        "$type": "color",
+        "$value": "#566074",
+        "$description": "Slate: muted text and quiet rules"
+      },
+      "mist": {
+        "$type": "color",
+        "$value": "#E4E1D8",
+        "$description": "Mist: the canvas"
+      },
+      "paper": {
+        "$type": "color",
+        "$value": "#F7F5F0",
+        "$description": "Paper: the page"
+      }
+    },
+    "accent": {
+      "coral": {
+        "$type": "color",
+        "$value": "#FF6B4A",
+        "$description": "Coral: one small spot of warmth, never text",
+        "$extensions": {
+          "dev.blazon": {
+            "logo": {
+              "deny": [
+                "onLight",
+                "onDark"
+              ],
+              "reason": "The mark has no coral, so it would not stand out on it"
+            }
+          }
+        }
+      }
+    }
+  },
+  "text": {
+    "primary": {
+      "$type": "color",
+      "$value": "#121826"
+    },
+    "muted": {
+      "$type": "color",
+      "$value": "#566074"
+    },
+    "inverse": {
+      "$type": "color",
+      "$value": "#F7F5F0"
+    },
+    "onAccent": {
+      "$type": "color",
+      "$value": "#F7F5F0"
+    }
+  },
+  "surface": {
+    "background": {
+      "$type": "color",
+      "$value": "#F7F5F0"
+    },
+    "canvas": {
+      "$type": "color",
+      "$value": "#E4E1D8"
+    },
+    "inverse": {
+      "$type": "color",
+      "$value": "#16224D"
+    }
+  },
+  "interactive": {
+    "primary": {
+      "$type": "color",
+      "$value": "#2F5BEA"
+    }
+  },
+  "rule": {
+    "default": {
+      "$type": "color",
+      "$value": "#121826"
+    },
+    "quiet": {
+      "$type": "color",
+      "$value": "#566074"
+    }
+  },
+  "font": {
+    "family": {
+      "display": {
+        "$type": "fontFamily",
+        "$value": [
+          "Acme Display",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif"
+        ],
+        "$description": "Headlines. A commercial family the book cannot load, so the brand book falls back to the stack",
+        "$extensions": {
+          "dev.blazon": {
+            "webFont": false
+          }
+        }
+      },
+      "body": {
+        "$type": "fontFamily",
+        "$value": [
+          "Hiragino Sans",
+          "Yu Gothic",
+          "sans-serif"
+        ]
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": [
+          "ui-monospace",
+          "SFMono-Regular",
+          "Menlo",
+          "monospace"
+        ],
+        "$description": "Code and file names"
+      }
+    }
+  },
+  "type": {
+    "h1": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": [
+          "Acme Display",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif"
+        ],
+        "fontSize": {
+          "value": 40,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.01,
+          "unit": "em"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "40/44px"
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": [
+          "Hiragino Sans",
+          "Yu Gothic",
+          "sans-serif"
+        ],
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "16/24px"
+    }
+  }
+}

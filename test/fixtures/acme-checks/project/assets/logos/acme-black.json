@@ -1,0 +1,11 @@
+{
+  "description": "Navy on light surfaces: the peak and the wordmark.",
+  "lockup": "horizontal",
+  "background": "light",
+  "unit": { "value": 20, "unit": "px" },
+  "clearSpace": { "units": 1 },
+  "minSize": { "height": { "value": 24, "unit": "px" } },
+  "placement": ["top-left", "bottom-left"],
+  "replacedBelow": { "width": { "value": 30, "unit": "px" }, "by": "logos/acme-mark" },
+  "review": { "status": "needs-review", "note": "Drawn for the fixture; a designer has not signed it off" }
+}

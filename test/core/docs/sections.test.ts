@@ -10,6 +10,7 @@ import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
 import { REPO } from '../../support/paths';
 import { hasReference, referencePath } from '../../support/reference';
+import { acmeChecksProject } from '../../support/acme-checks';
 
 // Sections built from data (RFC 0001 §7, §11, §13): a sidecar states a title, traits, dos and don'ts; a category
 // states what the guidelines leave open and where they say so; a page declares which standard sections it holds;
@@ -191,8 +192,8 @@ describe('blazon:section', () => {
 });
 
 describe('the projects that ship with blazon', () => {
-  it.each(['examples/blazon', 'a new project'])('%s raises no section error', async (dir) => {
-    const root = dir === 'a new project' ? await starterProject() : path.resolve(REPO, dir);
+  it.each(['examples/blazon', 'a new project', 'the Acme fixture'])('%s raises no section error', async (dir) => {
+    const root = dir === 'a new project' ? await starterProject() : dir === 'the Acme fixture' ? acmeChecksProject() : path.resolve(REPO, dir);
     const data = await compileBlazonData(await loadConfig(root), root);
     expect(data.findings.filter((f) => f.code === 'section-invalid')).toEqual([]);
   });
