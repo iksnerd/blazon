@@ -24,7 +24,7 @@ export interface Look {
   /** What the MP4 is drawn on, and what the text of a title card is read against. Absent for a lower third that is only a WebM */
   surface?: string;
   accent: string;
-  /** The color of the text: on the surface (title card) or on the accent plate (lower third). Absent for a logo sting */
+  /** The color of the text: on the surface (title card) or on the accent plate (lower third). For a logo sting, the color of its line when the accent is under 3:1 on the surface; absent otherwise */
   ink?: string;
   /** The logo as a `data:` address, so the page loads nothing. Absent for a lower third */
   logo?: string;
@@ -88,7 +88,7 @@ function fontRole(stack: string | undefined, token: Record<string, unknown> | un
  * `onDark` logo; a light one sits on `background` with `text` and uses `onLight`. The logo's ink is the one its sidecar declares, else black on
  * light and white on dark; a logo whose ink is under 3:1 against the surface is drawn, with a warning. A title card whose text is under 4.5:1 on
  * its surface is drawn with a warning. A lower third picks, of the theme's text roles, the one that reads best on the accent plate, and is not
- * drawn when even that is under 4.5:1.
+ * drawn when even that is under 4.5:1. A logo sting whose accent line is under 3:1 against the surface draws it in the text role that reads best on the surface.
  */
 export function planLook(brand: unknown, video: Video, siteDir: string): { look?: Look; findings: Finding[] } {
   const root = requireBrand(brand);
@@ -148,13 +148,18 @@ export function planLook(brand: unknown, video: Video, siteDir: string): { look?
     subtitle = video.subtitle ?? (description && cutToFit(description, Math.min(DEFAULT_SUBTITLE_CHARS, MAX_SUBTITLE_CHARS)));
   }
 
-  let ink: Rgb | undefined = textOnSurface;
-  if (video.template === 'lower-third' && accent) {
+  /** Of the theme's text roles, the color that reads best on `base` */
+  const bestOn = (base: Rgb): Rgb | undefined => {
     const candidates = ['accentText', 'text', 'inverseText', 'background', 'inverse'].flatMap((role) => {
       const value = parseColor(roles[role]);
       return value ? [value] : [];
     });
-    ink = candidates.sort((a, b) => contrast(b, accent) - contrast(a, accent))[0];
+    return candidates.sort((a, b) => contrast(b, base) - contrast(a, base))[0];
+  };
+  let ink: Rgb | undefined = textOnSurface;
+  if (video.template === 'logo-sting' && accent && surface && contrast(accent, surface) < MIN_LOGO_CONTRAST) ink = bestOn(surface);
+  if (video.template === 'lower-third' && accent) {
+    ink = bestOn(accent);
     if (!ink)
       findings.push(
         finding(

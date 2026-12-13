@@ -114,16 +114,17 @@ const SCRIPT = String.raw`
   };
 
   const layoutThird = () => {
+    // A broadcast plate: 9% from the left and 12% from the bottom, inside the title-safe margins, and never wider than 55% of the picture
     const left = Math.round(W * 0.09), bottom = Math.round(H * 0.12);
-    const padX = Math.round(H * 0.045), padY = Math.round(H * 0.038), gap = Math.round(H * 0.012);
-    const maxText = Math.round(W * 0.5) - 2 * padX;
+    const padX = Math.round(H * 0.07), padY = Math.round(H * 0.055), gap = Math.round(H * 0.016);
+    const maxText = Math.round(W * 0.55) - 2 * padX;
     const title = el('title'), subtitle = el('subtitle');
     for (const node of [title, subtitle]) Object.assign(node.style, { whiteSpace: 'nowrap', width: 'auto', display: 'inline-block' });
     const titleMin = Math.round(H * 0.03), subMin = Math.round(H * 0.02);
-    const t = fitSize(title, display, Math.round(H * 0.072), titleMin, () => title.offsetWidth <= maxText);
+    const t = fitSize(title, display, Math.round(H * 0.085), titleMin, () => title.offsetWidth <= maxText);
     const hasSub = Boolean(cfg.subtitle);
     let s = { size: 0, fits: true };
-    if (hasSub) s = fitSize(subtitle, body, Math.round(H * 0.036), subMin, () => subtitle.offsetWidth <= maxText);
+    if (hasSub) s = fitSize(subtitle, body, Math.round(H * 0.04), subMin, () => subtitle.offsetWidth <= maxText);
     const titleMask = title.offsetHeight + Math.round(t.size * 0.12);
     const subMask = hasSub ? subtitle.offsetHeight + Math.round(s.size * 0.12) : 0;
     const textWidth = Math.max(title.offsetWidth, hasSub ? subtitle.offsetWidth : 0);
@@ -151,7 +152,10 @@ const SCRIPT = String.raw`
   const layoutSting = () => {
     const box = { width: Math.round(W * 0.44), height: Math.round(H * 0.3) };
     const gap = Math.round(H * 0.05);
-    const line = { width: Math.round(W * 0.2), height: Math.max(2, Math.round(H * 0.006)) };
+    // The line is as wide as three fifths of the logo as drawn (the logo is contained in its box), and never narrower than a tenth of the picture
+    const shown = el('logo');
+    const logoWidth = shown.naturalHeight > 0 ? Math.min(box.width, box.height * (shown.naturalWidth / shown.naturalHeight)) : box.width;
+    const line = { width: Math.round(Math.max(W * 0.1, logoWidth * 0.6)), height: Math.max(3, Math.round(H * 0.007)) };
     const top = Math.round((H - (box.height + gap + line.height)) / 2);
     const centre = { x: Math.round(W / 2), y: top + Math.round(box.height / 2) };
     const lift = Math.round(H * 0.03);
@@ -224,7 +228,7 @@ ${video.template === 'logo-sting' ? '' : look.fonts.map((href) => `<link rel="st
   #mark img, #logoBox img { display: block; width: 100%; height: 100%; object-fit: contain }
   #logoBox { position: absolute; opacity: 0 }
   #logoBox img { object-position: left center }
-  #line { position: absolute; background: ${html(look.accent)}; opacity: 0; width: 0 }
+  #line { position: absolute; background: ${html(ink)}; opacity: 0; width: 0 }
   #rule { position: absolute; background: ${html(look.accent)}; width: 0 }
   #plate { position: absolute; overflow: hidden; background: ${html(look.accent)} }
 </style></head>

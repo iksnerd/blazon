@@ -66,6 +66,13 @@ describe('contrast', () => {
     expect(found.look!.ink).toBe('#1E1F21');
   });
 
+  it('draws the line of a logo sting in the accent when it reads 3:1 on the surface, and in the text role that reads best when it does not', () => {
+    expect(plan(world(), { template: 'logo-sting' }).look!.ink).toBeUndefined();
+    const dim = plan(world({ roles: { accent: '#2A2B2E' } }), { template: 'logo-sting' });
+    expect(dim.findings).toEqual([]);
+    expect(dim.look!.ink).toBe('#F2F0EB');
+  });
+
   it('does not need a logo or a surface for a lower third that is only a WebM, and needs the surface for an MP4', () => {
     const bare = world({ roles: { inverse: undefined, background: undefined }, logo: { onDark: undefined, onLight: undefined } });
     expect(plan(bare, { template: 'lower-third' }).findings).toEqual([]);
