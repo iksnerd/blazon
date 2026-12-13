@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -10,13 +8,11 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -36,7 +32,7 @@ function main() {
   return within(screen.getByRole('main'));
 }
 
-describe.skipIf(!PRESENT)('doc pages', () => {
+describe('doc pages', () => {
   it('opens a doc with its cover, its sections and the logo usage tiles', () => {
     const doc = data.docs.find((d) => d.title === 'Logotype')!;
     openViewer(`#doc/${doc.slug}`);
@@ -93,28 +89,28 @@ async function click(element: HTMLElement) {
   });
 }
 
-describe.skipIf(!PRESENT)('colors', () => {
+describe('colors', () => {
   it('prints the deck specs on each brand color', () => {
     openViewer('#tokens/colors');
     // The brand tile comes first; icon palettes repeat the value further down
-    const indigo = main().getAllByText('HEX #635DFF')[0]!.closest('button')!;
-    expect(within(indigo).getByText('CMYK 84 70 0 0')).toBeTruthy();
-    expect(within(indigo).getByText('PMS 2726 C')).toBeTruthy();
-    expect(within(indigo).getByText('RGB 99 93 255')).toBeTruthy();
+    const indigo = main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!;
+    expect(within(indigo).getByText('CMYK 75 78 0 0')).toBeTruthy();
+    expect(within(indigo).getByText('PMS 2725 C')).toBeTruthy();
+    expect(within(indigo).getByText('RGB 91 79 224')).toBeTruthy();
   });
 
   it('writes a RAL number as RAL on the color card', () => {
     const items = data.tokens.items.map((t) => (t.path === 'color.primary.indigo' ? { ...t, blazon: { ...t.blazon, print: { ...t.blazon.print, ral: '5012' } } } : t));
     openViewer('#tokens/colors', { ...data, tokens: { ...data.tokens, items } });
-    const indigo = main().getAllByText('HEX #635DFF')[0]!.closest('button')!;
-    expect(within(indigo).getByText('PMS 2726 C')).toBeTruthy();
+    const indigo = main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!;
+    expect(within(indigo).getByText('PMS 2725 C')).toBeTruthy();
     expect(within(indigo).getByText('RAL 5012')).toBeTruthy();
   });
 
   it('copies a color as its CSS variable', async () => {
     const copied = stubClipboard();
     openViewer('#tokens/colors');
-    await click(main().getAllByText('HEX #635DFF')[0]!.closest('button')!);
+    await click(main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!);
     expect(copied).toEqual(['var(--color-primary-indigo)']);
   });
 
@@ -125,7 +121,7 @@ describe.skipIf(!PRESENT)('colors', () => {
     expect(main().getAllByText('30% Primary').length).toBeGreaterThan(0);
   });
 
-  it('shows a second proportion whose buckets are named, not groups (web color usage, slide 84)', () => {
+  it('shows a second proportion whose buckets are named, not groups', () => {
     openViewer('#tokens/colors');
     const bucket = (label: string) => [...document.querySelectorAll<HTMLElement>('main [data-bucket]')].find((b) => b.textContent === label);
     expect(bucket('25% Light to medium neutrals')).toBeTruthy();
@@ -134,7 +130,7 @@ describe.skipIf(!PRESENT)('colors', () => {
     expect(bucket('50% White')!.querySelector<HTMLElement>('[data-swatch]')!.style.background).toBe('rgb(255, 255, 255)');
   });
 
-  it('shows token cards in the Auth0 icon and illustration pages, every path resolving', () => {
+  it('shows token cards in the Acme icon and illustration pages, every path resolving', () => {
     for (const slug of ['icons', 'illustration']) {
       openViewer(`#doc/${slug}`);
       expect(document.querySelectorAll('main [data-token]').length).toBeGreaterThan(3);
@@ -156,7 +152,7 @@ describe.skipIf(!PRESENT)('colors', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('typography', () => {
+describe('typography', () => {
   it('sets each style in itself with the deck label', () => {
     openViewer('#tokens/typography');
     expect(main().getByText('Inter Semibold 64/72px').style.font).toContain('64px');
@@ -171,7 +167,7 @@ describe.skipIf(!PRESENT)('typography', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('typefaces', () => {
+describe('typefaces', () => {
   it('shows each typeface once, not again for a token that only aliases it', () => {
     openViewer('#tokens/typography');
     const typefaces = main().getByRole('heading', { level: 2, name: 'Typefaces' }).closest('section')!;
@@ -179,7 +175,7 @@ describe.skipIf(!PRESENT)('typefaces', () => {
       .getAllByText((_, el) => el?.tagName === 'SPAN' && el.classList.contains('font-semibold'))
       .map((el) => el.textContent);
     expect(names.filter((n) => n === 'Space Grotesk')).toHaveLength(1);
-    expect(names).toEqual(expect.arrayContaining(['Space Grotesk', 'Inter', 'Kinto']));
+    expect(names).toEqual(expect.arrayContaining(['Space Grotesk', 'Inter', 'Noto Sans JP']));
   });
 });
 
@@ -191,7 +187,7 @@ describe('dimensions', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('all tokens and search', () => {
+describe('all tokens and search', () => {
   it('lists every token in a table', () => {
     openViewer('#tokens/all');
     expect(main().getAllByRole('row').length).toBe(data.tokens.items.length + 1);
@@ -280,14 +276,14 @@ describe('site search', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('review', () => {
+describe('review', () => {
   it('lists what blazon check found', () => {
     openViewer('#review');
     expect(main().getByRole('heading', { level: 2, name: 'Warnings' })).toBeTruthy();
     // The color in the message is a badge in that color, so the sentence is split across elements: find it by its whole text
-    const message = main().getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Label copied from red.light; slide 86 draws this swatch #FF79E7');
+    const message = main().getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Label copied from pink.light; the guide draws this swatch #F472B6');
     const badge = message.querySelector<HTMLElement>('[data-color-badge]')!;
-    expect(badge.textContent).toBe('#FF79E7');
+    expect(badge.textContent).toBe('#F472B6');
     expect(badge.style.background).toBeTruthy();
   });
 
@@ -356,7 +352,7 @@ describe.skipIf(!PRESENT)('review', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('reference fixture: icons and remaining chapters', () => {
+describe('reference fixture: icons and remaining chapters', () => {
   it('ships Feather system icons drawn at the deck stroke of 1.5px on the 24 grid', () => {
     const icons = data.assets.icons;
     expect(icons.length).toBeGreaterThanOrEqual(6);
@@ -392,7 +388,7 @@ describe.skipIf(!PRESENT)('reference fixture: icons and remaining chapters', () 
     const lifestyle = block('Photography', 'photography/lifestyle')!;
     expect(within(lifestyle).getByRole('heading', { name: 'Lifestyle' })).toBeTruthy();
     expect(within(lifestyle).getByText('Candid and real scenarios')).toBeTruthy();
-    expect(within(lifestyle).getByText('Source: auth0-brand-guidelines, slide 58')).toBeTruthy();
+    expect(within(lifestyle).getByText('Source: acme-brand-guidelines, slide 58')).toBeTruthy();
     expect(within(document.querySelector<HTMLElement>('main [data-section-end="photography"]')!).getByText('Not specified')).toBeTruthy();
     cleanup();
     const twoD = block('Patterns', 'patterns/patterns-2d')!;
@@ -452,12 +448,12 @@ describe.skipIf(!PRESENT)('reference fixture: icons and remaining chapters', () 
   });
 });
 
-describe.skipIf(!PRESENT)('assets', () => {
+describe('assets', () => {
   it('shows each raster logo as an image with its size, a download link and Copy URL', async () => {
     const copied = stubClipboard();
     openViewer('#assets/logos');
     const card = main().getByAltText('logotype-black').closest('figure')!;
-    expect(within(card).getByText('PNG, 2426 × 717, 42 KB')).toBeTruthy();
+    expect(within(card).getByText('PNG, 1200 × 360, 2 KB')).toBeTruthy();
     expect(within(card).getByRole('link', { name: 'Download' }).getAttribute('href')).toBe('brand-assets/logos/logotype-black.png');
     await click(within(card).getByRole('button', { name: 'Copy URL' }));
     expect(copied[0]).toMatch(/\/brand-assets\/logos\/logotype-black\.png$/);
@@ -487,11 +483,11 @@ describe.skipIf(!PRESENT)('assets', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('the brand book wears the brand', () => {
+describe('the brand book wears the brand', () => {
   it('applies the brand theme and fonts to the page', () => {
     openViewer('#tokens/colors');
     const root = document.documentElement.style;
-    expect(root.getPropertyValue('--blazon-accent')).toBe('#635DFF');
+    expect(root.getPropertyValue('--blazon-accent')).toBe('#5B4FE0');
     expect(root.getPropertyValue('--blazon-font-display')).toBe("'Space Grotesk', Inter, sans-serif");
     expect(document.title).toBe(data.title);
   });
@@ -551,7 +547,7 @@ describe.skipIf(!PRESENT)('the brand book wears the brand', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('resolver contexts', () => {
+describe('resolver contexts', () => {
   // The Locale and Theme contexts are tabs when a modifier has 2 to 4 of them (context-switcher.tsx)
   const tab = (label: string, value: string) => within(screen.getByRole('tablist', { name: label })).getByRole('tab', { name: new RegExp(`^${value}`, 'i') });
   async function choose(label: string, value: string) {
@@ -588,7 +584,7 @@ describe.skipIf(!PRESENT)('resolver contexts', () => {
     expect(screen.getByRole('main').getAttribute('lang')).toBe('en');
     await choose('Locale', 'ja');
     expect(screen.getByRole('main').getAttribute('lang')).toBe('ja');
-    expect(main().getByText('Kinto Semibold 64/72px')).toBeTruthy();
+    expect(main().getByText('Noto Sans JP Semibold 64/72px')).toBeTruthy();
   });
 
   it('dresses the brand book in the chosen locale: a role whose token the locale changes follows it', async () => {
@@ -631,7 +627,7 @@ describe.skipIf(!PRESENT)('resolver contexts', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('app shell (shadcn sidebar-07 layout)', () => {
+describe('app shell (shadcn sidebar-07 layout)', () => {
   function breadcrumb() {
     return within(screen.getByRole('navigation', { name: 'breadcrumb' }));
   }

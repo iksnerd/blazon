@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -8,15 +8,13 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
-// The Auth0 example is the reference brand book. Its pages show the brand's own tokens live, not only
+// The Acme fixture is the reference brand book. Its pages show the brand's own tokens live, not only
 // describe them: each page below must render a token card for every path listed.
 
-const EXAMPLE = referencePath('examples/auth0');
-const PRESENT = hasReference('examples/auth0');
 let data: BlazonData;
 beforeAll(async () => {
-  if (!PRESENT) return;
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 afterEach(() => {
   cleanup();
@@ -41,7 +39,7 @@ const PAGES: Record<string, string[]> = {
   motion: ['type.kinetic.fontSize', 'type.kinetic.letterSpacing'],
 };
 
-describe.skipIf(!PRESENT)('the Auth0 example pages that state tokens also show them', () => {
+describe('the Acme fixture pages that state tokens also show them', () => {
   it.each(Object.entries(PAGES))('the %s page renders a token card per token', (slug, paths) => {
     for (const tokenPath of paths)
       expect(
@@ -57,14 +55,14 @@ describe.skipIf(!PRESENT)('the Auth0 example pages that state tokens also show t
   });
 });
 
-describe.skipIf(!PRESENT)('a guideline page in a context', () => {
+describe('a guideline page in a context', () => {
   it('shows the token values of the context the reader chose, as the token pages do', async () => {
     document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
     window.location.hash = '#doc/typography';
     render(<App />);
     const display = () => document.querySelector<HTMLElement>('main [data-token="font.family.display"]')!.textContent!;
-    expect(display()).not.toContain('Kinto');
+    expect(display()).not.toContain('Noto Sans JP');
     fireEvent.click(within(screen.getByRole('tablist', { name: 'Locale' })).getByRole('tab', { name: /^ja/i }));
-    await waitFor(() => expect(display()).toContain('Kinto'));
+    await waitFor(() => expect(display()).toContain('Noto Sans JP'));
   });
 });

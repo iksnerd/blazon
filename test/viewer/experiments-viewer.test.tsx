@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -12,14 +10,12 @@ import { App } from '../../src/viewer/App';
 
 // An experimental asset category (RFC 0001 §11) is labelled where it is drawn, and listed on the Review page apart from the findings.
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 const CATEGORY = 'logo-usage';
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -51,7 +47,7 @@ function experimenting(on = true): BlazonData {
   return { ...data, docs: [...data.docs, doc, section], assetCategories: [{ category: CATEGORY, label: 'Sketches', ...(on && { experimental: true as const }) }] };
 }
 
-describe.skipIf(!PRESENT)('experimental asset categories in the viewer', () => {
+describe('experimental asset categories in the viewer', () => {
   it('label the category page', () => {
     openViewer(`#assets/${CATEGORY}`, experimenting());
     expect(main().getByText('Experiment')).toBeTruthy();
@@ -96,7 +92,7 @@ function referencing(on = true): BlazonData {
   return { ...brand, assetCategories: [{ category: CATEGORY, label: 'Cards', ...(on && { reference: true as const }) }] };
 }
 
-describe.skipIf(!PRESENT)('reference asset categories in the viewer', () => {
+describe('reference asset categories in the viewer', () => {
   it('label the category page "Reference", and not "Experiment"', () => {
     openViewer(`#assets/${CATEGORY}`, referencing());
     expect(main().getByText('Reference')).toBeTruthy();

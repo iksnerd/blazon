@@ -1,0 +1,131 @@
+{
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "primitive"
+        }
+      },
+      "display": {
+        "$value": [
+          "Space Grotesk",
+          "Inter",
+          "sans-serif"
+        ],
+        "$description": "Headlines"
+      },
+      "body": {
+        "$value": [
+          "Inter",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "Reading text"
+      },
+      "japanese": {
+        "$value": [
+          "Noto Sans JP",
+          "sans-serif"
+        ],
+        "$description": "Japanese text"
+      },
+      "heading": {
+        "$value": "{font.family.display}",
+        "$description": "The heading face is the display face"
+      },
+      "mono": {
+        "$value": [
+          "ui-monospace",
+          "Menlo",
+          "monospace"
+        ],
+        "$description": "Code"
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "display": {
+      "$value": {
+        "fontFamily": "{font.family.display}",
+        "fontSize": {
+          "value": 80,
+          "unit": "px"
+        },
+        "fontWeight": 700,
+        "letterSpacing": {
+          "value": -0.02,
+          "unit": "em"
+        },
+        "lineHeight": 1.1
+      }
+    },
+    "h1": {
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": {
+          "value": 64,
+          "unit": "px"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": -0.01,
+          "unit": "em"
+        },
+        "lineHeight": 1.125
+      }
+    },
+    "base": {
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": {
+          "value": 16,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      }
+    },
+    "xs": {
+      "$value": {
+        "fontFamily": "{font.family.body}",
+        "fontSize": {
+          "value": 12,
+          "unit": "px"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "em"
+        },
+        "lineHeight": 1.5
+      }
+    },
+    "kinetic": {
+      "$type": "dimension",
+      "$description": "Type that moves, set large",
+      "fontSize": {
+        "$value": {
+          "value": 100,
+          "unit": "px"
+        }
+      },
+      "letterSpacing": {
+        "$value": {
+          "value": -0.015,
+          "unit": "em"
+        }
+      }
+    }
+  }
+}

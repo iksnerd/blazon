@@ -1,0 +1,9 @@
+{
+  "title": "Acme logo, paper",
+  "description": "For dark backgrounds",
+  "background": "dark",
+  "clearSpace": {
+    "value": 12,
+    "unit": "px"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "version": "2025.10",
+  "sets": {
+    "base": {
+      "sources": [
+        {
+          "$ref": "tokens/colors.json"
+        },
+        {
+          "$ref": "tokens/typography.json"
+        },
+        {
+          "$ref": "tokens/form.json"
+        }
+      ]
+    }
+  },
+  "modifiers": {
+    "locale": {
+      "description": "The language of the text. English is the default.",
+      "contexts": {
+        "en": [],
+        "ja": [
+          {
+            "$ref": "tokens/locales/ja.json"
+          }
+        ],
+        "de": [
+          {
+            "$ref": "tokens/locales/de.json"
+          }
+        ],
+        "fr": []
+      },
+      "default": "en"
+    }
+  },
+  "resolutionOrder": [
+    {
+      "$ref": "#/sets/base"
+    },
+    {
+      "$ref": "#/modifiers/locale"
+    }
+  ]
+}

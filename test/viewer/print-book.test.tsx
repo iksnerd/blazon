@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -14,13 +12,11 @@ import { App } from '../../src/viewer/App';
 // sidebar. `#print/essentials` is the short version; `#print/pages=a,b` picks the chapters. The slides themselves are
 // measured in a real browser (test/viewer/paginate.test.ts tests their packing; the blazon.print-book plugin tests the PDF).
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -38,11 +34,11 @@ function open(hash: string) {
 const chapters = () => [...document.querySelectorAll<HTMLElement>('[data-print-chapter]')].map((c) => c.dataset.printChapter);
 const contents = () => [...document.querySelectorAll<HTMLElement>('[data-print-contents] li')].map((li) => li.dataset.chapter);
 
-describe.skipIf(!PRESENT)('the print book', () => {
+describe('the print book', () => {
   it('is the whole brand book without the sidebar: a cover, the contents, then every guideline page', () => {
     open('#print');
     expect(document.querySelector('[data-sidebar]')).toBeNull();
-    expect(document.querySelector('[data-print-slide="cover"]')!.textContent).toContain('Auth0 Brand Book');
+    expect(document.querySelector('[data-print-slide="cover"]')!.textContent).toContain('Acme Brand Book');
     expect(chapters()).toEqual([
       'doc/intro',
       'doc/logo',
@@ -82,7 +78,7 @@ describe.skipIf(!PRESENT)('the print book', () => {
 
   it('prints the token pages the brand has as the reference, titled as the sidebar does', () => {
     open('#print/reference');
-    // Auth0 has no motion tokens, so the reference, like the sidebar, has no Motion page
+    // Acme has no motion tokens, so the reference, like the sidebar, has no Motion page
     expect(chapters()).toEqual(['tokens/colors', 'tokens/typography', 'tokens/dimensions', 'tokens/effects']);
     expect(document.querySelector('[data-print-chapter="tokens/effects"] [data-print-chapter-title]')!.textContent).toBe('Strokes & effects');
   });
@@ -95,7 +91,7 @@ describe.skipIf(!PRESENT)('the print book', () => {
 
 // jsdom measures every block as 0px high, so here the slides follow the structure alone: a chapter's opener (its title
 // band) is a slide of its own, and its sections share the slides after it, so a chapter is two slides at 0px.
-describe.skipIf(!PRESENT)('the print book as slides', () => {
+describe('the print book as slides', () => {
   it('lays each asset of a section out as a block of its own', async () => {
     open('#print/pages=doc/photography');
     await waitFor(() => expect((window as unknown as { __blazonPrint?: unknown }).__blazonPrint).toBeDefined());
@@ -191,6 +187,6 @@ describe.skipIf(!PRESENT)('the print book as slides', () => {
     await waitFor(() => expect(slides()).toHaveLength(4));
     const footers = slides().map((s) => s.querySelector('[data-print-footer]')?.textContent ?? null);
     // the cover and an opener are full-bleed and have none
-    expect(footers).toEqual([null, 'Auth0 Brand Book2', null, 'Auth0 Brand Book4']);
+    expect(footers).toEqual([null, 'Acme Brand Book2', null, 'Acme Brand Book4']);
   });
 });

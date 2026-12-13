@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -14,12 +12,10 @@ import { assetRules } from '../../src/viewer/lib/tokens/format';
 // The logo directives draw what a sidecar states (RFC 0001 §10). Each expected number below is worked out
 // by hand from the rules, not read back from the code.
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 afterEach(() => {
   cleanup();

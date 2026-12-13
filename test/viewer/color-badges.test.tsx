@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, render, screen } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -17,12 +15,10 @@ import { ColorText } from '../../src/viewer/components/blazon/color-text';
 // Wherever the viewer writes a color as text, it is a badge: a pill filled with the color, in black or
 // white ink by contrast, so the reader sees the color and not only its name.
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 afterEach(() => {
   cleanup();
@@ -47,14 +43,14 @@ const badges = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[da
 
 describe('color codes written in prose', () => {
   it('become badges filled with that color, in readable ink, keeping the text', () => {
-    const root = parse(badgeColorCodes('<p>Light Gray #E9EBED, Indigo rgb(99, 93, 255) and #00000080.</p>'));
+    const root = parse(badgeColorCodes('<p>Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.</p>'));
     const found = badges(root);
-    expect(found.map((b) => b.textContent)).toEqual(['#E9EBED', 'rgb(99, 93, 255)', '#00000080']);
+    expect(found.map((b) => b.textContent)).toEqual(['#E9EBED', 'rgb(91, 79, 224)', '#00000080']);
     expect(found[0]!.style.background).toBe(normalized('background', '#E9EBED'));
     expect(found[0]!.style.color).toBe(normalized('color', '#000'));
-    expect(found[1]!.style.background).toBe(normalized('background', 'rgb(99, 93, 255)'));
+    expect(found[1]!.style.background).toBe(normalized('background', 'rgb(91, 79, 224)'));
     expect(found[1]!.style.color).toBe(normalized('color', '#fff'));
-    expect(root.textContent).toBe('Light Gray #E9EBED, Indigo rgb(99, 93, 255) and #00000080.');
+    expect(root.textContent).toBe('Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.');
   });
 
   it.each([
@@ -132,14 +128,14 @@ describe('color codes in the text the viewer prints itself', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('token paths written in prose', () => {
+describe('token paths written in prose', () => {
   const html = (path: string) => parse(linkTokenPaths(`<p><code>${path}</code></p>`, data));
 
   it("are badges filled with the token's color, keeping the path as the text and the link", () => {
     const root = html('color.primary.indigo');
     const [badge] = badges(root);
     expect(badge!.textContent).toBe('color.primary.indigo');
-    expect(badge!.style.background).toBe(normalized('background', '#635DFF'));
+    expect(badge!.style.background).toBe(normalized('background', '#5B4FE0'));
     expect(badge!.style.color).toBe(normalized('color', '#fff'));
     expect(badge!.closest('a.blazon-token-link')).not.toBeNull();
     expect(root.querySelector('.blazon-token-dot')).toBeNull();
@@ -167,7 +163,7 @@ function open(hash: string, brand: BlazonData = data) {
   return render(<App />);
 }
 
-describe.skipIf(!PRESENT)('color badges in the viewer', () => {
+describe('color badges in the viewer', () => {
   it("show a color in a page's own description, under its title, as a badge", () => {
     const doc: DocItem = {
       slug: 'guide',
@@ -216,8 +212,8 @@ describe.skipIf(!PRESENT)('color badges in the viewer', () => {
     open('#doc/guide', { ...data, docs: [...data.docs, doc] });
     const card = (tokenPath: string) => document.querySelector<HTMLElement>(`main button[data-token="${tokenPath}"]`)!;
     const [indigo] = badges(card('color.primary.indigo'));
-    expect(indigo!.textContent).toBe('#635DFF');
-    expect(indigo!.style.background).toBe(normalized('background', '#635DFF'));
+    expect(indigo!.textContent).toBe('#5B4FE0');
+    expect(indigo!.style.background).toBe(normalized('background', '#5B4FE0'));
     expect(card('color.primary.indigo').querySelector('[data-swatch]')).not.toBeNull();
     const [gradient] = badges(card('gradient.indigoBlue'));
     expect(gradient!.style.background).toMatch(/linear-gradient/);
@@ -232,8 +228,8 @@ describe.skipIf(!PRESENT)('color badges in the viewer', () => {
     open('#tokens/all');
     const row = (tokenPath: string) => document.querySelector<HTMLElement>(`main tr[data-token="${tokenPath}"]`)!;
     const [badge] = badges(row('color.primary.indigo'));
-    expect(badge!.textContent).toBe('#635DFF');
-    expect(badge!.style.background).toBe(normalized('background', '#635DFF'));
+    expect(badge!.textContent).toBe('#5B4FE0');
+    expect(badge!.style.background).toBe(normalized('background', '#5B4FE0'));
     expect(badges(row('radius.card'))).toEqual([]);
   });
 

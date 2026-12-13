@@ -1,0 +1,277 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "The Acme palette: neutrals, one primary and three secondary colors.",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive",
+        "proportion": {
+          "color.neutral": 0.6,
+          "color.primary": 0.3,
+          "color.secondary": 0.1
+        }
+      }
+    },
+    "neutral": {
+      "$description": "White, black and the greys between them",
+      "white": {
+        "$value": "#FFFFFF",
+        "$description": "White"
+      },
+      "black": {
+        "$value": "#000000",
+        "$description": "Black"
+      },
+      "graphite": {
+        "$value": "#1E2230",
+        "$description": "Graphite: the inverse ground"
+      },
+      "slate": {
+        "$value": "#4B5468",
+        "$description": "Slate: muted text"
+      },
+      "aluminiumLight": {
+        "$value": "#EAECEE",
+        "$description": "Aluminium Light"
+      },
+      "aluminium": {
+        "$value": "#BDC4CF",
+        "$description": "Aluminium"
+      }
+    },
+    "primary": {
+      "$description": "Indigo carries the brand; orange is its partner",
+      "indigo": {
+        "$value": "#5B4FE0",
+        "$description": "Indigo: the brand color",
+        "$extensions": {
+          "dev.blazon": {
+            "print": {
+              "cmyk": [
+                75,
+                78,
+                0,
+                0
+              ],
+              "pms": "2725 C"
+            }
+          }
+        }
+      },
+      "orange": {
+        "$value": "#FF6A3D",
+        "$description": "Orange"
+      }
+    },
+    "secondary": {
+      "$description": "Accents for charts and illustration, never the main color",
+      "yellow": {
+        "$value": "#FFC83D",
+        "$description": "Yellow"
+      },
+      "pink": {
+        "$value": "#F472B6",
+        "$description": "Pink",
+        "$extensions": {
+          "dev.blazon": {
+            "review": {
+              "status": "needs-review",
+              "note": "Label copied from pink.light; the guide draws this swatch #F472B6"
+            }
+          }
+        }
+      },
+      "emerald": {
+        "$value": "#1FA971",
+        "$description": "Emerald"
+      }
+    },
+    "webUsage": {
+      "$description": "How much of each color a web page uses",
+      "$extensions": {
+        "dev.blazon": {
+          "proportion": {
+            "White": {
+              "share": 0.5,
+              "tokens": [
+                "{color.neutral.white}"
+              ]
+            },
+            "Light to medium neutrals": {
+              "share": 0.25,
+              "tokens": [
+                "{color.neutral.aluminiumLight}",
+                "{color.neutral.aluminium}"
+              ]
+            },
+            "Dark neutrals": {
+              "share": 0.15,
+              "tokens": [
+                "{color.neutral.graphite}"
+              ]
+            },
+            "Accent colors": {
+              "share": 0.1,
+              "tokens": [
+                "{color.primary.indigo}",
+                "{color.primary.orange}"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "gradient": {
+    "$type": "gradient",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "indigoBlue": {
+      "$value": [
+        {
+          "color": "{color.primary.indigo}",
+          "position": 0
+        },
+        {
+          "color": "#3E9BEA",
+          "position": 1
+        }
+      ],
+      "$description": "Indigo to blue"
+    },
+    "orangePink": {
+      "$value": [
+        {
+          "color": "{color.primary.orange}",
+          "position": 0
+        },
+        {
+          "color": "{color.secondary.pink}",
+          "position": 1
+        }
+      ],
+      "$description": "Orange to pink"
+    },
+    "aquaEmerald": {
+      "$value": [
+        {
+          "color": "#3EC6EB",
+          "position": 0
+        },
+        {
+          "color": "{color.secondary.emerald}",
+          "position": 1
+        }
+      ],
+      "$description": "Aqua to emerald"
+    },
+    "category": {
+      "$description": "The gradient behind each kind of resource card",
+      "security": {
+        "$value": [
+          {
+            "color": "{color.primary.indigo}",
+            "position": 0
+          },
+          {
+            "color": "{color.neutral.graphite}",
+            "position": 1
+          }
+        ],
+        "$description": "Security"
+      },
+      "digitalTransformation": {
+        "$value": [
+          {
+            "color": "{color.primary.orange}",
+            "position": 0
+          },
+          {
+            "color": "{color.secondary.yellow}",
+            "position": 1
+          }
+        ],
+        "$description": "Digital transformation"
+      },
+      "ciam": {
+        "$value": [
+          {
+            "color": "{color.secondary.emerald}",
+            "position": 0
+          },
+          {
+            "color": "#3EC6EB",
+            "position": 1
+          }
+        ],
+        "$description": "CIAM"
+      }
+    }
+  },
+  "text": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "text"
+      }
+    },
+    "primary": {
+      "$value": "{color.neutral.graphite}"
+    },
+    "muted": {
+      "$value": "{color.neutral.slate}"
+    },
+    "inverse": {
+      "$value": "{color.neutral.white}"
+    },
+    "onAccent": {
+      "$value": "{color.neutral.white}"
+    }
+  },
+  "surface": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    "background": {
+      "$value": "{color.neutral.white}"
+    },
+    "canvas": {
+      "$value": "{color.neutral.aluminiumLight}"
+    },
+    "inverse": {
+      "$value": "{color.neutral.graphite}"
+    }
+  },
+  "interactive": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "interactive"
+      }
+    },
+    "primary": {
+      "$value": "{color.primary.indigo}"
+    }
+  },
+  "rule": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    "default": {
+      "$value": "{color.neutral.aluminium}"
+    }
+  }
+}

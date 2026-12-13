@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -10,13 +8,11 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -36,7 +32,7 @@ function main() {
   return within(screen.getByRole('main'));
 }
 
-describe.skipIf(!PRESENT)('section index', () => {
+describe('section index', () => {
   it('lists the sections of a long token page and jumps to one', async () => {
     const scrolled: string[] = [];
     Element.prototype.scrollIntoView = function (this: Element) {
@@ -63,7 +59,7 @@ describe.skipIf(!PRESENT)('section index', () => {
     const proportions = within(index)
       .getAllByRole('tab')
       .filter((b) => b.textContent?.startsWith('Proportions'));
-    // One per group that documents a proportion (Auth0: the palette rule on color, and slide 84's web usage)
+    // One per group that documents a proportion (the palette rule on color, and the web usage)
     const groups = data.tokens.groupMeta.filter((g) => g.blazon.proportion).map((g) => g.path);
     expect(groups.length).toBe(2);
     expect(proportions.map((b) => b.textContent)).toEqual(groups.map((g) => `Proportions · ${g}`));
@@ -83,7 +79,7 @@ describe.skipIf(!PRESENT)('section index', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('all tokens filters', () => {
+describe('all tokens filters', () => {
   async function choose(label: string, value: string) {
     await act(async () => {
       fireEvent.change(main().getByRole('combobox', { name: label }), { target: { value } });
@@ -112,7 +108,7 @@ describe.skipIf(!PRESENT)('all tokens filters', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('review links', () => {
+describe('review links', () => {
   it('links a finding to its token, opened at the token', () => {
     openViewer('#review');
     // A color finding, so its token page is known: Colors

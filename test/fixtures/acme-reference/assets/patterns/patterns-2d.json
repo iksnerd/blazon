@@ -1,0 +1,10 @@
+{
+  "title": "2D patterns",
+  "description": "Flat repeating marks on a plain ground.",
+  "do": [
+    "Keep the marks one color"
+  ],
+  "dont": [
+    "Use opacity or any blending mode."
+  ]
+}

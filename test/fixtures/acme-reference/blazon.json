@@ -1,0 +1,51 @@
+{
+  "title": "Acme Brand Book",
+  "description": "An invented brand for blazon's own tests: a small identity with every kind of page and asset the viewer draws.",
+  "tokensDir": "./tokens",
+  "docsDir": "./docs",
+  "assetsDir": "./assets",
+  "outDir": "./dist/site",
+  "tokensOutDir": "./dist/tokens",
+  "logo": {
+    "onLight": "./assets/logos/acme-ink.svg",
+    "onDark": "./assets/logos/acme-paper.svg"
+  },
+  "theme": {
+    "background": "surface.background",
+    "canvas": "surface.canvas",
+    "text": "text.primary",
+    "muted": "text.muted",
+    "border": "rule.default",
+    "accent": "interactive.primary",
+    "accentText": "text.onAccent",
+    "inverse": "surface.inverse",
+    "inverseText": "text.inverse",
+    "fontDisplay": "font.family.display",
+    "fontBody": "font.family.body",
+    "fontMono": "font.family.mono",
+    "radius": "radius.card"
+  },
+  "assets": {
+    "photography": {
+      "label": "Photography",
+      "notSpecified": [
+        "Crops",
+        "Color treatment"
+      ],
+      "source": {
+        "doc": "acme-brand-guidelines",
+        "locator": "slides 56-60"
+      }
+    },
+    "diagrams": {
+      "label": "Diagrams",
+      "notSpecified": [
+        "Arrow styles"
+      ],
+      "source": {
+        "doc": "acme-brand-guidelines",
+        "locator": "slide 70"
+      }
+    }
+  }
+}

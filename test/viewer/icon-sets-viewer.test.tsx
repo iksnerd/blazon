@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -11,9 +9,6 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { DocItem, BlazonData, IconSet } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 const lucide: IconSet = {
   name: 'lucide',
   package: 'lucide-static',
@@ -28,7 +23,8 @@ const lucide: IconSet = {
 
 let data: BlazonData;
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 afterEach(() => {
   cleanup();

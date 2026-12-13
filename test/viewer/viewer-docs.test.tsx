@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { REPO } from '../support/paths';
 import { starterProject } from '../support/init-project';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -18,13 +18,11 @@ import { DocPage } from '../../src/viewer/pages/doc';
 import { docGroups } from '../../src/viewer/lib/brand';
 import { starterFacts } from '../support/starter-facts';
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -50,16 +48,17 @@ function withDoc(html: string, meta: DocItem['meta'] = {}): BlazonData {
   return { ...data, docs: [...data.docs, doc] };
 }
 
-describe.skipIf(!PRESENT)('asset downloads', () => {
+describe('asset downloads', () => {
   it('render the Download link without breaking button semantics', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     openViewer('#assets/logos');
-    expect(main().getAllByRole('link', { name: 'Download' }).length).toBe(data.assets.logos.length);
+    // A raster logo downloads through a link; an SVG one is a button that sanitizes first
+    expect(main().getAllByRole('link', { name: 'Download' }).length).toBe(data.assets.logos.filter((logo) => logo.format !== 'svg').length);
     expect(errors.mock.calls.flat().join(' ')).not.toMatch(/nativeButton/);
   });
 });
 
-describe.skipIf(!PRESENT)('proportions', () => {
+describe('proportions', () => {
   function proportionFor(groupPath: string) {
     return main()
       .getAllByRole('heading', { level: 2, name: 'Proportions' })
@@ -93,10 +92,10 @@ describe('all tokens on a phone', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('docs and tokens', () => {
+describe('docs and tokens', () => {
   it('render live token previews where a doc asks for them', () => {
     openViewer('#doc/guide', withDoc('<h2>Palette</h2><!-- blazon:tokens color.primary.indigo type.h1 --><p>After.</p>'));
-    const indigo = main().getByText('#635DFF').closest('[data-token]') as HTMLElement;
+    const indigo = main().getByText('#5B4FE0').closest('[data-token]') as HTMLElement;
     expect(indigo.dataset.token).toBe('color.primary.indigo');
     expect(main().getByText('Inter Semibold 64/72px')).toBeTruthy();
     expect(main().getByText('After.')).toBeTruthy();
@@ -112,8 +111,8 @@ describe.skipIf(!PRESENT)('docs and tokens', () => {
 
   it('expand a group path to every token under it', () => {
     openViewer('#doc/guide', withDoc('<h2>Icons</h2><!-- blazon:tokens icon.marketing.active -->'));
-    expect(main().getByText('#827DFF')).toBeTruthy();
-    expect(main().getByText('#C1BEFF')).toBeTruthy();
+    expect(main().getByText('#8A80F0')).toBeTruthy();
+    expect(main().getByText('#C9C4F8')).toBeTruthy();
   });
 
   it('say so when a directive names no token, so authors catch typos', () => {
@@ -191,7 +190,7 @@ describe('colors in the text printed with an asset', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('asset figures in docs', () => {
+describe('asset figures in docs', () => {
   function figures() {
     return [...document.querySelectorAll<HTMLElement>('main figure[data-asset]')];
   }
@@ -246,14 +245,14 @@ describe.skipIf(!PRESENT)('asset figures in docs', () => {
       '#doc/guide',
       withAssetsAndDoc('<h2>Mixed</h2><p>Before.</p><!-- blazon:tokens color.primary.indigo --><p>Between.</p><!-- blazon:assets logo-usage dont-stretch --><p>After.</p>'),
     );
-    expect(main().getByText('#635DFF')).toBeTruthy();
+    expect(main().getByText('#5B4FE0')).toBeTruthy();
     expect(figures()).toHaveLength(1);
     expect(main().getByText('Between.')).toBeTruthy();
     expect(main().getByText('After.')).toBeTruthy();
   });
 });
 
-describe.skipIf(!PRESENT)('icons built from the icon folder and color tokens', () => {
+describe('icons built from the icon folder and color tokens', () => {
   function rows() {
     return [...document.querySelectorAll<HTMLElement>('main [data-icon-row]')];
   }
@@ -270,7 +269,7 @@ describe.skipIf(!PRESENT)('icons built from the icon folder and color tokens', (
     const medium = rows()[1]!;
     const painted = [...medium.querySelectorAll<HTMLElement>('[data-icon]')];
     expect(painted.map((el) => el.dataset.icon)).toEqual(icons.map((a) => a.id));
-    expect(painted[0]!.style.background).toBe('rgb(130, 125, 255)');
+    expect(painted[0]!.style.background).toBe('rgb(138, 128, 240)');
     // A full URL: a relative url() in a custom property resolves against the stylesheet (assets/), not the page
     expect(painted[0]!.style.getPropertyValue('--blazon-icon')).toBe(`url("${location.origin}/${icons[0]!.url}")`);
     expect(within(medium).getByText('icon.marketing.active.indigoMedium')).toBeTruthy();
@@ -303,14 +302,14 @@ describe.skipIf(!PRESENT)('icons built from the icon folder and color tokens', (
   });
 });
 
-describe.skipIf(!PRESENT)('the logo on color tokens', () => {
+describe('the logo on color tokens', () => {
   function tile(path: string) {
     return document.querySelector<HTMLElement>(`main [data-logo-on="${path}"]`)!;
   }
 
   it('put the logo variant with more contrast on each color or gradient', () => {
     openViewer('#doc/guide', withDoc('<h2>On color</h2><!-- blazon:logo-on color.primary.indigo color.neutral.white gradient.indigoBlue -->'));
-    expect(tile('color.primary.indigo').style.background).toBe('rgb(99, 93, 255)');
+    expect(tile('color.primary.indigo').style.background).toBe('rgb(91, 79, 224)');
     expect(tile('color.primary.indigo').querySelector('img')!.getAttribute('src')).toBe(data.logo!.onDark);
     expect(tile('color.neutral.white').querySelector('img')!.getAttribute('src')).toBe(data.logo!.onLight);
     expect(tile('gradient.indigoBlue').style.background).toMatch(/linear-gradient/);
@@ -450,7 +449,7 @@ describe.skipIf(!PRESENT)('the logo on color tokens', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('sample cards on gradient tokens', () => {
+describe('sample cards on gradient tokens', () => {
   it('frame a card with the logo in each gradient, titled as the brand names it', () => {
     openViewer('#doc/guide', withDoc('<h2>Resources</h2><!-- blazon:cards gradient.category -->'));
     const cards = [...document.querySelectorAll<HTMLElement>('main [data-card]')];
@@ -681,7 +680,7 @@ describe('the jump links on a guideline page', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('token paths', () => {
+describe('token paths', () => {
   it('break only after a dot, never inside a word', () => {
     const path = 'gradient.category.digitalTransformation';
     openViewer('#doc/guide', withDoc(`<h2>Wrap</h2><!-- blazon:tokens ${path} --><!-- blazon:cards ${path} -->`));
@@ -704,7 +703,7 @@ const SIGNAL_THEME = {
   inverseText: '#F2F0EB',
 };
 
-describe.skipIf(!PRESENT)('a theme derived from another brand', () => {
+describe('a theme derived from another brand', () => {
   function withSignal(html: string, cover?: string): BlazonData {
     const brand = withDoc(html);
     const docs = brand.docs.map((d) => (d.slug === 'guide' && cover ? { ...d, meta: { cover } } : d));
@@ -765,7 +764,7 @@ describe.skipIf(!PRESENT)('a theme derived from another brand', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('token card titles', () => {
+describe('token card titles', () => {
   it('use a short description, so acronyms survive (CIAM, not Ciam)', () => {
     const ciam = data.tokens.items.find((t) => t.path === 'gradient.category.ciam')!;
     openViewer('#doc/guide', withDoc('<h2>Categories</h2><!-- blazon:tokens gradient.category.ciam -->'));
@@ -775,7 +774,7 @@ describe.skipIf(!PRESENT)('token card titles', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('stroke samples, spot tiles and logo contrast', () => {
+describe('stroke samples, spot tiles and logo contrast', () => {
   it("draw shapes at the border token's real width and color", () => {
     openViewer('#doc/guide', withDoc('<h2>Strokes</h2><!-- blazon:strokes illustration.stroke -->'));
     const tiles = [...document.querySelectorAll<HTMLElement>('main [data-stroke]')];
@@ -882,12 +881,12 @@ describe('a new project from `blazon init`', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('blazon check on directives', () => {
+describe('blazon check on directives', () => {
   const doc = (markdown: string): DocItem => ({ slug: 'p', filePath: 'p.md', title: 'P', order: 1, meta: {}, sections: [], markdown, html: '' });
   const context = () => ({ tokens: data.tokens, assets: data.assets, hasLogo: true });
   const messages = (markdown: string, hasLogo = true) => directiveFindings([doc(markdown)], { ...context(), hasLogo }).map((f) => f.message);
 
-  it('accepts every directive the Auth0 pages use', () => {
+  it('accepts every directive the Acme pages use', () => {
     expect(data.findings.filter((f) => f.code.startsWith('directive'))).toEqual([]);
   });
 
@@ -1092,8 +1091,8 @@ describe('social formats and patterns', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('asset categories the config labels and orders', () => {
-  // The categories the Auth0 example has, as core lists them: ordered ones first, then the rest
+describe('asset categories the config labels and orders', () => {
+  // The categories the Acme fixture has, as core lists them: ordered ones first, then the rest
   const withCategories = (categories: BlazonData['assetCategories']): BlazonData => ({ ...data, assetCategories: categories });
   function assetLinks() {
     return [...document.querySelectorAll<HTMLAnchorElement>('a[href^="#assets/"]')].map((a) => [a.getAttribute('href'), a.textContent?.replace(/\d+$/, '').trim()]);
@@ -1152,7 +1151,7 @@ describe.skipIf(!PRESENT)('asset categories the config labels and orders', () =>
   });
 });
 
-describe.skipIf(!PRESENT)('blazon:section', () => {
+describe('blazon:section', () => {
   function withSection(): BlazonData {
     const photos = data.assets.custom.photography!.map((a) =>
       a.name === 'lifestyle'

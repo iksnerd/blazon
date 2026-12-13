@@ -1,0 +1,26 @@
+{
+  "font": {
+    "family": {
+      "display": {
+        "$value": [
+          "Noto Sans JP",
+          "sans-serif"
+        ]
+      },
+      "body": {
+        "$value": [
+          "Noto Sans JP",
+          "sans-serif"
+        ],
+        "$extensions": {
+          "dev.blazon": {
+            "review": {
+              "status": "needs-review",
+              "note": "Check the Japanese body face against the print sample"
+            }
+          }
+        }
+      }
+    }
+  }
+}

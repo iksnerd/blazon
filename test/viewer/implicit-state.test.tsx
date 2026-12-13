@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
@@ -23,11 +23,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const EXAMPLE = referencePath('examples/auth0');
-
 describe('viewer state that is derived, not synced', () => {
-  it.skipIf(!hasReference('examples/auth0'))('never renders a search page on a page other than the one the search was typed on', async () => {
-    const data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  it('never renders a search page on a page other than the one the search was typed on', async () => {
+    const root = acmeProject();
+    const data = await compileBlazonData(await loadConfig(root), root);
     document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
     window.location.hash = '#tokens/colors';
     render(<App />);
@@ -42,8 +41,9 @@ describe('viewer state that is derived, not synced', () => {
     expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('');
   });
 
-  it.skipIf(!hasReference('examples/auth0'))('keeps both of two context choices made before a render', async () => {
-    const data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  it('keeps both of two context choices made before a render', async () => {
+    const root = acmeProject();
+    const data = await compileBlazonData(await loadConfig(root), root);
     const modifier = data.tokens.modifiers!.find((m) => m.contexts.length > 1)!;
     const [a, b] = modifier.contexts.filter((c) => c !== modifier.default);
     const other = { ...modifier, name: 'other', default: 'x', contexts: ['x', 'y'] };

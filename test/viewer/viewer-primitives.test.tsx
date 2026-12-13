@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -10,13 +8,11 @@ import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, TokenItem, TokenType } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let base: BlazonData;
 
 beforeAll(async () => {
-  base = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  base = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -25,7 +21,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-/** A token as core compiles it, for types the Auth0 example does not have yet. */
+/** A token as core compiles it, for types the Acme fixture does not have yet. */
 function token(tokenPath: string, type: TokenType, value: string | number, resolvedValue: unknown = value, parts?: TokenItem['parts']): TokenItem {
   const segments = tokenPath.split('.');
   return {
@@ -84,9 +80,9 @@ function nav() {
   return within(screen.getByRole('navigation', { name: 'Brand book' }));
 }
 
-describe.skipIf(!PRESENT)('motion', () => {
+describe('motion', () => {
   it('appears in the navigation only when the brand has motion tokens', () => {
-    // By href: the Auth0 example also has a Motion guideline page
+    // By href: the Acme fixture also has a Motion guideline page
     const motionLink = () =>
       nav()
         .queryAllByRole('link')
@@ -121,9 +117,9 @@ describe.skipIf(!PRESENT)('motion', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('strokes and effects', () => {
+describe('strokes and effects', () => {
   it('appears in the navigation only when the brand has those tokens', () => {
-    // The Auth0 example has border and number tokens (illustration strokes, icon opacity), so strip them
+    // The Acme fixture has border and number tokens (illustration strokes, icon opacity), so strip them
     const without = { ...base, tokens: { ...base.tokens, items: base.tokens.items.filter((t) => !['strokeStyle', 'border', 'shadow', 'number'].includes(t.type ?? '')) } };
     openViewer('#tokens/colors', without);
     expect(nav().queryByRole('link', { name: 'Strokes & effects' })).toBeNull();
@@ -154,14 +150,14 @@ describe.skipIf(!PRESENT)('strokes and effects', () => {
   });
 
   it('shows numbers as they are', () => {
-    // The Auth0 example's own token (slide 45)
+    // The Acme fixture's own token
     openViewer('#tokens/effects', base);
     const row = main().getByText('icon.marketing.inactiveOpacity').closest('[data-token]') as HTMLElement;
     expect(within(row).getAllByText('0.6').length).toBeGreaterThan(0);
   });
 });
 
-describe.skipIf(!PRESENT)('proportions', () => {
+describe('proportions', () => {
   it('shows every group that documents a proportion, not just the first', () => {
     const surface = { path: 'composition.surface', description: 'Approximate color ratio', blazon: { proportion: { 'color.neutral': 0.5, 'color.primary': 0.5 } } };
     openViewer('#tokens/colors', { ...base, tokens: { ...base.tokens, groupMeta: [...base.tokens.groupMeta, surface] } });
@@ -171,7 +167,7 @@ describe.skipIf(!PRESENT)('proportions', () => {
   });
 });
 
-describe.skipIf(!PRESENT)('previews chosen by meaning', () => {
+describe('previews chosen by meaning', () => {
   function preview(tokenPath: string): HTMLElement {
     const row = main().getByText(tokenPath).closest('[data-token]') as HTMLElement;
     return row.querySelector('[data-preview]') as HTMLElement;

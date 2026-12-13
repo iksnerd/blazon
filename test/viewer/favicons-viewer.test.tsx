@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
-import path from 'node:path';
-import { REPO } from '../support/paths';
-import { hasReference, referencePath } from '../support/reference';
+import { acmeProject } from '../support/acme-reference';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -13,13 +11,11 @@ import { App } from '../../src/viewer/App';
 // The Favicons page and its print chapter. The viewer is static and its data is fixed before the plugins run, so the page
 // asks the site for favicons/favicons.json (the copy blazon.favicons leaves there) and exists only when it is found.
 
-// The reference brand when a maintainer has it, else blazon's own: a describe that needs the reference is skipped without it
-const PRESENT = hasReference('examples/auth0');
-const EXAMPLE = PRESENT ? referencePath('examples/auth0') : path.join(REPO, 'examples/blazon');
 let data: BlazonData;
 
 beforeAll(async () => {
-  data = await compileBlazonData(await loadConfig(EXAMPLE), EXAMPLE);
+  const root = acmeProject();
+  data = await compileBlazonData(await loadConfig(root), root);
 });
 
 afterEach(() => {
@@ -202,7 +198,7 @@ describe("a site without the plugin's copy", () => {
   });
 });
 
-describe.skipIf(!PRESENT)('the Favicons chapter of the print book', () => {
+describe('the Favicons chapter of the print book', () => {
   it('ends the full book, and is in its contents', async () => {
     serveFavicons(json(FAVICONS));
     open('#print');
