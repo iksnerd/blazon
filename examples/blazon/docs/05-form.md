@@ -43,6 +43,38 @@ A shadow is darker than the part it falls on. A Graphite shadow is not there on 
 
 <!-- blazon:tokens shadow -->
 
+<style>
+:root{--sp-rule:2px solid var(--blazon-border);--sp-hair:1px solid #54585D;--sp-edge-signal:2px solid #1E1F21;--sp-plate:4px 4px 0 0 #1E1F21;--sp-shim:2px 2px 0 0 #1E1F21;--sp-recess:inset 2px 2px 0 0 #1E1F21}
+
+.dark{--sp-plate:4px 4px 0 0 #101113;--sp-shim:2px 2px 0 0 #101113;--sp-recess:inset 2px 2px 0 0 #8C9096}
+
+.sp-stage{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;padding:32px;background:var(--blazon-bg);border:var(--sp-rule);margin:16px 0}
+
+.sp-item{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+
+.sp-item>code{font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em;color:var(--blazon-muted)}
+
+.sp-plate{width:96px;height:64px;background:var(--blazon-canvas);border:var(--sp-rule)}
+
+.sp-key{font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em;text-transform:uppercase;padding:8px 16px;background:var(--blazon-accent);color:var(--blazon-accent-text);border:var(--sp-edge-signal);border-radius:2px;box-shadow:var(--sp-plate);cursor:pointer;transition:transform 120ms cubic-bezier(0.2, 0, 0, 1),box-shadow 120ms cubic-bezier(0.2, 0, 0, 1)}
+
+.sp-key:hover,.sp-key.sp-hover{box-shadow:var(--sp-shim);transform:translate(calc(4px - 2px),calc(4px - 2px))}
+
+.sp-key:active,.sp-key.sp-pressed{box-shadow:none;transform:translate(4px,4px)}
+
+.sp-key:disabled{background:var(--blazon-canvas);color:var(--blazon-muted);border:var(--sp-hair);box-shadow:none;transform:none;cursor:not-allowed}
+
+.sp-track{position:relative;width:320px;height:32px;border:var(--sp-rule);background:var(--blazon-canvas)}
+
+.sp-track>i{position:absolute;top:0;left:0;width:32px;height:28px;background:var(--blazon-accent);border-right:var(--sp-edge-signal);transition:left var(--sp-time) cubic-bezier(0.2, 0, 0, 1)}
+
+.sp-track:hover>i{left:calc(100% - 32px)}
+
+@media (prefers-reduced-motion:reduce){.sp-key,.sp-track>i{transition:none}}
+
+</style>
+<div class="sp-stage"><div class="sp-item"><div class="sp-plate" style="box-shadow:var(--sp-plate)"></div><code>shadow.plate</code></div><div class="sp-item"><div class="sp-plate" style="box-shadow:var(--sp-shim)"></div><code>shadow.shim</code></div><div class="sp-item"><div class="sp-plate" style="box-shadow:var(--sp-recess)"></div><code>shadow.recess</code></div></div>
+
 ## Spacing
 
 A 4px module: 4, 8, 12, 16, 24, 32, 48, 64 (`space.*`).
@@ -52,6 +84,10 @@ A 4px module: 4, 8, 12, 16, 24, 32, 48, 64 (`space.*`).
 Fast start, hard stop (`motion.easing.mechanical`): 120ms for toggles and presses, 200ms for panels and menus.
 
 <!-- blazon:tokens motion -->
+
+Hover the tracks. The orange block travels the full width on the same easing, once in `motion.duration.snap` and once in `motion.duration.move`. It starts fast and stops hard.
+
+<div class="sp-stage"><div class="sp-item"><div class="sp-track" style="--sp-time:120ms"><i></i></div><code>motion.duration.snap, 120ms</code></div><div class="sp-item"><div class="sp-track" style="--sp-time:200ms"><i></i></div><code>motion.duration.move, 200ms</code></div><div class="sp-item"><svg width="96" height="96" viewBox="-4 -4 108 108" role="img" aria-label="Curve of cubic-bezier(0.2, 0, 0, 1)" style="overflow:visible"><rect width="100" height="100" fill="none" style="stroke:#54585D" stroke-width="1"/><path d="M0 100C20 100 0 0 100 0" fill="none" style="stroke:var(--blazon-border)" stroke-width="2" stroke-linecap="square"/></svg><code>motion.easing.mechanical</code></div></div>
 
 ## Keys
 
@@ -64,10 +100,14 @@ A button or a tab is a key: it stands on `shadow.plate` and travels into it.
 | Pressed, or the active tab | none | the plate's whole offset: 4px right and 4px down |
 | Disabled | none | nothing |
 
-- The face ends where its shadow was, so the travel is always the difference between two shadow offsets. It has no token of its own. In CSS it is `calc(var(--shadow-plate-offset-x) - var(--shadow-shim-offset-x))` under the pointer and `var(--shadow-plate-offset-x)` pressed, and the same for `y`.
+- The face ends where its shadow was, so the travel is always the difference between two shadow offsets. It has no token of its own. In CSS it is `calc(4px - 2px)` under the pointer and `4px` pressed, and the same for `y`.
 - Each move takes `motion.duration.snap` with `motion.easing.mechanical`: a press is a toggle, and the key seats like a machine part.
 - The fill, text and edge stay as they are. Signal Orange has no hover or pressed shade (see the [color page](03-color.md)).
 - With reduced motion set, each state is a hard cut: the key changes shadow and position at once.
+
+The first three keys below are held in each state. The fourth is live: move the pointer onto it and press it. The fifth is disabled.
+
+<div class="sp-stage"><div class="sp-item"><button class="sp-key" type="button" tabindex="-1">At rest</button><code>shadow.plate</code></div><div class="sp-item"><button class="sp-key sp-hover" type="button" tabindex="-1">Hover</button><code>shadow.shim</code></div><div class="sp-item"><button class="sp-key sp-pressed" type="button" tabindex="-1">Pressed</button><code>no shadow</code></div><div class="sp-item"><button class="sp-key" type="button">Live</button><code>try it</code></div><div class="sp-item"><button class="sp-key" type="button" disabled>Disabled</button><code>no shadow</code></div></div>
 
 ## Animating the mark and icons
 

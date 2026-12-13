@@ -34,3 +34,19 @@ This starter loads Plex Mono from two files in the folder, `fonts/IBMPlexMono-Re
 Every text style is a token, so the build can check it and the code can use it.
 
 <!-- blazon:tokens type -->
+
+## Scale at actual size
+
+Each style as its token sets it, at its real size, line height and tracking.
+
+<style>
+:root{--sp-hair:1px solid #54585D}
+
+.sp-type{display:grid;grid-template-columns:160px 1fr;align-items:baseline;gap:16px;padding:16px 0;border-bottom:var(--sp-hair)}
+
+.sp-type code{font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em}
+
+.sp-type code{color:var(--blazon-muted)}
+
+</style>
+<div><div class="sp-type"><code>type.display</code><span style="font:800 96px/0.917 var(--blazon-font-display);letter-spacing:-0.01em">Display</span></div><div class="sp-type"><code>type.h1</code><span style="font:800 64px/1.0 var(--blazon-font-display);letter-spacing:0em">Heading one</span></div><div class="sp-type"><code>type.h2</code><span style="font:800 40px/1.1 var(--blazon-font-display);letter-spacing:0em">Heading two</span></div><div class="sp-type"><code>type.subhead</code><span style="font:800 32px/1.125 var(--blazon-font-display);letter-spacing:0em">Subhead</span></div><div class="sp-type"><code>type.h3</code><span style="font:600 24px/1.333 var(--blazon-font-body);letter-spacing:0em">Heading three</span></div><div class="sp-type"><code>type.body</code><span style="font:400 16px/1.5 var(--blazon-font-body);letter-spacing:0em">Body text is set in IBM Plex Sans at sixteen pixels.</span></div><div class="sp-type"><code>type.small</code><span style="font:400 14px/1.429 var(--blazon-font-body);letter-spacing:0em">Small text is set at fourteen pixels.</span></div><div class="sp-type"><code>type.label</code><span style="font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em;text-transform:uppercase">Part number</span></div><div class="sp-type"><code>type.code</code><span style="font:400 14px/1.429 var(--blazon-font-mono);letter-spacing:0em">blazon check ./brand</span></div></div>
