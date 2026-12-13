@@ -86,15 +86,16 @@
   --muted-foreground: var(--blazon-muted);
   --accent: var(--blazon-canvas);
   --accent-foreground: var(--blazon-text);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* No brand has a red, so an error is the accent pulled toward the text: it stays the brand's own and keeps text contrast */
+  --destructive: color-mix(in srgb, var(--blazon-accent) 50%, var(--blazon-text));
   --border: var(--blazon-border);
   --input: var(--blazon-border);
   --ring: var(--blazon-accent);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --chart-1: var(--blazon-accent);
+  --chart-2: var(--blazon-text);
+  --chart-3: var(--blazon-muted);
+  --chart-4: color-mix(in srgb, var(--blazon-accent) 45%, var(--blazon-bg));
+  --chart-5: color-mix(in srgb, var(--blazon-text) 45%, var(--blazon-bg));
   --radius: var(--blazon-radius, 0.625rem);
   --sidebar: var(--blazon-bg);
   --sidebar-foreground: var(--blazon-text);
@@ -133,7 +134,12 @@
   --muted-foreground: color-mix(in srgb, var(--dark-fg) 68%, var(--dark-bg));
   --accent: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
   --accent-foreground: var(--dark-fg);
-  --destructive: oklch(0.704 0.191 22.216);
+  --destructive: color-mix(in srgb, var(--blazon-accent) 60%, var(--dark-fg));
+  --chart-1: var(--blazon-accent);
+  --chart-2: var(--dark-fg);
+  --chart-3: color-mix(in srgb, var(--dark-fg) 68%, var(--dark-bg));
+  --chart-4: color-mix(in srgb, var(--blazon-accent) 45%, var(--dark-bg));
+  --chart-5: color-mix(in srgb, var(--dark-fg) 45%, var(--dark-bg));
   --border: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
   --input: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
   --sidebar: var(--dark-bg);

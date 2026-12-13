@@ -43,7 +43,12 @@
     "fontDisplay": "font.family.display",
     "fontBody": "font.family.body",
     "fontMono": "font.family.mono",
-    "radius": "radius.hairline"
+    "radius": "radius.hairline",
+    "buttonRadius": "radius.hairline",
+    "displayWeight": "font.weight.heavy",
+    "bodyWeight": "font.weight.regular",
+    "motionDuration": "motion.duration.snap",
+    "motionEasing": "motion.easing.mechanical"
   },
   "fonts": [
     "https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Sans:wght@400;600&display=swap",
