@@ -30,6 +30,25 @@ const COVERS = {
 
 type Cover = keyof typeof COVERS;
 
+const RULE_MIX = 'color-mix(in srgb, currentColor 40%, transparent)';
+const TICK_MIX = 'color-mix(in srgb, currentColor 45%, transparent)';
+
+/** A ruler's ticks along the foot of an opener, drawn in the cover's own text colour so it suits any cover and theme. */
+const RULER_TICKS = {
+  backgroundImage: `repeating-linear-gradient(to right, ${TICK_MIX} 0 1px, transparent 1px 12px), repeating-linear-gradient(to right, ${TICK_MIX} 0 1px, transparent 1px 60px)`,
+  backgroundSize: '100% 6px, 100% 12px',
+  backgroundPosition: 'left bottom',
+  backgroundRepeat: 'no-repeat',
+} as const;
+
+/** The page's place among the docs ("03 / 07"), or nothing for a page outside the list. */
+function partIndex(data: BlazonData, doc: DocItem): string | undefined {
+  const position = data.docs.findIndex((item) => item.slug === doc.slug);
+  if (position < 0) return undefined;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(position + 1)} / ${pad(data.docs.length)}`;
+}
+
 function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
@@ -229,16 +248,29 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
   const logo = logoOn(data, coverPaint, dark, false, themeRoleToken(data, coverRole));
   const description = typeof doc.meta.description === 'string' ? doc.meta.description : undefined;
   const sections = sectionIds(sectionize(expandDirectives(doc.html, data)));
+  const part = print ? undefined : partIndex(data, doc);
+  // Cover paint is already a brand pair; the canvas cover rests on the theme's own border colour
+  const ruleStyle = { borderBottomColor: cover === 'canvas' ? 'var(--border)' : RULE_MIX };
+  // The number of each heading is its place among the page's headings, counted before rendering
+  const headingNumbers = sections.reduce<number[]>((all, { section }) => [...all, (all[all.length - 1] ?? 0) + (section.heading ? 1 : 0)], []);
 
   return (
     <>
       {full ? (
-        <section className={cn(GUTTER, COVERS[cover], 'relative flex min-h-[min(78vh,720px)] flex-col justify-center pt-8 pb-24')}>
+        <section
+          className={cn(GUTTER, COVERS[cover], 'relative flex min-h-[40vh] flex-col justify-center border-b-2 pt-16 pb-24 sm:min-h-[min(78vh,720px)] sm:pt-8')}
+          style={ruleStyle}
+        >
           <p data-opener-label="" className="absolute top-7 text-[13px] font-semibold">
             {group}
           </p>
-          {/* 40px at the narrowest: a long one-word title (Photography) is wider than a phone at 64px; hyphenation, then a break, is the last resort */}
-          <h1 className="mb-7 font-heading text-[clamp(40px,10vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]">
+          {part && (
+            <p aria-hidden className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums opacity-70">
+              {part}
+            </p>
+          )}
+          {/* 44px at the narrowest: a long one-word title (Photography) is wider than a phone at 64px; hyphenation, then a break, is the last resort */}
+          <h1 className="mb-7 font-heading text-[clamp(44px,11vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]">
             {doc.title}
           </h1>
           {description && (
@@ -246,13 +278,28 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               <ColorText text={description} />
             </p>
           )}
-          {logo && <img data-opener-mark="" className="absolute bottom-7 h-[22px] w-auto" src={logo} alt="" />}
+          {logo && (
+            <img
+              data-opener-mark=""
+              className={cn('absolute w-auto', print ? 'bottom-7 h-[22px]' : 'bottom-9 h-[clamp(32px,5vw,56px)] max-w-[40%] object-contain object-left')}
+              src={logo}
+              alt=""
+            />
+          )}
+          {!print && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
         </section>
       ) : (
-        <section className={cn(GUTTER, COVERS[cover], 'pt-12 pb-10')}>
-          <p data-opener-label="" className="mb-3 text-[13px] font-semibold">
-            {group}
-          </p>
+        <section className={cn(GUTTER, COVERS[cover], 'relative min-h-48 border-b-2 pt-12 pb-12')} style={ruleStyle}>
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <p data-opener-label="" className="text-[13px] font-semibold">
+              {group}
+            </p>
+            {part && (
+              <p aria-hidden className="font-mono text-xs tabular-nums opacity-70">
+                {part}
+              </p>
+            )}
+          </div>
           <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)] [overflow-wrap:anywhere]">
             {doc.title}
           </h1>
@@ -261,6 +308,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               <ColorText text={description} />
             </p>
           )}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />
         </section>
       )}
       {/* The print book is one long flow cut into slides: an index and the room it asks for would only narrow the measure */}
@@ -279,8 +327,16 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               )}
             >
               {section.heading && (
-                <div>
-                  <h2 className="text-[15px] font-[weight:var(--blazon-display-weight,600)]" dangerouslySetInnerHTML={{ __html: section.heading }} />
+                <div className="border-t-2 border-foreground pt-3">
+                  {!print && (
+                    <p aria-hidden className="mb-2 font-mono text-xs tabular-nums text-muted-foreground">
+                      {String(headingNumbers[index]).padStart(2, '0')}
+                    </p>
+                  )}
+                  <h2
+                    className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)] [overflow-wrap:anywhere]"
+                    dangerouslySetInnerHTML={{ __html: section.heading }}
+                  />
                 </div>
               )}
               <DocBody html={section.body} data={data} print={print} />

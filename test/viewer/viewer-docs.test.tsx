@@ -526,7 +526,7 @@ describe('the page opener', () => {
 
   it("is a full cover on the book's first page and a short header on the others", () => {
     openViewer(`#doc/${data.docs[0]!.slug}`);
-    expect(title().closest('section')!.className).toMatch(/min-h-/);
+    expect(title().closest('section')!.className).toMatch(/min-h-\[/);
     cleanup();
 
     // the first page's cover is the accent color, which the brand may forbid its logo on: a canvas cover shows the mark
@@ -535,7 +535,8 @@ describe('the page opener', () => {
     cleanup();
 
     openViewer('#doc/guide', withDoc('<h2>Body</h2><p>Text.</p>'));
-    expect(title().closest('section')!.className).not.toMatch(/min-h-/);
+    // a short header keeps a small fixed floor, never the cover's viewport-relative height
+    expect(title().closest('section')!.className).not.toMatch(/min-h-\[/);
     expect(document.querySelector('[data-opener-mark]')).toBeNull();
   });
 
