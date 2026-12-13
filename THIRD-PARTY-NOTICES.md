@@ -47,8 +47,8 @@ These are blazon's direct dependencies and the packages bundled into the viewer 
 | `react-dom` | 19.3.1 | MIT |
 | `react-resizable-panels` | 4.27.0 | MIT |
 | `recharts` | 3.11.3 | MIT |
-| `shiki` | 4.6.0 | MIT |
 | `tailwind-merge` | 3.7.3 | MIT |
+| `three` | 0.187.0 | MIT |
 | `tw-animate-css` | 1.4.0 | MIT |
 | `vite` | 8.4.1 | MIT |
 | `zod` | 4.6.7 | MIT |
@@ -59,6 +59,7 @@ Packages with a license other than those, and how blazon uses them:
 
 | Package | License | Use |
 |---|---|---|
+| `clipper-lib` 6.4.2 | BSL-1.0 (Boost Software License 1.0) | Bundled into the `blazon.motion-3d` plugin program. The package has no license file; its `clipper.js` header reads "Copyright : Angus Johnson 2010-2017" and its README names the [Boost Software License 1.0](https://www.boost.org/LICENSE_1_0.txt). |
 | `jszip` 3.10.2 | MIT OR GPL-3.0-or-later | Used by `pptxgenjs`, which is bundled into the `blazon.print-book` plugin program. Blazon uses it under the MIT license. |
 | `lightningcss` 1.33.0 | MPL-2.0 | A dependency of `vite`, so it is installed with blazon, and of the viewer's build. Blazon does not modify it or bundle it into its own files. |
 | `pako` 1.0.11 | MIT AND Zlib | A dependency of `pdf-lib`, which blazon installs and the plugin programs load from `node_modules`. |
