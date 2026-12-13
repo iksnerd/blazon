@@ -2,7 +2,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-export const RESOLUTIONS = { '720p': [1280, 720], uhd: [3840, 2160] };
+import { RESOLUTIONS } from './prepare-core.mjs';
+
+export { RESOLUTIONS };
 const freeze = (v) => {
   if (v && typeof v === 'object' && !Object.isFrozen(v)) {
     Object.freeze(v);
@@ -70,7 +72,7 @@ export function createExportJob({ render, onEvent = () => {}, tmpRoot = os.tmpdi
       active = { revision: shot.revision, controller };
       let workDir;
       try {
-        if (!Object.hasOwn(RESOLUTIONS, resolution)) throw fail('bad-resolution', 'Choose 720p or UHD');
+        if (!Object.hasOwn(RESOLUTIONS, resolution)) throw fail('bad-resolution', 'Choose 720p, 1080p or UHD');
         if (!path.isAbsolute(destination ?? '')) throw fail('bad-destination', 'Choose a destination folder');
         if (!(await fs.stat(destination)).isDirectory()) throw fail('bad-destination', 'Destination is not a folder');
         await fs.access(destination, fs.constants.W_OK);

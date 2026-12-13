@@ -23,6 +23,9 @@ const RECIPES = [
   ['Brand classic', { material: 'brand', lighting: 'classic', polish: 0.72, intensity: 1, angle: -64, dolly: 1.6, keyEnergy: 1.65, rimEnergy: 3.2 }],
 ];
 
+/** Each finish by its material, as its recipe stands before the seed moves it: what the plugin's `finish` option applies. */
+export const FINISHES = Object.freeze(Object.fromEntries(RECIPES.map(([label, recipe]) => [recipe.material, Object.freeze({ label, ...recipe })])));
+
 /** Labels parallel to the array returned by generateVariations. */
 export const VARIATION_LABELS = Object.freeze(RECIPES.map(([label]) => label));
 

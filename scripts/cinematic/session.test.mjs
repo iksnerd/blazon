@@ -98,3 +98,39 @@ test('save acknowledges a complete portable bundle, retains UHD on import and pr
   assert.equal(read('out/resolved.json').angle, 32);
   assert.equal(fs.readFileSync(path.join(out, 'studio.hdr'), 'utf8'), 'panorama');
 });
+
+test('a look switch prepares the artwork in hand again, keeps the palette and a save carries the look', async (t) => {
+  const { cwd, input, out } = fixture(t);
+  const settings = { accent: '#112233', background: '#000000', material: 'chrome' };
+  const shot = await prepare(input, settings, true);
+  writeAssets(cwd, shot);
+  const studio = session({ cwd, out, input, shot, settings });
+  t.after(() => studio.close());
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(cwd, name), 'utf8'));
+  async function send(request) {
+    const response = path.join(cwd, 'response.json');
+    fs.writeFileSync(path.join(cwd, 'request.json'), JSON.stringify(request));
+    for (let i = 0; i < 400 && !fs.existsSync(response); i++) await wait(10);
+    const result = read('response.json');
+    fs.unlinkSync(response);
+    return result;
+  }
+  const opened = read('settings.json');
+  assert.equal(opened.look, 'turntable');
+  assert.deepEqual(opened.lookNames, ['turntable', 'genesis', 'prism', 'monolith']);
+  fs.writeFileSync(input, 'replaced on disk');
+  assert.equal((await send({ action: 'look', name: 'genesis', edited: { ...opened, fps: 30, resolution: '1080p' } })).type, 'loaded');
+  const next = read('settings.json');
+  assert.deepEqual([next.look, next.title, next.particles, next.revision, next.folder, next.source], ['genesis', 'Genesis', 50000, 1, 'res://asset-1/', 'first.svg']);
+  assert.deepEqual([next.accent, next.background, next.material, next.fps, next.resolution], ['#112233', '#000000', 'brand', 30, '1080p']);
+  assert.equal(fs.statSync(path.join(cwd, 'asset-1', 'points.bin')).size, 50000 * 12);
+  assert.equal(fs.readFileSync(path.join(cwd, 'asset-1', 'logo.glb')).toString('ascii', 0, 4), 'glTF');
+  const refused = await send({ action: 'look', name: 'eclipse', edited: next });
+  assert.equal(refused.type, 'error');
+  assert.match(refused.message, /Choose turntable, genesis, prism, monolith/);
+  assert.equal(read('settings.json').revision, 1);
+  studio.save({ ...next, mist: 0.3, background: '#0a0a0a' });
+  const saved = read('out/settings.json');
+  assert.deepEqual([saved.particles, saved.mist, saved.depth, saved.accent, saved.background, saved.resolution], [50000, 0.3, 5, '#112233', '#0a0a0a', '1080p']);
+  assert.equal(fs.readFileSync(path.join(out, 'logo.svg'), 'utf8'), shot.svg);
+});

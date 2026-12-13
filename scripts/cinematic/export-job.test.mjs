@@ -33,6 +33,15 @@ test('publishes, never overwrites, cleans work dir', async () => {
   assert.deepEqual(await fs.readdir(dest), ['logo-720p.mp4']);
 });
 
+test('1080p is a size an export can name, and an unknown size is refused before any work', async () => {
+  const dest = await fs.mkdtemp(path.join(os.tmpdir(), 'exp-'));
+  const job = createExportJob({ render: fake() });
+  assert.equal((await job.start(shot(dest, { resolution: '1080p' }))).ok, true);
+  assert.deepEqual(await fs.readdir(dest), ['logo-1080p.mp4']);
+  const refused = await job.start(shot(dest, { resolution: '1440p' }));
+  assert.deepEqual([refused.ok, refused.code, refused.message], [false, 'bad-resolution', 'Choose 720p, 1080p or UHD']);
+});
+
 test('one job at a time and cancel leaves nothing', async () => {
   const dest = await fs.mkdtemp(path.join(os.tmpdir(), 'exp-'));
   const job = createExportJob({ render: fake(50) });

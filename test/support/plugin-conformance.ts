@@ -17,6 +17,8 @@ import { treeDigest } from '../../src/plugins/pins/pin.js';
 
 const PLUGINS = path.join(ROOT_DIR, 'plugins');
 const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
+/** Lets a source that imports a Godot file with `?raw` run under Node, as the build bundles it. */
+const RAW_LOADER = pathToFileURL(path.join(ROOT_DIR, 'test/support/raw-loader.mjs')).href;
 const names = fs
   .readdirSync(PLUGINS, { withFileTypes: true })
   .filter((item) => item.isDirectory() && item.name.startsWith('blazon.'))
@@ -48,7 +50,7 @@ function loads(program: string): string[] {
 
 /** The entry, started as blazon starts a plugin: one request on standard input and only the variables it is given. */
 function run(source: string, input: string, args: string[] = []) {
-  const result = spawnSync(process.execPath, ['--import', TSX, path.join(source, 'main.ts'), ...args], {
+  const result = spawnSync(process.execPath, ['--import', TSX, '--import', RAW_LOADER, path.join(source, 'main.ts'), ...args], {
     input,
     encoding: 'utf-8',
     env: { PATH: '/usr/bin:/bin', HOME: os.homedir() },

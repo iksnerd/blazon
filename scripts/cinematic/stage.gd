@@ -12,6 +12,7 @@ var cloud: MultiMeshInstance3D
 var dust := ShaderMaterial.new()
 var finishes: Array[ShaderMaterial] = []
 var mist := ShaderMaterial.new()
+var mist_layer: CanvasLayer
 var backdrop := ShaderMaterial.new()
 
 var wall:=MeshInstance3D.new()
@@ -73,6 +74,7 @@ func setup_finish():
 
 func setup_mist():
     var layer := CanvasLayer.new()
+    mist_layer = layer
     add_child(layer)
     var rect := ColorRect.new()
     layer.add_child(rect)
@@ -213,8 +215,11 @@ func _process(_delta):
     var u:=clampf(t/.75,0.,1.)
     var travel:=u*u*u*(u*(6.*u-15.)+10.)
     camera.position.z = 8.0-cfg.dolly*(1.0-travel)
-    if cfg.mist > 0:
-        logo.position.y=-.38*(1.-smoothstep(.0,.74,t))
+    if cfg.mist > 0 and mist_layer == null:
+        setup_mist()
+    if mist_layer != null:
+        mist_layer.visible=cfg.mist > 0
+    logo.position.y=-.38*(1.-smoothstep(.0,.74,t)) if cfg.mist > 0 else 0.
     if cfg.particles > 0 and not still:
         cloud.transform=logo.transform
         dust.set_shader_parameter("progress",t)
@@ -237,6 +242,14 @@ func _process(_delta):
         key.rotation_degrees=Vector3(-24.,lerpf(75.,-26.,smoothstep(.0,.93,t)),0.)
         key.light_energy=cfg.keyEnergy*cfg.intensity
         rim.light_energy=cfg.rimEnergy*cfg.intensity
+    # Colors and effect amounts are read every frame: the editor changes them without a reload, and a render sets the same values each time.
+    var accent := Color(cfg.accent)
+    var base := Color(cfg.background)
+    camera.environment.background_color=base
+    rim.light_color=accent
+    backdrop.set_shader_parameter("base",base)
+    backdrop.set_shader_parameter("accent",accent)
+    dust.set_shader_parameter("tint",accent)
     wall.visible=rig!=0
     backdrop.set_shader_parameter("rig",rig)
     backdrop.set_shader_parameter("strength",cfg.intensity)
@@ -248,10 +261,14 @@ func _process(_delta):
         finish.set_shader_parameter("rig",rig)
         finish.set_shader_parameter("polish",cfg.polish)
         finish.set_shader_parameter("strength",cfg.intensity)
-        finish.set_shader_parameter("base",Color(cfg.background))
+        finish.set_shader_parameter("base",base)
+        finish.set_shader_parameter("accent",accent)
+        finish.set_shader_parameter("amount",cfg.iridescence)
         finish.set_shader_parameter("progress",t)
     if cfg.mist > 0:
         mist.set_shader_parameter("progress",t)
+        mist.set_shader_parameter("amount",cfg.mist)
+        mist.set_shader_parameter("tint",accent)
         key.light_energy=cfg.keyEnergy*cfg.intensity*(.78+.22*smoothstep(.0,.65,t))
         key.rotation_degrees.y=lerpf(24.,-32.,smoothstep(.0,.85,t))
     studio.update(t,logo)

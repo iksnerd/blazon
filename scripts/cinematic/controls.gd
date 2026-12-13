@@ -12,7 +12,14 @@ var status := Label.new()
 var play := Button.new()
 var save := Button.new()
 var sliders := {}
-var choices := {}
+var swatches := {}
+const RESOLUTIONS := ["720p","1080p","uhd"]
+const RATES := [60,30]
+const CHOICES := ["material","lighting"]
+var segments := {}
+var ui_scale := 1.0
+var display_scale := 1.0
+var meter := ProgressBar.new()
 var initial: Dictionary
 var cfg: Dictionary
 
@@ -42,7 +49,7 @@ func button(control, text, width, action, primary=false):
 
 func style_slider(slider):
     slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-    slider.custom_minimum_size.y=26
+    slider.custom_minimum_size.y=32
     slider.add_theme_stylebox_override("slider",box(Color("#384250"),6,6))
     for state in ["grabber_area","grabber_area_highlight"]:
         slider.add_theme_stylebox_override(state,box(GOLD,6,6))
@@ -115,21 +122,93 @@ func receive_save():
     elif save.text=="Saving…":
         save.text="Saved"
 
-func selector(row, field, title, labels):
-    row.add_child(label_for(title,16,GOLD))
-    var pick:=OptionButton.new()
-    pick.custom_minimum_size=Vector2(148,44)
-    pick.add_theme_stylebox_override("normal",box(Color("#28313e"),7,9))
-    var options=cfg[field+"s"] if field=="material" else cfg.rigs
-    for option in options:
-        pick.add_item(labels.get(option,option.capitalize()))
-    pick.select(options.find(cfg[field]))
-    pick.item_selected.connect(func(selected):
-        cfg[field]=options[selected]
-        select_card(null)
-        save.text="Save settings")
-    choices[field]=pick
-    row.add_child(pick)
+# One row of buttons for a short list: every option is on screen, the chosen one is filled, and the arrow keys move between
+# them with Space or Enter to choose. A popup list hid both the options and the choice.
+func segmented(parent, field, options, labels, columns, action):
+    var grid:=GridContainer.new()
+    grid.columns=columns
+    grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    grid.add_theme_constant_override("h_separation",4)
+    grid.add_theme_constant_override("v_separation",4)
+    parent.add_child(grid)
+    var buttons:=[]
+    for i in options.size():
+        var option:=Button.new()
+        option.text=labels.get(options[i],str(options[i]).capitalize())
+        option.toggle_mode=true
+        option.custom_minimum_size=Vector2(0,44)
+        option.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        option.clip_text=true
+        option.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+        option.tooltip_text=option.text
+        option.add_theme_font_size_override("font_size",16)
+        option.add_theme_stylebox_override("normal",box(Color("#28313e"),7,6))
+        option.add_theme_stylebox_override("hover",box(Color("#3d495b"),7,6))
+        option.add_theme_stylebox_override("focus",ring(Color.WHITE,false))
+        for state in ["pressed","hover_pressed"]:
+            option.add_theme_stylebox_override(state,box(GOLD,7,6))
+        for state in ["font_pressed_color","font_hover_pressed_color"]:
+            option.add_theme_color_override(state,INK)
+        option.pressed.connect(func():
+            mark(field,i)
+            action.call(i))
+        grid.add_child(option)
+        buttons.append(option)
+    segments[field]=buttons
+
+func mark(field, selected):
+    for i in segments[field].size():
+        segments[field][i].set_pressed_no_signal(i==selected)
+
+func picked(field):
+    for i in segments[field].size():
+        if segments[field][i].button_pressed:
+            return i
+    return 0
+
+func choose(field, options, selected):
+    cfg[field]=options[selected]
+    select_card(null)
+    save.text="Save settings"
+
+func section(title):
+    var group:=VBoxContainer.new()
+    group.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    group.size_flags_vertical=Control.SIZE_FILL
+    group.add_theme_constant_override("separation",5)
+    var heading=label_for(title.to_upper(),14,GOLD)
+    group.add_child(heading)
+    groups[title]=group
+    return group
+
+func change_look(selected):
+    if operation!="" or cfg.lookNames[selected]==cfg.look:
+        mark("look",cfg.lookNames.find(cfg.look))
+        return
+    submit({"action":"look","name":cfg.lookNames[selected],"edited":cfg})
+
+func swatch(parent, field, title):
+    parent.add_child(label_for(title,17))
+    var pick:=ColorPickerButton.new()
+    pick.custom_minimum_size=Vector2(64,44)
+    pick.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    pick.edit_alpha=false
+    pick.color=Color(cfg[field])
+    pick.tooltip_text=title+" color"
+    pick.color_changed.connect(func(color):
+        set_color(field,color)
+        select_card(null))
+    swatches[field]=pick
+    parent.add_child(pick)
+
+func set_color(field, color):
+    cfg[field]="#"+color.to_html(false)
+    for card in cards:
+        var scene=card.get_meta("stage")
+        scene.cfg[field]=cfg[field]
+        scene._process(0.)
+        scene.get_viewport().render_target_update_mode=SubViewport.UPDATE_ONCE
+    save.text="Save settings"
 
 func reset():
     environment_toggle.button_pressed=initial.studio.get("enabled",false)
@@ -137,26 +216,32 @@ func reset():
     select_card(null)
 
 func apply_look(values):
-    for field in choices:
+    for field in CHOICES:
         var options=cfg.materials if field=="material" else cfg.rigs
         cfg[field]=values[field]
-        choices[field].select(options.find(cfg[field]))
+        mark(field,options.find(cfg[field]))
     save.text="Save settings"
     for field in sliders:
-        sliders[field].value=values[field]
+        if values.has(field):
+            sliders[field].value=values[field]
+    for field in swatches:
+        if values.has(field):
+            swatches[field].color=Color(values[field])
+            set_color(field,swatches[field].color)
 
-func parameter(row, spec):
+func parameter(parent, spec):
     var field=spec[0]
     var column := VBoxContainer.new()
     column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-    row.add_child(column)
+    parent.add_child(column)
     var heading := HBoxContainer.new()
     column.add_child(heading)
     var title=label_for(spec[1],17)
     title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     heading.add_child(title)
     var value_label:=SpinBox.new()
-    value_label.custom_minimum_size.x=96
+    value_label.custom_minimum_size=Vector2(96,36)
+    value_label.get_line_edit().add_theme_font_size_override("font_size",17)
     value_label.get_line_edit().add_theme_color_override("font_color",GOLD)
     value_label.get_line_edit().select_all_on_focus=true
     heading.add_child(value_label)
@@ -217,38 +302,121 @@ func _ready():
     get_window().content_scale_size=Vector2i.ZERO
     get_window().content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
     get_window().content_scale_aspect=Window.CONTENT_SCALE_ASPECT_KEEP
-    get_window().min_size=Vector2i(720,580)
+    # A high-density display gives Godot a window in device pixels: without a scale the editor opens at half size with text
+    # that cannot be read. The smoke run stays at 1 so its capture has a known size, unless it names a window.
+    display_scale=1. if cfg.smoke else DisplayServer.screen_get_scale()
+    ui_scale=display_scale
+    var opened=get_window().size==Vector2i(1280,720)
+    var wanted=Vector2(1280,720)
+    if cfg.get("window","")!="":
+        var parts=cfg.window.split("@")
+        display_scale=float(parts[1]) if parts.size()>1 else 1.
+        ui_scale=display_scale
+        wanted=Vector2(float(parts[0].get_slice("x",0)),float(parts[0].get_slice("x",1)))
+        opened=true
+    get_window().content_scale_factor=ui_scale
+    get_window().min_size=Vector2i(720,420)
+    if opened and (ui_scale!=1. or cfg.get("window","")!=""):
+        var target=Vector2i(wanted*ui_scale)
+        if not cfg.smoke:
+            var area=DisplayServer.screen_get_usable_rect(get_window().current_screen)
+            target=Vector2i(mini(target.x,area.size.x),mini(target.y,area.size.y))
+            get_window().position=area.position+(area.size-target)/2
+        get_window().size=target
     var bg:=ColorRect.new()
     add_child(bg)
     bg.color=Color("#090c12")
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     setup_bar()
     add_child(stack)
-    preview=mount_stage(stack,Vector2i(928,522),cfg)
-    screen=preview.get_parent().get_parent()
-    screen.stretch=true
+    # The preview is a texture of its own viewport, so it can be drawn at the display's density while the layout stays in points.
+    screen.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+    screen.stretch_mode=TextureRect.STRETCH_SCALE
+    stack.add_child(screen)
+    stage_view.own_world_3d=true
+    stage_view.size=Vector2i(928,522)
+    stage_view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+    screen.add_child(stage_view)
+    preview=load("res://stage.gd").new()
+    preview.cfg=cfg
+    preview.frame=0
+    stage_view.add_child(preview)
+    screen.texture=stage_view.get_texture()
     if cfg.get("narrow",false):
         get_window().size=Vector2i(820,680)
     add_child(panel)
     panel.add_theme_stylebox_override("panel",box(INK,0,14))
+    var column:=VBoxContainer.new()
+    column.add_theme_constant_override("separation",10)
+    panel.add_child(column)
+    title_label=label_for(cfg.title,25)
+    column.add_child(title_label)
     var scroll:=ScrollContainer.new()
-    panel.add_child(scroll)
+    column.add_child(scroll)
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
     scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
     scroll.follow_focus=true
-    row.columns=1
     row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     scroll.add_child(row)
-    row.add_theme_constant_override("v_separation",3)
-    row.add_theme_constant_override("h_separation",16)
+    row.add_theme_constant_override("separation",22)
+    for i in 3:
+        var lane:=VBoxContainer.new()
+        lane.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        lane.add_theme_constant_override("separation",18)
+        row.add_child(lane)
 
-    title_label=label_for(cfg.title,25)
-    row.add_child(title_label)
-    for field in ["material","lighting"]:
+    if cfg.has("lookNames"):
+        segmented(section("Look"),"look",cfg.lookNames,{},2,change_look)
+        mark("look",cfg.lookNames.find(cfg.look))
+    var finish=section("Finish and light")
+    var names={"brand":"SVG colors","gold":"Liquid gold","split":"Split light"}
+    segmented(finish,"material",cfg.materials,names,2,func(i):choose("material",cfg.materials,i))
+    mark("material",cfg.materials.find(cfg.material))
+    finish.add_child(label_for("Lighting",17))
+    segmented(finish,"lighting",cfg.rigs,names,2,func(i):choose("lighting",cfg.rigs,i))
+    mark("lighting",cfg.rigs.find(cfg.lighting))
+    for spec in [["keyEnergy","Key light",0,8,.05],["rimEnergy","Rim light",0,8,.05],["polish","Polish",0,1,.01],["intensity","Intensity",0,2,.05]]:
+        parameter(finish,spec)
+    var camera=section("Camera")
+    for spec in [["angle","Turn (°)",-80,80,1],["dolly","Dolly",0,2,.05]]:
+        parameter(camera,spec)
+    var effects=section("Effects")
+    for spec in [["iridescence","Iridescence",0,1,.01],["mist","Mist",0,1,.01]]:
+        parameter(effects,spec)
+    effects.add_child(label_for("Particles: %d. Choose the Genesis look for a particle reveal." % int(cfg.particles) if cfg.particles>0 else "Particles: off. Choose the Genesis look for a particle reveal.",14,Color("#9aa6b8")))
+    effects.get_child(effects.get_child_count()-1).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    var colours=section("Colours")
+    for spec in [["accent","Accent"],["background","Background"]]:
         var line:=HBoxContainer.new()
-        line.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-        row.add_child(line)
-        selector(line,field,"Finish" if field=="material" else "Lighting",{"brand":"SVG colors","gold":"Liquid gold","split":"Split light"})
-        choices[field].size_flags_horizontal=Control.SIZE_EXPAND_FILL
+        line.add_theme_constant_override("separation",10)
+        colours.add_child(line)
+        swatch(line,spec[0],spec[1])
+        line.get_child(0).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    var output=section("Output")
+    output.add_child(label_for("Frame rate",17))
+    segmented(output,"fps",RATES,{60:"60 fps",30:"30 fps"},2,func(i):
+        if operation!="":
+            mark("fps",RATES.find(int(cfg.fps)))
+            return
+        set_rate(RATES[i])
+        show_export())
+    mark("fps",RATES.find(int(cfg.fps)))
+    output.add_child(label_for("Resolution",17))
+    segmented(output,"resolution",RESOLUTIONS,{"720p":"720p","1080p":"1080p","uhd":"4K"},3,func(i):
+        if operation!="":
+            mark("resolution",RESOLUTIONS.find(cfg.resolution))
+            return
+        cfg.resolution=RESOLUTIONS[i]
+        show_export()
+        save.text="Save settings")
+    cfg.resolution=cfg.get("resolution","720p")
+    mark("resolution",maxi(0,RESOLUTIONS.find(cfg.resolution)))
+    show_export()
+    actions.add_theme_constant_override("separation",10)
+    column.add_child(actions)
+    actions.add_child(button(Button.new(),"Reset",96,reset))
+    save.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    actions.add_child(button(save,"Save settings",146,save_settings,true))
     var transport:=HBoxContainer.new()
     transport.add_theme_constant_override("separation",14)
     stack.add_child(transport)
@@ -261,7 +429,7 @@ func _ready():
     timeline.drag_started.connect(func():seek(timeline.value))
     style_slider(timeline)
     transport.add_child(timeline)
-    status.custom_minimum_size.x=168
+    status.custom_minimum_size.x=176
     status.add_theme_font_size_override("font_size",17)
     transport.add_child(status)
     gallery.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -300,16 +468,10 @@ func _ready():
             apply_look(look.values)
             seek(hero)
             select_card(card))
-    for spec in [["angle","Turn (°)",-80,80,1],["dolly","Dolly",0,2,.05],["keyEnergy","Key light",0,8,.05],["rimEnergy","Rim light",0,8,.05],["polish","Polish",0,1,.01],["intensity","Intensity",0,2,.05]]:
-        parameter(row,spec)
-    actions.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-    actions.size_flags_vertical=Control.SIZE_SHRINK_END | Control.SIZE_EXPAND
-    row.add_child(actions)
-    actions.add_child(button(Button.new(),"Reset",88,reset))
-    save.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-    actions.add_child(button(save,"Save settings",146,save_settings,true))
     get_viewport().size_changed.connect(layout)
     layout()
+    # Once more when the controls know their minimum sizes: a size set before that is held at the larger first guess.
+    call_deferred("layout")
     if cfg.get("walkthrough","")!="":
         call_deferred("walkthrough")
     elif cfg.smoke:
@@ -337,7 +499,7 @@ func exercise():
     assert(not playing and index==75)
     click_center(cards[2])
     for field in cfg.looks[2].values:
-        assert(cfg[field]==cfg.looks[2].values[field] if field in choices else is_equal_approx(cfg[field],cfg.looks[2].values[field]))
+        assert(cfg[field]==cfg.looks[2].values[field] if field in CHOICES else is_equal_approx(cfg[field],cfg.looks[2].values[field]))
     save_settings()
     while save.disabled:
         await get_tree().process_frame
@@ -347,8 +509,9 @@ func exercise():
     assert(cfg.material=="gold" and index==hero)
     sliders.angle.value=12
     sliders.dolly.value=1
-    choices.material.item_selected.emit(1)
-    choices.lighting.item_selected.emit(2)
+    segments.material[1].pressed.emit()
+    segments.lighting[2].pressed.emit()
+    assert(segments.material[1].button_pressed and not segments.material[0].button_pressed)
     assert(cfg.material=="chrome" and cfg.lighting=="split")
     reset()
     assert(cfg.material==initial.material and cfg.lighting==initial.lighting)
@@ -360,6 +523,15 @@ func exercise():
     assert(cards[1].button_pressed and cfg.material=="brushed" and not playing)
     reset()
     assert(not cards[1].button_pressed)
+    segments.material[0].grab_focus()
+    press_key(KEY_RIGHT)
+    assert(segments.material[1].has_focus() and cfg.material==initial.material)
+    press_key(KEY_SPACE)
+    assert(cfg.material==cfg.materials[1] and picked("material")==1)
+    reset()
+    assert(picked("material")==cfg.materials.find(initial.material))
+    assert(panel.size.x<=get_viewport().get_visible_rect().size.x and panel.get_global_rect().end.x<=get_viewport().get_visible_rect().size.x+1.)
+    assert(save.get_global_rect().end.y<=get_viewport().get_visible_rect().size.y)
     var numeric=sliders.angle.get_meta("numeric")
     numeric.get_line_edit().text="33"
     numeric.apply()
@@ -408,36 +580,67 @@ func press_key(code):
         event.pressed=down
         get_viewport().push_input(event,true)
 
-var row:=GridContainer.new()
+var row:=HBoxContainer.new()
+var groups := {}
+var lanes := 0
+# Which groups share a column of the inspector, for one, two and three columns of about the same height.
+const LANES := {1:[["Look","Finish and light","Camera","Effects","Colours","Output"]],2:[["Look","Camera","Effects","Output"],["Finish and light","Colours"]],3:[["Look","Camera","Colours"],["Finish and light"],["Effects","Output"]]}
 var gallery:=HBoxContainer.new()
 var actions:=HBoxContainer.new()
 var title_label:Label
 var stack:=VBoxContainer.new()
-var screen:SubViewportContainer
+var screen:=TextureRect.new()
+var stage_view:=SubViewport.new()
 var panel:=PanelContainer.new()
 var strip:=ScrollContainer.new()
 var bar:=HBoxContainer.new()
 var notice:=Label.new()
-var resolution:=OptionButton.new()
-var rate:=OptionButton.new()
 var export_button:=Button.new()
 var browse:=Button.new()
 var environment_toggle:=CheckButton.new()
 var operation:=""
 var progress:=0.
 
-func layout():
-    var size=get_viewport().get_visible_rect().size
-    var narrow=size.x<1040
-    var width=size.x-24 if narrow else size.x-352
-    row.columns=3 if narrow else 1
-    title_label.visible=not narrow
-    row.move_child(actions,3 if narrow else row.get_child_count()-1)
-    for choice in choices.values():
-        choice.custom_minimum_size.x=108 if narrow else 148
-    save.custom_minimum_size.x=112 if narrow else 146
+# The tile size and the preview height that fit a column `width` wide when `reserve` points below stay free.
+func fit(width, tall, reserve):
     var tile_width=clampi(floori((width-40.)/6.),104,192)
     var tile_height=roundi((tile_width-4)*9./16.)+34
+    return [tile_width,tile_height,maxi(72,mini(int(width*9/16),int(tall-138-tile_height-reserve)))]
+
+func layout():
+    # A window too small for the display's scale (a pane of 754 x 438 pixels on a 2x display) is drawn at a smaller scale,
+    # down to 1, so the preview keeps most of it.
+    var pixels=Vector2(get_window().size)
+    var scale=clampf(minf(pixels.x/900.,pixels.y/560.),1.,maxf(1.,display_scale))
+    if not is_equal_approx(scale,ui_scale):
+        ui_scale=scale
+        get_window().content_scale_factor=scale
+    var size=pixels/ui_scale
+    # Beside the preview or under it: whichever gives the larger preview, so a tall window has no empty area under the gallery
+    # and a short one keeps the inspector as a scrolling side panel.
+    var side=280. if size.x<900 else 320.
+    var beside=fit(size.x-side-32,size.y,0)
+    var under=fit(size.x-24,size.y,300)
+    var narrow=under[2]>beside[2]
+    var width=size.x-24 if narrow else size.x-side-32
+    var chosen=under if narrow else beside
+    var tile_width=chosen[0]
+    var tile_height=chosen[1]
+    var height=chosen[2]
+    var count=(3 if width>=900 else 2) if narrow else 1
+    if count!=lanes:
+        lanes=count
+        for group in groups.values():
+            if group.get_parent():
+                group.get_parent().remove_child(group)
+        for i in 3:
+            row.get_child(i).visible=i<count
+            if i<count:
+                for title in LANES[count][i]:
+                    if groups.has(title):
+                        row.get_child(i).add_child(groups[title])
+    title_label.visible=not narrow
+    save.custom_minimum_size.x=112 if narrow else 146
     for card in cards:
         card.custom_minimum_size=Vector2(tile_width,tile_height)
         var face=card.get_child(0)
@@ -445,18 +648,32 @@ func layout():
         face.position.x=2.
         face.get_child(1).add_theme_font_size_override("font_size",clampi(roundi(15./face.scale.x),13,18))
     strip.custom_minimum_size.y=tile_height+6
-    var reserve=224 if narrow else 0
-    var height=maxi(72,mini(int(width*9/16),int(size.y-138-tile_height-reserve)))
     screen.custom_minimum_size=Vector2(int(height*16/9),height)
     screen.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
-    stack.position=Vector2(12,66)
-    stack.size=Vector2(width,height+tile_height+58)
-    panel.position=Vector2(12,height+tile_height+130) if narrow else Vector2(size.x-320,64)
-    panel.size=Vector2(width,size.y-panel.position.y-4) if narrow else Vector2(320,size.y-64)
+    stage_view.size=Vector2i(Vector2(int(height*16/9),height)*ui_scale)
+    var used=height+tile_height+58
+    # What is left beside the inspector is shared above and below the preview column.
+    var spare=0. if narrow else maxf(0.,size.y-70-used)/2.
+    stack.position=Vector2(12,66+spare)
+    stack.size=Vector2(width,used)
+    panel.position=Vector2(12,height+tile_height+130) if narrow else Vector2(size.x-side,64)
+    panel.size=Vector2(width,size.y-panel.position.y-4) if narrow else Vector2(side,size.y-64)
     bar.position=Vector2(12,9)
     bar.size.x=size.x-24
-    bar.get_child(0).visible=not narrow
-    environment_toggle.text="Floor" if narrow else "Studio light"
+    bar.get_child(0).visible=size.x>=1040
+    environment_toggle.text="Floor" if size.x<1040 else "Studio light"
+    export_button.custom_minimum_size.x=176 if size.x<900 else 212
+    title_label.add_theme_font_size_override("font_size",20 if size.y<560 else 25)
+    meter.position=Vector2(12,57)
+    meter.size=Vector2(size.x-24,5)
+
+func show_export():
+    if operation=="export":
+        export_button.text="Cancel   %d%%" % int(progress*100)
+    else:
+        export_button.text="Export  %s · %d fps" % [segments.resolution[picked("resolution")].text,cfg.fps]
+    meter.visible=operation=="export"
+    meter.value=progress
 
 func setup_bar():
     add_child(bar)
@@ -479,21 +696,17 @@ func setup_bar():
     environment_toggle.button_pressed=cfg.studio.get("enabled",false)
     environment_toggle.toggled.connect(change_environment)
     bar.add_child(environment_toggle)
-    resolution.add_item("720p")
-    resolution.add_item("4K UHD")
-    resolution.select(1 if cfg.get("resolution","720p")=="uhd" else 0)
-    resolution.item_selected.connect(func(i):
-        cfg.resolution="uhd" if i else "720p"
-        save.text="Save settings")
-
-    rate.add_item("60 fps",60)
-    rate.add_item("30 fps",30)
-    rate.select(0 if cfg.fps==60 else 1)
-    rate.item_selected.connect(func(i):set_rate(rate.get_item_id(i)))
-    bar.add_child(rate)
-    bar.add_child(resolution)
-    bar.add_child(button(export_button,"Export",110,start_export,true))
-    bar.add_child(button(Button.new(),"Folder",76,func():OS.shell_open(cfg.output)))
+    bar.add_child(button(export_button,"Export",212,start_export,true))
+    export_button.tooltip_text="Render the shot at the resolution and frame rate chosen under Output"
+    add_child(meter)
+    meter.show_percentage=false
+    meter.max_value=1.
+    meter.visible=false
+    meter.add_theme_stylebox_override("background",box(Color("#28313e"),3))
+    meter.add_theme_stylebox_override("fill",box(GOLD,3))
+    var folder=button(Button.new(),"Open folder",116,func():OS.shell_open(cfg.output))
+    folder.tooltip_text=cfg.output
+    bar.add_child(folder)
 
 func change_environment(enabled):
     cfg.studio.enabled=enabled
@@ -520,7 +733,6 @@ func drop_files(files):
 func import_path(path):
     if operation!="":
         return
-    cfg.resolution="uhd" if resolution.selected else "720p"
     submit({"action":"import","path":path,"edited":cfg})
 
 func start_export():
@@ -528,7 +740,7 @@ func start_export():
         submit({"action":"cancel"})
     elif operation=="":
         progress=0.
-        submit({"action":"export","resolution":"uhd" if resolution.selected else "720p","edited":cfg})
+        submit({"action":"export","resolution":cfg.resolution,"edited":cfg})
 
 func submit(request):
     if FileAccess.file_exists("res://request.json") and request.action!="cancel":
@@ -544,11 +756,9 @@ func submit(request):
         return
     operation=request.action
     browse.disabled=true
-    rate.disabled=true
-    resolution.disabled=true
     export_button.disabled=operation!="export"
-    export_button.text="Cancel" if operation=="export" else "Export"
-    notify({"import":"Preparing artwork…","export":"Rendering…","cancel":"Cancelling…"}[operation])
+    show_export()
+    notify({"import":"Preparing artwork…","look":"Preparing the %s look…" % request.get("name",""),"export":"Rendering %s at %d fps…" % [segments.resolution[picked("resolution")].text,cfg.fps],"cancel":"Cancelling…"}[operation])
 
 func receive():
     if operation=="" or FileAccess.file_exists("res://request.json") or not FileAccess.file_exists("res://response.json"):
@@ -559,19 +769,21 @@ func receive():
     if reply.type=="progress":
         progress=reply.fraction
         if operation=="export":
-            notify("Rendering   %d%%" % int(progress*100))
+            notify("Rendering %s at %d fps   %d%%" % [segments.resolution[picked("resolution")].text,cfg.fps,int(progress*100)])
+            show_export()
         return
     operation=""
     browse.disabled=false
-    rate.disabled=false
-    resolution.disabled=false
     export_button.disabled=false
-    export_button.text="Export"
+    show_export()
     match reply.type:
         "loaded": get_tree().call_deferred("reload_current_scene")
-        "done": notify("Saved "+reply.file.get_file())
+        "done": notify("Saved %s in %s" % [reply.file.get_file(),reply.file.get_base_dir()])
         "cancelled": notify("Export cancelled")
-        "error": notify(reply.message)
+        "error":
+            notify(reply.message)
+            if cfg.has("lookNames"):
+                mark("look",cfg.lookNames.find(cfg.look))
 
 func capture():
     get_viewport().get_texture().get_image().save_png("res://editor.png")
@@ -579,17 +791,27 @@ func capture():
 func walkthrough():
     await get_tree().process_frame
     if not cfg.has("revision"):
-        resolution.select(1)
+        segments.resolution[2].pressed.emit()
+        assert(export_button.text=="Export  4K · %d fps" % cfg.fps)
         import_path(ProjectSettings.globalize_path("res://settings.json"))
         while operation!="":
             await get_tree().process_frame
         assert(notice.text.contains("version 2"))
         drop_files(PackedStringArray([cfg.walkthrough]))
         return
-    assert(resolution.selected==1 and cfg.resolution=="uhd")
+    assert(picked("resolution")==2 and cfg.resolution=="uhd")
+    if cfg.look!="genesis":
+        swatches.accent.color=Color("#3366ff")
+        swatches.accent.color_changed.emit(swatches.accent.color)
+        segments.look[cfg.lookNames.find("genesis")].pressed.emit()
+        return
+    assert(cfg.particles>0 and cfg.accent=="#3366ff" and segments.look[picked("look")].text=="Genesis")
+    sliders.mist.value=.3
+    assert(cfg.mist==.3)
+    segments.resolution[1].pressed.emit()
+    assert(cfg.resolution=="1080p" and export_button.text=="Export  1080p · %d fps" % cfg.fps)
     if not cfg.get("uhdTest",false):
-        resolution.select(0)
-        resolution.item_selected.emit(0)
+        segments.resolution[0].pressed.emit()
     environment_toggle.button_pressed=true
     cards[2].pressed.emit()
     save_settings()

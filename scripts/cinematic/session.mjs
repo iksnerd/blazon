@@ -2,15 +2,26 @@ import { createWriter } from './saved-shot.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fork } from 'node:child_process';
-import { prepare, writeAssets } from './prepare.mjs';
+import { prepare, prepareSvg, writeAssets } from './prepare.mjs';
+import { lookSettings, lookOf, LOOK_NAMES } from './looks.mjs';
 import { createImportSource } from './import-source.mjs';
 import { createExportJob } from './export-job.mjs';
 
 const fields = ['fps', 'angle', 'dolly', 'keyEnergy', 'rimEnergy', 'material', 'lighting', 'polish', 'intensity'];
-function recipe(base, edited) {
-  const result = { ...base };
+// Newer editor fields. An editor that does not send one leaves the base as it was.
+const optional = ['iridescence', 'mist'];
+const colors = ['accent', 'background'];
+/** The colors the editor changed from the ones the artwork opened with. An untouched color stays out of the recipe, so a brand keeps supplying it. */
+export function colorEdits(opened, edited) {
+  const result = {};
+  for (const key of colors) if (typeof edited[key] === 'string' && opened && edited[key].toLowerCase() !== String(opened[key]).toLowerCase()) result[key] = edited[key];
+  return result;
+}
+export function recipe(base, edited, opened) {
+  const result = { ...base, ...colorEdits(opened, edited) };
   if (edited.resolution) result.resolution = edited.resolution;
   for (const field of fields) result[field] = edited[field];
+  for (const field of optional) if (edited[field] !== undefined) result[field] = edited[field];
   if (edited.studio?.enabled !== undefined) result.studio = { ...base.studio, enabled: edited.studio.enabled };
   return result;
 }
@@ -22,7 +33,9 @@ function render(snapshot, { workDir, signal, onProgress }) {
   fs.writeFileSync(source, snapshot.svg);
   fs.writeFileSync(options, JSON.stringify(snapshot.config));
   return new Promise((resolve, reject) => {
-    const child = fork(new URL('./render.mjs', import.meta.url), [source, target, options, ...(snapshot.exportOptions.resolution === 'uhd' ? ['--uhd'] : [])], { silent: true });
+    const child = fork(new URL('./render.mjs', import.meta.url), [source, target, options, ...({ uhd: ['--uhd'], '1080p': ['--hd'] }[snapshot.exportOptions.resolution] ?? [])], {
+      silent: true,
+    });
     let error = '';
     child.stdout.resume();
     child.stderr.on('data', (data) => {
@@ -43,18 +56,21 @@ function render(snapshot, { workDir, signal, onProgress }) {
 // A single editor sends one operation at a time. Cancel can interrupt an export.
 export function session({ cwd, out, shot, input, settings }) {
   const walkthrough = shot.settings.smoke ? process.env.BLAZON_SMOKE_IMPORT : undefined;
+  // A smoke run can name the window it lays out, in points, and the display scale: 1440x900 or 868x1389@2.
+  const smokeWindow = shot.settings.smoke && /^\d{3,4}x\d{3,4}(@[123])?$/.test(process.env.BLAZON_SMOKE_WINDOW ?? '') ? process.env.BLAZON_SMOKE_WINDOW : undefined;
   const local = (name) => path.join(cwd, name);
   function publish(name, value) {
     fs.writeFileSync(local(name + '.tmp'), JSON.stringify(value));
     fs.renameSync(local(name + '.tmp'), local(name));
   }
-  const sources = new Map([[0, { shot, settings }]]);
+  const sources = new Map([[0, { shot, settings, name: path.basename(input) }]]);
   const writeShot = createWriter(out);
   const hdr = shot.settings.studio.hdr ? local(shot.settings.studio.hdr) : undefined;
   function save(edited) {
     const source = sources.get(edited.revision ?? 0);
     if (!source) throw new Error('Unknown artwork revision');
-    writeShot({ shot: source.shot, settings: recipe(source.settings, edited), resolved: recipe(source.shot.config, edited), hdr });
+    const opened = source.shot.settings;
+    writeShot({ shot: source.shot, settings: recipe(source.settings, edited, opened), resolved: recipe(source.shot.config, edited, opened), hdr });
   }
   function flushSave() {
     const file = local('edited.json');
@@ -91,14 +107,50 @@ export function session({ cwd, out, shot, input, settings }) {
   function snapshot(edited) {
     const source = sources.get(edited.revision ?? 0);
     if (!source) throw new Error('Unknown artwork revision');
-    const config = recipe(source.shot.config, edited);
+    const config = recipe(source.shot.config, edited, source.shot.settings);
     if (config.studio.hdr) config.studio = { ...config.studio, hdr: local(source.shot.settings.studio.hdr) };
     return { svg: source.shot.svg, config };
   }
+  // What the editor reads: the shot's settings, which artwork folder holds its assets, and the looks it can switch to.
+  function publishShot(next, name) {
+    publish('settings.json', {
+      ...next.settings,
+      look: lookOf(next.settings),
+      lookNames: LOOK_NAMES,
+      window: smokeWindow,
+      walkthrough,
+      uhdTest: !!walkthrough && process.env.BLAZON_SMOKE_UHD === '1',
+      smoke: !!walkthrough,
+      revision,
+      folder: 'res://asset-' + revision + '/',
+      source: name,
+      output: out,
+    });
+    publish('response.json', { type: 'loaded' });
+  }
+  function stageAssets(next, base, name) {
+    fs.mkdirSync(local('asset-' + revision));
+    writeAssets(local('asset-' + revision), next);
+    sources.set(revision, { shot: next, settings: base, name });
+    publishShot(next, name);
+  }
   async function handle(request) {
-    if (request.action === 'import') {
+    if (request.action === 'look') {
+      // The same artwork, prepared again with another look: particles and depth change the mesh and its particle targets.
+      const current = sources.get(request.edited.revision ?? 0);
+      if (!current) throw new Error('Unknown artwork revision');
+      const opened = current.shot.settings;
+      const { fps, resolution, studio } = request.edited;
+      const base = lookSettings(current.settings, request.name, { fps, resolution, studio, ...colorEdits(opened, request.edited) });
+      const { theme: _theme, ...config } = base;
+      if (hdr && config.studio?.hdr) config.studio = { ...config.studio, hdr };
+      const next = await prepareSvg(current.shot.svg, { accent: opened.accent, background: opened.background, ...config }, true);
       pruneAssets(request.edited.revision ?? 0);
-      const overrides = recipe(settings, request.edited);
+      revision++;
+      stageAssets(next, base, current.name);
+    } else if (request.action === 'import') {
+      pruneAssets(request.edited.revision ?? 0);
+      const overrides = recipe(settings, request.edited, sources.get(request.edited.revision ?? 0)?.shot.settings);
       if (hdr) overrides.studio = { ...overrides.studio, hdr };
       if (path.extname(request.path).toLowerCase() === '.json') {
         delete overrides.accent;
@@ -106,22 +158,7 @@ export function session({ cwd, out, shot, input, settings }) {
       } else delete overrides.theme;
       const result = await importer.stage({ revision: ++revision, path: request.path, overrides });
       if (result.status !== 'staged') throw new Error(result.error || 'Import interrupted');
-      const next = result.candidate;
-      const folder = 'asset-' + revision;
-      fs.mkdirSync(local(folder));
-      writeAssets(local(folder), next);
-      sources.set(revision, { shot: next, settings: overrides });
-      publish('settings.json', {
-        ...next.settings,
-        walkthrough,
-        uhdTest: !!walkthrough && process.env.BLAZON_SMOKE_UHD === '1',
-        smoke: !!walkthrough,
-        revision,
-        folder: 'res://' + folder + '/',
-        source: path.basename(request.path),
-        output: out,
-      });
-      publish('response.json', { type: 'loaded' });
+      stageAssets(result.candidate, overrides, path.basename(request.path));
     } else if (request.action === 'export') {
       const result = await job.start({
         ...snapshot(request.edited),
@@ -131,7 +168,16 @@ export function session({ cwd, out, shot, input, settings }) {
       publish('response.json', result.ok ? { type: 'done', file: result.file } : { type: result.code === 'cancelled' ? 'cancelled' : 'error', message: result.message });
     } else throw new Error('Unknown Studio operation');
   }
-  publish('settings.json', { ...shot.settings, narrow: shot.settings.smoke && process.env.BLAZON_NARROW === '1', walkthrough, source: path.basename(input), output: out });
+  publish('settings.json', {
+    ...shot.settings,
+    look: lookOf(shot.settings),
+    lookNames: LOOK_NAMES,
+    narrow: shot.settings.smoke && process.env.BLAZON_NARROW === '1',
+    window: smokeWindow,
+    walkthrough,
+    source: path.basename(input),
+    output: out,
+  });
   function poll() {
     if (closed) return;
     flushSave();

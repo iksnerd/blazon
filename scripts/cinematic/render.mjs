@@ -1,4 +1,4 @@
-import { prepare, writeAssets } from './prepare.mjs';
+import { prepare, writeAssets, RESOLUTIONS } from './prepare.mjs';
 import { session } from './session.mjs';
 import fs from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -12,11 +12,27 @@ const {
   positionals: [input, destination, options, ...extra],
 } = parseArgs({
   allowPositionals: true,
-  options: { fps: { type: 'string' }, edit: { type: 'boolean' }, smoke: { type: 'boolean' }, uhd: { type: 'boolean' }, audio: { type: 'string' }, delay: { type: 'string' } },
+  options: {
+    fps: { type: 'string' },
+    edit: { type: 'boolean' },
+    smoke: { type: 'boolean' },
+    uhd: { type: 'boolean' },
+    hd: { type: 'boolean' },
+    audio: { type: 'string' },
+    delay: { type: 'string' },
+  },
 });
 const edit = !!(values.edit || values.smoke);
 const delay = Number(values.delay ?? 0);
-if (extra.length || (values.delay && !values.audio) || !Number.isInteger(delay) || delay < 0 || delay >= 4000 || (edit && (values.uhd || values.audio)))
+if (
+  extra.length ||
+  (values.delay && !values.audio) ||
+  !Number.isInteger(delay) ||
+  delay < 0 ||
+  delay >= 4000 ||
+  (edit && (values.uhd || values.hd || values.audio)) ||
+  (values.uhd && values.hd)
+)
   throw new Error('Invalid render options');
 const audio = values.audio ? path.resolve(values.audio) : null;
 if (audio && !fs.statSync(audio).isFile()) throw new Error('Expected local audio file');
@@ -26,7 +42,11 @@ if (values.fps !== undefined) settings.fps = Number(values.fps);
 if (settings.studio?.hdr?.startsWith?.('./')) settings.studio.hdr = path.resolve(path.dirname(options), settings.studio.hdr);
 const shot = await prepare(input, settings, edit, !!values.smoke);
 const { data } = shot;
-const uhd = !edit && (values.uhd || shot.settings.resolution === 'uhd');
+// --uhd and --hd name a size for this render; without one the settings' own resolution is used. The editor always opens at 720p.
+const resolution = edit ? '720p' : values.uhd ? 'uhd' : values.hd ? '1080p' : shot.settings.resolution;
+const [width, height] = RESOLUTIONS[resolution];
+// Godot's time for the frames, by size. Encoding has three minutes of its own.
+const limit = { '720p': 180000, '1080p': 300000, uhd: 480000 }[resolution];
 const fps = shot.settings.fps,
   frames = 4 * fps;
 const out = path.resolve(destination);
@@ -63,8 +83,8 @@ config/name="BlazonStage"
 run/main_scene="res://stage.tscn"
 [display]
 window/size/mode=${edit && !values.smoke ? 0 : 1}
-window/size/viewport_width=${uhd ? 3840 : 1280}
-window/size/viewport_height=${uhd ? 2160 : 720}
+window/size/viewport_width=${width}
+window/size/viewport_height=${height}
 [rendering]
 renderer/rendering_method="mobile"
 `,
@@ -91,7 +111,7 @@ script = ExtResource("1")
   } else {
     const progress = process.send && setInterval(() => process.send?.((fs.readdirSync(cwd).filter((f) => /^frame\d{8}\.png$/.test(f)).length * 0.96) / frames), 250);
     try {
-      await run(godot, [...base, '--write-movie', path.join(cwd, 'frame.png'), '--fixed-fps', String(fps), '--quit-after', String(frames)], uhd ? 480000 : 180000);
+      await run(godot, [...base, '--write-movie', path.join(cwd, 'frame.png'), '--fixed-fps', String(fps), '--quit-after', String(frames)], limit);
     } finally {
       clearInterval(progress);
     }
