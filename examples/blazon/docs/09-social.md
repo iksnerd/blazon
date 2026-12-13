@@ -39,7 +39,9 @@ Two cards and the profile image, drawn from the `aurora` background, the Bone lo
 
 .sp-card p{position:absolute;margin:0;font:400 16px/1.5 var(--blazon-font-body);font-size:2.2cqw;color:#F2F0EB}
 
-.sp-wide{width:480px;aspect-ratio:1200/630}
+.sp-cards figure{max-width:100%}
+
+.sp-wide{width:min(480px,100%);aspect-ratio:1200/630}
 
 .sp-wide img{left:6cqw;top:6cqw}
 
@@ -47,13 +49,13 @@ Two cards and the profile image, drawn from the `aurora` background, the Bone lo
 
 .sp-wide p{left:6cqw;bottom:6cqw}
 
-.sp-square{width:300px;aspect-ratio:1}
+.sp-square{width:min(300px,100%);aspect-ratio:1}
 
-.sp-square img{left:50%;top:6cqw;transform:translateX(-50%)}
+.sp-square img{left:6cqw;top:6cqw}
 
-.sp-square h3{left:6cqw;right:6cqw;bottom:6cqw;text-align:center;font-size:9cqw}
+.sp-square h3{left:6cqw;right:6cqw;bottom:6cqw;font-size:9cqw}
 
-.sp-profile{width:160px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#1E1F21;border:var(--sp-rule)}
+.sp-profile{width:min(160px,100%);aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#1E1F21;border:var(--sp-rule)}
 
 .sp-profile img{width:70%}
 

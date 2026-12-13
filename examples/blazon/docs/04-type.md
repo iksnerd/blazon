@@ -42,7 +42,11 @@ Each style as its token sets it, at its real size, line height and tracking.
 <style>
 :root{--sp-hair:1px solid #54585D}
 
-.sp-type{display:grid;grid-template-columns:160px 1fr;align-items:baseline;gap:16px;padding:16px 0;border-bottom:var(--sp-hair)}
+.sp-type{display:grid;grid-template-columns:160px minmax(0,1fr);align-items:baseline;gap:16px;padding:16px 0;border-bottom:var(--sp-hair)}
+
+.sp-type>span{overflow-x:auto}
+
+@media (max-width:600px){.sp-type{grid-template-columns:minmax(0,1fr);gap:8px}}
 
 .sp-type code{font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em}
 

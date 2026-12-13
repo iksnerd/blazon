@@ -24,9 +24,11 @@ The README header uses the Graphite mark on Bone. Terminal output stays plain te
 Three applications drawn from the colors, type tokens and logo files of this folder. Each frame has a 2px rule and square corners. The viewer bar is Graphite, and the README and the page are Bone, in either theme of the book.
 
 <style>
-.sp-apps{display:grid;grid-template-columns:repeat(2,1fr);gap:32px;margin:16px 0}
+.sp-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;margin:16px 0}
 
-.sp-app{margin:0}
+.sp-app{margin:0;min-width:0}
+
+.sp-app:last-child{grid-column:1/-1}
 
 .sp-app>figcaption{margin-top:8px;font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em;color:var(--blazon-muted);text-transform:uppercase}
 
@@ -42,7 +44,7 @@ Three applications drawn from the colors, type tokens and logo files of this fol
 
 .sp-body p{margin:0;font:400 14px/1.429 var(--blazon-font-body);color:#54585D}
 
-.sp-code{margin:0;padding:12px 16px;background:#D9D6CF;border:2px solid var(--blazon-surface-dark);font:400 14px/1.429 var(--blazon-font-mono);align-self:stretch;color:var(--blazon-surface-dark)}
+.sp-code{margin:0;padding:12px 16px;background:#D9D6CF;border:2px solid var(--blazon-surface-dark);font:400 14px/1.429 var(--blazon-font-mono);align-self:stretch;overflow-x:auto;color:var(--blazon-surface-dark)}
 
 .sp-key{font:400 12px/1.333 var(--blazon-font-mono);letter-spacing:0.08em;text-transform:uppercase;padding:8px 16px;background:#FF5A1F;color:var(--blazon-surface-dark);border:2px solid var(--blazon-surface-dark);border-radius:2px;box-shadow:4px 4px 0 0 var(--blazon-surface-dark)}
 

@@ -30,7 +30,7 @@ Each icon at 24px and at four times that size. The lines behind the large one ar
 
 .dark{--sp-plate:4px 4px 0 0 #101113;--sp-shim:2px 2px 0 0 #101113;--sp-recess:inset 2px 2px 0 0 #8C9096}
 
-.sp-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0}
+.sp-icons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:16px;margin:16px 0}
 
 .sp-cell{border:var(--sp-rule);background:var(--blazon-bg)}
 

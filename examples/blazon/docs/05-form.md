@@ -48,7 +48,7 @@ A shadow is darker than the part it falls on. A Graphite shadow is not there on 
 
 .dark{--sp-plate:4px 4px 0 0 #101113;--sp-shim:2px 2px 0 0 #101113;--sp-recess:inset 2px 2px 0 0 #8C9096}
 
-.sp-stage{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;padding:32px;background:var(--blazon-bg);border:var(--sp-rule);margin:16px 0}
+.sp-stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:24px;align-items:start;padding:clamp(16px,4vw,32px);background:var(--blazon-bg);border:var(--sp-rule);margin:16px 0}
 
 .sp-item{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
 
@@ -64,7 +64,7 @@ A shadow is darker than the part it falls on. A Graphite shadow is not there on 
 
 .sp-key:disabled{background:var(--blazon-canvas);color:var(--blazon-muted);border:var(--sp-hair);box-shadow:none;transform:none;cursor:not-allowed}
 
-.sp-track{position:relative;width:320px;height:32px;border:var(--sp-rule);background:var(--blazon-canvas)}
+.sp-track{position:relative;width:100%;max-width:320px;box-sizing:border-box;height:32px;border:var(--sp-rule);background:var(--blazon-canvas)}
 
 .sp-track>i{position:absolute;top:0;left:0;width:32px;height:28px;background:var(--blazon-accent);border-right:var(--sp-edge-signal);transition:left var(--sp-time) cubic-bezier(0.2, 0, 0, 1)}
 
