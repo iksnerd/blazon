@@ -258,8 +258,14 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
     <>
       {full ? (
         <section
-          className={cn(GUTTER, COVERS[cover], 'relative flex min-h-[40vh] flex-col justify-center border-b-2 pt-16 pb-24 sm:min-h-[min(78vh,720px)] sm:pt-8')}
-          style={ruleStyle}
+          className={cn(
+            GUTTER,
+            COVERS[cover],
+            'relative flex flex-col justify-center',
+            // The print book is cut into pages by height: its cover keeps the measure it always had
+            print ? 'min-h-[min(78vh,720px)] pt-8 pb-24' : 'min-h-[40vh] border-b-2 pt-16 pb-24 sm:min-h-[min(78vh,720px)] sm:pt-8',
+          )}
+          style={print ? undefined : ruleStyle}
         >
           <p data-opener-label="" className="absolute top-7 text-[13px] font-semibold">
             {group}
@@ -289,7 +295,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           {!print && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
         </section>
       ) : (
-        <section className={cn(GUTTER, COVERS[cover], 'relative min-h-48 border-b-2 pt-12 pb-12')} style={ruleStyle}>
+        <section className={cn(GUTTER, COVERS[cover], print ? 'pt-12 pb-10' : 'relative min-h-48 border-b-2 pt-12 pb-12')} style={print ? undefined : ruleStyle}>
           <div className="mb-3 flex items-baseline justify-between gap-4">
             <p data-opener-label="" className="text-[13px] font-semibold">
               {group}
@@ -308,7 +314,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               <ColorText text={description} />
             </p>
           )}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />
+          {!print && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
         </section>
       )}
       {/* The print book is one long flow cut into slides: an index and the room it asks for would only narrow the measure */}
@@ -327,14 +333,18 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               )}
             >
               {section.heading && (
-                <div className="border-t-2 border-foreground pt-3">
+                <div className={print ? undefined : 'border-t-2 border-foreground pt-3'}>
                   {!print && (
                     <p aria-hidden className="mb-2 font-mono text-xs tabular-nums text-muted-foreground">
                       {String(headingNumbers[index]).padStart(2, '0')}
                     </p>
                   )}
                   <h2
-                    className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)] [overflow-wrap:anywhere]"
+                    className={
+                      print
+                        ? 'text-[15px] font-[weight:var(--blazon-display-weight,600)]'
+                        : 'font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)] [overflow-wrap:anywhere]'
+                    }
                     dangerouslySetInnerHTML={{ __html: section.heading }}
                   />
                 </div>
