@@ -522,7 +522,17 @@ describe('the brand book wears the brand', () => {
 
   it('starts dark when the system prefers dark and no choice is stored, and lets a stored choice win', () => {
     const original = window.matchMedia;
-    window.matchMedia = ((query: string) => ({ ...original(query), matches: query === '(prefers-color-scheme: dark)' })) as typeof window.matchMedia;
+    // Listed out rather than spread from `original`: a real MediaQueryList keeps its methods on the prototype, which a spread loses
+    window.matchMedia = ((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)',
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
     try {
       localStorage.clear();
       openViewer('#tokens/colors');
