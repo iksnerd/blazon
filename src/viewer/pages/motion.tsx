@@ -67,7 +67,7 @@ export function MotionPage({ data }: { data: BlazonData }) {
           </Section>
         ))}
       </Doc>
-      <PageFooter title={data.title} trail="Tokens / Motion" />
+      <PageFooter data={data} title={data.title} trail="Tokens / Motion" />
     </>
   );
 }

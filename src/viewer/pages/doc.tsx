@@ -344,7 +344,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           );
         })}
       </article>
-      <PageFooter title={data.title} trail={`${group} / ${doc.title}`} />
+      <PageFooter data={data} title={data.title} trail={`${group} / ${doc.title}`} />
     </>
   );
 }

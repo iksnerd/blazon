@@ -107,7 +107,7 @@ export function AssetsPage({
           <AssetCard key={asset.filePath} asset={asset} />
         ))}
       </div>
-      <PageFooter title={data.title} trail={`Assets / ${title}`} />
+      <PageFooter data={data} title={data.title} trail={`Assets / ${title}`} />
     </>
   );
 }
