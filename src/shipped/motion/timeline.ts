@@ -43,11 +43,26 @@ export interface ThirdPose {
   drift: number;
 }
 
+export interface SocialPose {
+  /** How much of the rule is drawn, 0 to 1, from its left end */
+  rule: number;
+  /** Where each word of the headline sits in its own mask, in reading order: 1 is hidden below, 0 is in place */
+  wordY: number[];
+  subtitleY: number;
+  /** 0 to 1: how far the headline has settled up to make room for the logo, which is as visible as this */
+  lockup: number;
+  /** 1 when the logo starts, 0 once it is in: how far below its place it still is, as a share of a small distance */
+  logoDrop: number;
+  drift: number;
+}
+
 export interface Timelines {
   /** `t` is a time in seconds and `length` the time of the video's last frame, at which everything has left */
   'logo-sting': (t: number, length: number, motion: Motion) => StingPose;
   'title-card': (t: number, length: number, motion: Motion) => CardPose;
   'lower-third': (t: number, length: number, motion: Motion) => ThirdPose;
+  /** `words` is the number of words of the headline */
+  'social-video': (t: number, length: number, motion: Motion, words: number) => SocialPose;
   /** The brand's curve as an ease-out, and its time reversal as an ease-in, for a progress from 0 to 1 */
   curves: (motion: Motion) => { easeOut: (x: number) => number; easeIn: (x: number) => number };
   /** How visible a masked line is at a place in its mask (0 in place, 1 hidden): not at all when hidden, so no sliver of it shows at the mask's edge */
@@ -101,6 +116,10 @@ export function timelines(): Timelines {
       into: (order: number) => easeOut(seg(t, pad + order * step, reveal)),
       outOf: (order: number) => easeIn(seg(t, end - reveal - order * step, reveal)),
       drift: clamp(t / length),
+      pad,
+      step,
+      reveal,
+      end,
     };
   };
 
@@ -128,6 +147,24 @@ export function timelines(): Timelines {
         subtitleY: 1 - into(2) * (1 - outOf(2)),
         logoOpacity: into(3) * (1 - outOf(3)),
         logoDrop: 1 - into(3),
+        drift,
+      };
+    },
+    'social-video': (t, length, motion, words) => {
+      // The rule draws and the words rise one after another (half a step apart, at most 2.5 steps in all), then the subtitle. Later, the headline settles
+      // up while the logo comes in; out, the logo and the settling go first, then the rest in the order of the card, and the last frame is empty.
+      const perWord = words > 1 ? Math.min(0.5, 2.5 / (words - 1)) : 0;
+      const subtitleOrder = 0.8 + (words - 1) * perWord + 1;
+      const lockupOut = subtitleOrder + 1;
+      const { into, outOf, drift, pad, step, reveal, end } = moves(t, length, motion, lockupOut);
+      // The lockup comes in so that it holds for half a move before it leaves: as late as the mirrored exit allows
+      const lockupIn = Math.max(lockupOut, (end - reveal - lockupOut * step - 1.5 * reveal - pad) / step);
+      return {
+        rule: into(0) * (1 - outOf(0)),
+        wordY: Array.from({ length: words }, (_, index) => 1 - into(0.8 + index * perWord) * (1 - outOf(0.8 + index * perWord))),
+        subtitleY: 1 - into(subtitleOrder) * (1 - outOf(subtitleOrder)),
+        lockup: into(lockupIn) * (1 - outOf(lockupOut)),
+        logoDrop: 1 - into(lockupIn),
         drift,
       };
     },

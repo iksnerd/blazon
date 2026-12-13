@@ -86,7 +86,7 @@ function fontRole(stack: string | undefined, token: Record<string, unknown> | un
 /**
  * The look of one video, or findings that say what the brand lacks. A dark video sits on the `inverse` role with its `inverseText`, and uses the
  * `onDark` logo; a light one sits on `background` with `text` and uses `onLight`. The logo's ink is the one its sidecar declares, else black on
- * light and white on dark; a logo whose ink is under 3:1 against the surface is drawn, with a warning. A title card whose text is under 4.5:1 on
+ * light and white on dark; a logo whose ink is under 3:1 against the surface is drawn, with a warning. A title card or social video whose text is under 4.5:1 on
  * its surface is drawn with a warning. A lower third picks, of the theme's text roles, the one that reads best on the accent plate, and is not
  * drawn when even that is under 4.5:1. A logo sting whose accent line is under 3:1 against the surface draws it in the text role that reads best on the surface.
  */
@@ -114,7 +114,8 @@ export function planLook(brand: unknown, video: Video, siteDir: string): { look?
   const needsSurface = video.template !== 'lower-third' || video.formats.includes('mp4');
   const surface = needsSurface ? color(surfaceRole) : undefined;
   const accent = color('accent');
-  const textOnSurface = video.template === 'title-card' ? color(textRole) : undefined;
+  const isCard = video.template === 'title-card' || video.template === 'social-video';
+  const textOnSurface = isCard ? color(textRole) : undefined;
 
   let logo: string | undefined;
   let logoInk: Rgb | undefined;
@@ -181,7 +182,7 @@ export function planLook(brand: unknown, video: Video, siteDir: string): { look?
   }
 
   if (findings.some((item) => item.severity === 'error')) return { findings };
-  if (video.template === 'title-card' && ink && surface && contrast(ink, surface) < MIN_TEXT_CONTRAST)
+  if (isCard && ink && surface && contrast(ink, surface) < MIN_TEXT_CONTRAST)
     findings.push(
       finding(
         'text-contrast',

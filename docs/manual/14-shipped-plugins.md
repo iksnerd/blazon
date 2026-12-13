@@ -376,11 +376,12 @@ It does not draw a stacked lockup of the logo itself or the URL beside the logo:
 
 ### blazon.motion
 
-`blazon.motion` renders brand motion video from the brand's tokens, logo and fonts. It has three templates:
+`blazon.motion` renders brand motion video from the brand's tokens, logo and fonts. It has four templates:
 
 - `logo-sting` (default 3.5 s): a thin accent line draws on the brand's surface, the logo rises in over it, and the line settles to its full width under the logo. They hold, with the logo growing by 1.5%, and go out in the opposite order.
 - `title-card` (4 s): a left-aligned card with an accent rule, the title in the display font, the subtitle in the body font, and the logo in the top left corner. The rule draws, each line slides up through a mask, and the logo comes in. While the card holds, the rule grows by 30%. The parts leave in the opposite order, the logo first and the rule last, as slowly as they came.
 - `lower-third` (5 s): an overlay in the lower left, inside the title-safe margins (9% from the left, 12% from the bottom). An accent plate wipes open from its left edge, the name slides up through its mask while the plate is still opening and the role follows it, and it all goes back the way it came, the plate closing last. While it holds, the plate grows by 1.5%. It is a transparent WebM by default, because an MP4 of an overlay is only useful over a background.
+- `social-video` (6 s, 1080 by 1080, MP4): a headline for a feed. An accent rule draws, the headline's words rise one after another, each through a mask of its own, and the subtitle follows. Later the headline settles up while the logo comes in beneath it as an end card, in the second half of the video and as late as the exit allows. The parts leave in the opposite order, the logo first, and the last frame is empty. While it holds, the rule grows by 30% and the headline climbs a few pixels. There is no `aspect` option: `width` and `height` set the size, and the layout follows it. Three sizes are made for: square (1:1, the default), vertical (1080 by 1920, 9:16) and landscape (1920 by 1080, 16:9). Text keeps at least 8% clear on every side. A video at least 1.5 times as tall as it is wide is treated as vertical, and keeps 15% clear at the top and 21% at the bottom, where the apps of the feeds cover the video.
 
 It fills the `build` role, so `blazon build` writes the files to `<tokensOutDir>/blazon.motion/`. It needs Node, a Chrome like `blazon.print-book` (`BLAZON_CHROME` names one) and ffmpeg with libx264 and libvpx-vp9 (`BLAZON_FFMPEG` names the program, else `ffmpeg` on `PATH`). It never downloads either. Its manifest lists `BLAZON_CHROME`, `BLAZON_FFMPEG`, `HOME` and `TMPDIR`, and the entry approves the ones you want it to get.
 
@@ -395,7 +396,8 @@ It fills the `build` role, so `blazon build` writes the files to `<tokensOutDir>
         "videos": [
           { "template": "logo-sting" },
           { "template": "title-card", "name": "intro", "title": "Acme Brand Book", "subtitle": "One signal, every surface" },
-          { "template": "lower-third", "name": "ada", "title": "Ada Acme", "subtitle": "Head of Brand" }
+          { "template": "lower-third", "name": "ada", "title": "Ada Acme", "subtitle": "Head of Brand" },
+          { "template": "social-video", "name": "story", "title": "One signal, every surface", "height": 1920 }
         ]
       }
     }
@@ -412,15 +414,15 @@ Without `videos` the plugin draws one `logo-sting`. A video is written as `<name
 
 | Entry key | Says |
 |---|---|
-| `template` | `"logo-sting"`, `"title-card"` or `"lower-third"`. Required |
+| `template` | `"logo-sting"`, `"title-card"`, `"lower-third"` or `"social-video"`. Required |
 | `name` | The file's name without its extension: letters, digits, `-` and `_`, at most 64. Default: the template's name |
-| `title` | The headline of a title card, the name line of a lower third. Default: the brand's title. At most 100 characters. Not for a logo sting |
+| `title` | The headline of a title card or social video, the name line of a lower third. Default: the brand's title. At most 100 characters. Not for a logo sting |
 | `subtitle` | The line under a headline, the role line of a lower third. Default: the brand's description, cut at a word to 90 characters with an ellipsis. At most 160 characters. Not for a logo sting |
 | `theme` | `"dark"` (default) or `"light"`. A dark video sits on the theme's `inverse` color with its `inverseText` and uses `logo.onDark`; a light one sits on `background` with `text` and uses `logo.onLight` |
-| `width`, `height` | The size in px, whole and even numbers from 64 to 3840. Default 1920 by 1080 |
+| `width`, `height` | The size in px, whole and even numbers from 64 to 3840. Default 1920 by 1080, and 1080 by 1080 for a social video |
 | `fps` | Frames per second, a whole number from 1 to 60. Default 30 |
-| `duration` | Seconds, from 1 to 30. Default 3.5 for a logo sting, 4 for a title card and 5 for a lower third |
-| `formats` | A non-empty list of `"mp4"` and `"webm"`. Default both, and `["webm"]` for a lower third |
+| `duration` | Seconds, from 1 to 30. Default 3.5 for a logo sting, 4 for a title card, 5 for a lower third and 6 for a social video |
+| `formats` | A non-empty list of `"mp4"` and `"webm"`. Default both, `["webm"]` for a lower third and `["mp4"]` for a social video |
 
 Any other key is an error, and so is a value out of range. With any wrong option nothing is drawn.
 
@@ -428,9 +430,9 @@ Any other key is an error, and so is a value out of range. With any wrong option
 
 **What it reads.** The surface, the accent and the text colors come from the theme's roles as hex or `rgb()` colors, never from a value of its own. The lower third's text is the one of `accentText`, `text`, `inverseText`, `background` and `inverse` that reads best on the accent plate. The logo is the file `logo.onDark` or `logo.onLight` names in the built site, or the image `brand.json` embeds; its ink is the one its sidecar declares, else black on light and white on dark. The text is set in the `fontDisplay` and `fontBody` roles, with the weight of the `type.display` token. The brand's font stylesheets are loaded as `blazon.social-cards` loads them: stylesheets the project embeds are used as they are, and a remote one is read by blazon under the address policy of `init --from`, never by the page. The page waits for the fonts before the first frame. A role whose font could not be had is drawn in the fallback of its stack, and says so.
 
-**How the brand moves.** The longest `duration` token sets how long a reveal takes: four times its length, held between 0.4 s and 1.2 s (a brand whose longest is 200 ms reveals in 0.8 s, which is also the default). The first `cubicBezier` token is the curve of every reveal, and its time reversal is the curve of every exit. Without such tokens the default is 0.8 s on `cubic-bezier(0.25, 0.6, 0.25, 1)`. All three templates share one rhythm: the parts of a video start 18% of a reveal after one another, and the exit is the entry run backwards, as long and with the same steps, ending on the last frame with every part gone. A reveal is shortened for a video too short to hold the whole sequence and its exit, and a line of text is not drawn at all until its mask has opened far enough for it to be seen.
+**How the brand moves.** The longest `duration` token sets how long a reveal takes: four times its length, held between 0.4 s and 1.2 s (a brand whose longest is 200 ms reveals in 0.8 s, which is also the default). The first `cubicBezier` token is the curve of every reveal, and its time reversal is the curve of every exit. Without such tokens the default is 0.8 s on `cubic-bezier(0.25, 0.6, 0.25, 1)`. All four templates share one rhythm: the parts of a video start 18% of a reveal after one another, and the exit is the entry run backwards, as long and with the same steps, ending on the last frame with every part gone. A reveal is shortened for a video too short to hold the whole sequence and its exit, and a line of text is not drawn at all until its mask has opened far enough for it to be seen.
 
-**Text.** The text is set at the largest size that fits, stepping down 2 px at a time, to a smallest size (3% of the height for a lower third's name and 5% for a title card's headline). A title card's headline may take two lines, a lower third's lines take one. Text that does not fit even then is `text-too-long`, and nothing is drawn: it is never clipped.
+**Text.** The text is set at the largest size that fits, stepping down 2 px at a time, to a smallest size (3% of the height for a lower third's name and 5% for a title card's headline). A title card's headline may take two lines, a lower third's lines take one. A social video's headline wraps at word boundaries, never inside a word, to at most 4 lines at square, 6 at vertical and 3 at landscape, and its subtitle to 2 lines (3 at vertical); its smallest headline is 5% of the shorter side. Text that does not fit even then is `text-too-long`, and nothing is drawn: it is never clipped.
 
 **How it is made.** The page is a function of time: it has no CSS animation, no `requestAnimationFrame` and no clock, and `window.__seek(seconds)` sets every style from a closed-form timeline. Everything that moves is a size or an offset in whole pixels, never a transform, because Chrome rasterizes a transformed layer differently from run to run. The plugin loads the page once, then for each frame sets the time and takes a PNG, which goes straight to ffmpeg over a pipe. No frame is written to disk.
 
@@ -444,8 +446,8 @@ Any other key is an error, and so is a value out of range. With any wrong option
 | `blazon.motion/text-too-long` | error | A title or subtitle is over its limit in characters, or does not fit its box at the smallest size |
 | `blazon.motion/missing-token` | error | A role the template needs is absent from the theme, or is not a hex or `rgb()` color |
 | `blazon.motion/missing-logo` | error | The brand has no `logo.onDark` (or `logo.onLight` for a light video), or the file is not an image in the built site |
-| `blazon.motion/missing-text` | error | A title card or lower third has no title, and the brand has none to use |
-| `blazon.motion/text-contrast` | warning, error | A title card's text is under 4.5:1 on its surface (a warning: the video is drawn). No text color of the theme reaches 4.5:1 on a lower third's accent plate (an error) |
+| `blazon.motion/missing-text` | error | A title card, social video or lower third has no title, and the brand has none to use |
+| `blazon.motion/text-contrast` | warning, error | A title card's or social video's text is under 4.5:1 on its surface (a warning: the video is drawn). No text color of the theme reaches 4.5:1 on a lower third's accent plate (an error) |
 | `blazon.motion/logo-contrast` | warning | The logo's ink is under 3:1 against the surface. The video is still made |
 | `blazon.motion/font-fallback` | info | A font role names a family that was not loaded, so the text is set in the fallback of its stack |
 | `blazon.motion/ffmpeg-missing` | error | ffmpeg cannot be started. The fix is to install it or set `BLAZON_FFMPEG` |

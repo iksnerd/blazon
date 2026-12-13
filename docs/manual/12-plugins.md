@@ -160,7 +160,7 @@ The shipped plugins, and where each is described:
 | `blazon.favicons` | The favicon and app-icon set, and three views of it | [blazon.favicons](14-shipped-plugins.md#blazonfavicons) |
 | `blazon.logo-geometry` | A logo's symmetry, balance and grid, and its construction figure | [blazon.logo-geometry](14-shipped-plugins.md#blazonlogo-geometry) |
 | `blazon.logo-kit` | Partner lockups and clear-space sheets | [blazon.logo-kit](14-shipped-plugins.md#blazonlogo-kit) |
-| `blazon.motion` | A logo sting, a title card and a lower third as MP4 and WebM video | [blazon.motion](14-shipped-plugins.md#blazonmotion) |
+| `blazon.motion` | A logo sting, a title card, a lower third and a social video as MP4 and WebM video | [blazon.motion](14-shipped-plugins.md#blazonmotion) |
 | `blazon.office-template` | An editable PowerPoint template | [blazon.office-template](14-shipped-plugins.md#blazonoffice-template) |
 | `blazon.platform-tokens` | The color and dimension tokens as Android XML, Swift, and Kotlin for Compose | [blazon.platform-tokens](14-shipped-plugins.md#blazonplatform-tokens) |
 | `blazon.press-kit` | A folder and a zip for people outside the brand | [blazon.press-kit](14-shipped-plugins.md#blazonpress-kit) |

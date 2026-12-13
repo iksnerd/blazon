@@ -1,5 +1,6 @@
 import type { Look } from './brand.js';
 import { frameCount, type Video } from './options.js';
+import { SOCIAL_BODY, SOCIAL_LAYOUT, socialStyle } from './social.js';
 import { timelines } from './timeline.js';
 
 // A video as one page that is a pure function of time: `window.__seek(seconds)` sets every style from the template's pose and nothing else moves.
@@ -175,6 +176,7 @@ const SCRIPT = String.raw`
     return undefined;
   };
 
+__SOCIAL__
   window.__seek = (seconds) => seek(seconds);
   window.__ready = (async () => {
     await document.fonts.ready;
@@ -186,10 +188,10 @@ const SCRIPT = String.raw`
     }
     const fonts = { display: await hasFont(cfg.display.stack, cfg.display.weight), body: await hasFont(cfg.body.stack, cfg.body.weight) };
     // Text is set only now, with the fonts in: what is measured is what is drawn
-    el('title').textContent = cfg.title;
+    if (cfg.template !== 'social-video') el('title').textContent = cfg.title;
     if (cfg.subtitle) el('subtitle').textContent = cfg.subtitle;
-    if (cfg.template === 'title-card') await el('logo').decode();
-    const found = cfg.template === 'title-card' ? layoutCard() : layoutThird();
+    if (cfg.template === 'title-card' || cfg.template === 'social-video') await el('logo').decode();
+    const found = cfg.template === 'title-card' ? layoutCard() : cfg.template === 'social-video' ? layoutSocial() : layoutThird();
     await document.fonts.ready;
     seek(0);
     return { fonts, fits: { title: found.title.fits, subtitle: found.subtitle.fits }, sizes: { title: found.title.size, titleMin: found.titleMin, subtitle: found.subtitle.size, subtitleMin: found.subMin } };
@@ -214,6 +216,7 @@ export function pageHtml(look: Look, video: Video): string {
   const body: Record<Video['template'], string> = {
     'logo-sting': `<div id="mark"><img id="logo" alt="" src="${html(look.logo ?? '')}"></div><div id="line"></div>`,
     'title-card': `<div id="logoBox">${logo}</div><div id="rule"></div><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div>`,
+    'social-video': SOCIAL_BODY.replace('__LOGO__', () => html(look.logo ?? '')),
     'lower-third': `<div id="plate"><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div></div>`,
   };
   return `<!doctype html>
@@ -230,13 +233,13 @@ ${video.template === 'logo-sting' ? '' : look.fonts.map((href) => `<link rel="st
   #logoBox img { object-position: left center }
   #line { position: absolute; background: ${html(ink)}; opacity: 0; width: 0 }
   #rule { position: absolute; background: ${html(look.accent)}; width: 0 }
-  #plate { position: absolute; overflow: hidden; background: ${html(look.accent)} }
+  #plate { position: absolute; overflow: hidden; background: ${html(look.accent)} }${video.template === 'social-video' ? socialStyle(html(ink)) : ''}
 </style></head>
 <body>
 ${body[video.template]}
 <script>
   const cfg = ${json(cfg)};
-${SCRIPT.replace('__TIMELINES__', () => timelines.toString())}
+${SCRIPT.replace('__SOCIAL__', () => SOCIAL_LAYOUT).replace('__TIMELINES__', () => timelines.toString())}
 </script>
 </body></html>
 `;

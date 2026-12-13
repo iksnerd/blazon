@@ -1,7 +1,7 @@
 import { NAME } from './request.js';
 import { findingFor, isObject, type Finding } from '../shared/plugin.js';
 
-export const TEMPLATES = ['logo-sting', 'title-card', 'lower-third'] as const;
+export const TEMPLATES = ['logo-sting', 'title-card', 'lower-third', 'social-video'] as const;
 export type Template = (typeof TEMPLATES)[number];
 export const THEMES = ['light', 'dark'] as const;
 export const FORMATS = ['mp4', 'webm'] as const;
@@ -12,9 +12,9 @@ export interface Video {
   template: Template;
   /** The file's name without its extension */
   name: string;
-  /** The name line of a lower third, the headline of a title card; absent: the brand's title. Not for a logo sting */
+  /** The name line of a lower third, the headline of a title card or social video; absent: the brand's title. Not for a logo sting */
   title?: string;
-  /** The role line of a lower third, the line under a title card's headline; absent: the brand's description. Not for a logo sting */
+  /** The role line of a lower third, the line under a headline; absent: the brand's description. Not for a logo sting */
   subtitle?: string;
   theme: (typeof THEMES)[number];
   /** Pixels; even, because the video is yuv420p */
@@ -25,11 +25,12 @@ export interface Video {
   formats: Format[];
 }
 
-/** What a template is when the options leave it out. A lower third is an overlay, so its video is transparent, which is a WebM. */
-const TEMPLATE_DEFAULTS: Record<Template, Pick<Video, 'durationSeconds' | 'formats'>> = {
+/** What a template is when the options leave it out. A lower third is an overlay, so its video is transparent, which is a WebM. A social video is a square feed post. */
+const TEMPLATE_DEFAULTS: Record<Template, Pick<Video, 'durationSeconds' | 'formats'> & Partial<Pick<Video, 'width' | 'height'>>> = {
   'logo-sting': { durationSeconds: 3.5, formats: [...FORMATS] },
   'title-card': { durationSeconds: 4, formats: [...FORMATS] },
   'lower-third': { durationSeconds: 5, formats: ['webm'] },
+  'social-video': { durationSeconds: 6, formats: ['mp4'], width: 1080, height: 1080 },
 };
 
 /** The longest title and subtitle a person may give. Longer text is a finding, never cut. */
@@ -136,8 +137,8 @@ export function parseOptions(raw: unknown): { videos: Video[]; findings: Finding
       ...(title !== undefined && { title }),
       ...(subtitle !== undefined && { subtitle }),
       theme: own.theme ?? shared.theme ?? 'dark',
-      width: own.width ?? shared.width ?? 1920,
-      height: own.height ?? shared.height ?? 1080,
+      width: own.width ?? shared.width ?? TEMPLATE_DEFAULTS[template].width ?? 1920,
+      height: own.height ?? shared.height ?? TEMPLATE_DEFAULTS[template].height ?? 1080,
       fps: own.fps ?? shared.fps ?? 30,
       durationSeconds: own.durationSeconds ?? shared.durationSeconds ?? TEMPLATE_DEFAULTS[template].durationSeconds,
       formats: own.formats ?? shared.formats ?? TEMPLATE_DEFAULTS[template].formats,
