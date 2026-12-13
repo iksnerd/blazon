@@ -267,7 +267,8 @@ main:not([data-print-book]) .blazon-cards {
 /* The "On this page" column (section-index.tsx) sits at the right from 1280px: a page that shows it gives its content
    the room, the gutter plus the column's 14rem and a 2.5rem gap */
 @media (width >= 80rem) {
-  main:not([data-print-book]):has([data-section-index]:not([hidden])) [data-page-body] {
+  main:not([data-print-book]):has([data-section-index]:not([hidden])) [data-page-body],
+  main:not([data-print-book]):has([data-section-index]:not([hidden])) [data-page-footer] {
     padding-right: calc(clamp(24px, 5vw, 72px) + 16.5rem);
   }
 }

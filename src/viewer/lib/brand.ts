@@ -3,6 +3,7 @@ import { blackContrast, whiteContrast } from './theme/color';
 import { humanize, parentOf } from './tokens/format';
 import { logoDenialUnder } from '../../core/checker/logo-rules.js';
 import { paintContrast } from '../../core/checker/contrast.js';
+import { INVISIBLE_BELOW, paintedColors } from '../../core/checker/logo-surfaces.js';
 import { modeModifier } from './theme/contexts';
 import type { Mode } from './theme/theme';
 import { darkSurfaceOn, logoCandidatesOf, logoVariantFor, selectInkedLogo, type LogoFiles } from '../../core/logo/judge.js';
@@ -202,6 +203,14 @@ export function logoOn(data: BlazonData, paint: string | undefined, dark: boolea
   // A plain configured file is chosen by `dark`, an input core does not have; only an inked logo is judged by ratio
   const chosen = selectInkedLogo(data, input).winner?.file;
   return chosen ?? picked;
+}
+
+/** Whether a logo file stays visible on a paint: none of the colors it draws is the paint's own, as `logo-contrast-insufficient` judges it. */
+export function logoReadsOn(src: string, paint: string): boolean {
+  return paintedColors(src).every((color) => {
+    const ratio = paintContrast(color, paint);
+    return ratio === undefined || ratio >= INVISIBLE_BELOW;
+  });
 }
 
 /**

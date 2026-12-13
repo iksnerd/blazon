@@ -28,7 +28,8 @@ export function paintedColors(src: string): string[] {
   if (!match) return [];
   let text: string;
   try {
-    text = match[1] ? Buffer.from(match[2]!, 'base64').toString('utf-8') : decodeURIComponent(match[2]!);
+    // atob and TextDecoder, not Buffer: the viewer asks too, in a browser
+    text = match[1] ? new TextDecoder().decode(Uint8Array.from(atob(match[2]!), (char) => char.charCodeAt(0))) : decodeURIComponent(match[2]!);
   } catch {
     return [];
   }

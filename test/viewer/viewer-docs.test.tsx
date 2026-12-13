@@ -542,6 +542,46 @@ describe('the page opener', () => {
     expect(document.querySelector('[data-opener-mark]')).toBeNull();
   });
 
+  describe("the first page's default cover", () => {
+    const svgOf = (color: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg"><path fill="${color}" d="M0 0h10v10z"/></svg>`)}`;
+    const firstPage = (logo: BlazonData['logo'], meta: DocItem['meta'] = {}): BlazonData => ({
+      ...data,
+      logo,
+      // the fixture's own `logo.deny` rules would take the logo off the accent: this test is about a logo the brand allows there
+      tokens: { ...data.tokens, items: data.tokens.items.map((t) => ({ ...t, blazon: { ...t.blazon, logo: undefined } })) },
+      docs: data.docs.map((d, i) => (i === 0 ? { ...d, meta } : d)),
+    });
+    const accentColor = () => data.theme.accent!;
+    const coverClass = () => title().closest('section')!.className;
+
+    it('is the accent color when the logo reads on it', () => {
+      openViewer(`#doc/${data.docs[0]!.slug}`, firstPage({ onLight: svgOf('#000000'), onDark: svgOf('#ffffff') }));
+      expect(coverClass()).toMatch(/bg-primary/);
+    });
+
+    it('is the canvas when the logo draws the accent color, so its mark would vanish', () => {
+      openViewer(`#doc/${data.docs[0]!.slug}`, firstPage({ onLight: svgOf(accentColor()), onDark: svgOf(accentColor()) }));
+      expect(coverClass()).toMatch(/bg-muted/);
+      expect(coverClass()).not.toMatch(/bg-primary/);
+    });
+
+    it("still follows the page's own cover, whatever the logo draws", () => {
+      const logo = { onLight: svgOf(accentColor()), onDark: svgOf(accentColor()) };
+      openViewer(`#doc/${data.docs[0]!.slug}`, firstPage(logo, { cover: 'accent' }));
+      expect(coverClass()).toMatch(/bg-primary/);
+      cleanup();
+      openViewer(`#doc/${data.docs[0]!.slug}`, firstPage(logo, { opener: 'full' }));
+      expect(coverClass()).toMatch(/bg-muted/);
+    });
+
+    it('shows the part index at full strength, so it reads on every cover', () => {
+      openViewer(`#doc/${data.docs[0]!.slug}`);
+      const index = [...document.querySelectorAll('main section p')].find((p) => /^\d\d \/ \d\d$/.test(p.textContent ?? ''));
+      expect(index).toBeDefined();
+      expect(index!.className).not.toMatch(/opacity/);
+    });
+  });
+
   it("follows the page's own opener over the default", () => {
     openViewer(`#doc/${data.docs[0]!.slug}`, { ...data, docs: data.docs.map((d, i) => (i === 0 ? { ...d, meta: { ...d.meta, opener: 'compact' } } : d)) });
     expect(document.querySelector('[data-opener-mark]')).toBeNull();

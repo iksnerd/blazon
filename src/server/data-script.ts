@@ -6,6 +6,12 @@ export const DATA_SCRIPT_ID = 'blazon-data';
 /** Attribute of that script that only `blazon dev` sets, to "dev": the page may then ask the dev server for its routes. */
 export const SERVED_ATTRIBUTE = 'data-served';
 
+/** Attribute of that script that `blazon build` sets once its plugins ran: "true" when the site holds `FAVICONS_FILE`, else "false". Absent, the viewer asks for the file, as it did before the build said. */
+export const FAVICONS_ATTRIBUTE = 'data-favicons';
+
+/** Where `blazon.favicons` leaves the copy its Favicons page reads, relative to the site folder. */
+export const FAVICONS_FILE = 'favicons/favicons.json';
+
 /** JSON safe inside a <script> element: escaping "<" means no "</script>" or "<!--" can end it early. */
 export function serializeBlazonData(data: BlazonData): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
@@ -44,4 +50,11 @@ export function injectBlazonData(html: string, data: BlazonData): string {
     html.replace('</head>', () => `    ${script}\n  </head>`),
     data,
   );
+}
+
+/** Tells the viewer in index.html whether the build left `FAVICONS_FILE` in the site, so it asks for the file only when it is there. */
+export function withFaviconsFlag(html: string, hasFavicons: boolean): string {
+  const opening = `<script id="${DATA_SCRIPT_ID}" type="application/json"`;
+  if (!html.includes(opening)) throw new Error(`[blazon] viewer index.html has no ${DATA_SCRIPT_ID} script`);
+  return html.replace(opening, () => `${opening} ${FAVICONS_ATTRIBUTE}="${hasFavicons}"`);
 }

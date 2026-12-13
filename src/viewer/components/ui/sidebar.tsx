@@ -145,6 +145,7 @@ function Sidebar({
   collapsible?: 'offcanvas' | 'icon' | 'none';
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const mobileSheetRef = React.useRef<HTMLDivElement>(null);
 
   if (collapsible === 'none') {
     return (
@@ -158,11 +159,14 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          ref={mobileSheetRef}
+          // A pointer or touch open moves focus to the drawer itself, not to its first link, which would show a focus ring on the logo
+          initialFocus={(openType) => (openType === 'keyboard' ? true : mobileSheetRef.current)}
           dir={dir}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground outline-hidden [&>button]:hidden"
           style={
             {
               '--sidebar-width': SIDEBAR_WIDTH_MOBILE,

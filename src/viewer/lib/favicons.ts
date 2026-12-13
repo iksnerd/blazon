@@ -22,6 +22,8 @@ export const faviconUrl = (file: string): string => `${FAVICONS_FOLDER}/${file}`
  * (blazon dev does), a file that is not JSON and one of another format all mean "no Favicons page", quietly.
  */
 export async function loadFavicons(): Promise<Favicons | null> {
+  // A build that ran its plugins says there is no copy: no request, so no 404 in the console. Data without the flag is asked, as before.
+  if (document.getElementById('blazon-data')?.getAttribute('data-favicons') === 'false') return null;
   try {
     const response = await fetch(`${FAVICONS_FOLDER}/favicons.json`, { cache: 'no-cache' });
     if (!response.ok) return null;

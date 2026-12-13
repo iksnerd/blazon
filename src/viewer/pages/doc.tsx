@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { DocItem, BlazonData, ThemeRole } from '../../types/index.js';
 import { type DirectiveName } from '../../core/docs/directives.js';
-import { docGroup, docNeighbours, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, themeRoleToken } from '@/lib/brand';
+import { docGroup, docNeighbours, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, logoReadsOn, themeRoleToken } from '@/lib/brand';
 import type { Mode } from '@/lib/theme/theme';
 import { cn } from '@/lib/utils';
 import { GUTTER, PageFooter } from '@/components/blazon/page';
@@ -233,8 +233,12 @@ function fullOpener(data: BlazonData, doc: DocItem): boolean {
 
 export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; doc: DocItem; mode: Mode; print?: boolean }) {
   const full = print || fullOpener(data, doc);
-  // The book's first page, when its brand chose neither a cover nor an opener, opens in the brand's accent: the flat canvas grey carries nothing of the brand
-  const isDefaultFirstPage = !print && doc.meta.cover === undefined && doc.meta.opener === undefined && data.docs[0]?.slug === doc.slug;
+  // The book's first page, when its brand chose neither a cover nor an opener, opens in the brand's accent: the flat canvas grey carries nothing of the brand.
+  // Only when the brand's logo reads there: an orange mark on an orange cover is not a cover the brand would choose
+  const accentPaint = data.theme.accent;
+  const accentLogo = accentPaint && logoOn(data, accentPaint, isDarkBackground(accentPaint, data.theme.accentText), false, themeRoleToken(data, 'accent'));
+  const isDefaultFirstPage =
+    !print && doc.meta.cover === undefined && doc.meta.opener === undefined && data.docs[0]?.slug === doc.slug && (!accentLogo || logoReadsOn(accentLogo, accentPaint));
   const cover: Cover = String(doc.meta.cover) in COVERS ? (String(doc.meta.cover) as Cover) : isDefaultFirstPage ? 'accent' : 'canvas';
   const group = docGroup(doc);
   // The canvas cover follows the page the reader sees; the accent and inverse covers keep their brand pair in both
@@ -273,7 +277,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
             {group}
           </p>
           {part && (
-            <p aria-hidden className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums opacity-70">
+            <p aria-hidden className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums">
               {part}
             </p>
           )}
@@ -303,7 +307,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               {group}
             </p>
             {part && (
-              <p aria-hidden className="font-mono text-xs tabular-nums opacity-70">
+              <p aria-hidden className="font-mono text-xs tabular-nums">
                 {part}
               </p>
             )}
@@ -358,7 +362,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           );
         })}
       </article>
-      <PageFooter data={data} title={data.title} trail={`${group} / ${doc.title}`} neighbours={print ? undefined : docNeighbours(data, doc)} />
+      <PageFooter data={data} title={data.title} trail={group === doc.title ? group : `${group} / ${doc.title}`} neighbours={print ? undefined : docNeighbours(data, doc)} />
     </>
   );
 }

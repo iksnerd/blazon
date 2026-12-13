@@ -6,7 +6,7 @@ import { hasReference, referencePath } from '../support/reference';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
+import { injectBlazonData, withFaviconsFlag } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
@@ -61,8 +61,9 @@ const serveFavicons = (answer: Response | (() => Promise<Response>)) => {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-function open(hash: string) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
+function open(hash: string, hasFavicons?: boolean) {
+  const html = injectBlazonData('<html><head></head><body></body></html>', data);
+  document.head.innerHTML = new DOMParser().parseFromString(hasFavicons === undefined ? html : withFaviconsFlag(html, hasFavicons), 'text/html').head.innerHTML;
   window.location.hash = hash;
   return render(<App />);
 }
@@ -71,6 +72,30 @@ const sidebarLinks = () =>
     .getAllByRole('link')
     .map((a) => a.textContent);
 const chapters = () => [...document.querySelectorAll<HTMLElement>('[data-print-chapter]')].map((c) => c.dataset.printChapter);
+
+describe('the build flag for favicons', () => {
+  it('asks for the file when the build says the site has it', async () => {
+    const fetch = serveFavicons(json(FAVICONS));
+    open('#favicons', true);
+    await screen.findByRole('heading', { name: 'Favicons', level: 1 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not ask when the build says the site has none, so there is no 404 to log', async () => {
+    const fetch = serveFavicons(json(FAVICONS));
+    open('#favicons', false);
+    await act(async () => {});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(screen.queryByRole('heading', { name: 'Favicons', level: 1 })).toBeNull();
+  });
+
+  it('asks when the data carries no flag, as a site built before it did', async () => {
+    const fetch = serveFavicons(json(FAVICONS));
+    open('#favicons');
+    await screen.findByRole('heading', { name: 'Favicons', level: 1 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('the Favicons page', () => {
   it("lists Favicons under Assets once the site has the plugin's copy, and opens it", async () => {

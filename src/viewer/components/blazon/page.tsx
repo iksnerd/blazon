@@ -39,7 +39,10 @@ export function PageFooter({ title, trail, data, neighbours }: { title: string; 
           { src: onDark, className: 'hidden dark:block' },
         ];
   return (
-    <footer className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-foreground py-6 text-xs text-muted-foreground')}>
+    <footer
+      data-page-footer=""
+      className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-foreground py-6 text-xs text-muted-foreground')}
+    >
       <span className="flex items-center gap-3">
         {logos.map(({ src, className }) => src && <img key={src} src={src} alt="" height={24} loading="lazy" className={cn('h-6 w-auto', className)} />)}
         <span>{title}</span>
