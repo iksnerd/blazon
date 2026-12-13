@@ -1,0 +1,68 @@
+// Pure and deterministic: no I/O, clock, or Math.random. Same (shot, seed) gives the same six shots.
+const RANGE = {
+  polish: [0, 1],
+  intensity: [0, 2],
+  angle: [-80, 80],
+  dolly: [0, 2],
+  keyEnergy: [0, 8],
+  rimEnergy: [0, 8],
+};
+const JITTER = { polish: 0.06, intensity: 0.08, angle: 6, dolly: 0.15, keyEnergy: 0.2, rimEnergy: 0.3 };
+const MATERIALS = ['brand', 'chrome', 'brushed', 'gold', 'glass', 'neon'];
+const RIGS = ['classic', 'softbox', 'split', 'halo'];
+
+// Curated looks. Colors are deliberately absent: background/accent keep coming from
+// brand defaults, then preset, then explicit overrides, so brand palettes stay intact.
+// Neon reads the resolved accent in Godot.
+const RECIPES = [
+  ['Chrome studio', { material: 'chrome', lighting: 'softbox', polish: 0.9, intensity: 1.05, angle: -38, dolly: 0.8, keyEnergy: 1.5, rimEnergy: 2.4 }],
+  ['Brushed split', { material: 'brushed', lighting: 'split', polish: 0.6, intensity: 1, angle: 24, dolly: 0.5, keyEnergy: 1.2, rimEnergy: 3 }],
+  ['Liquid gold', { material: 'gold', lighting: 'halo', polish: 0.8, intensity: 1.1, angle: -52, dolly: 1.2, keyEnergy: 1.4, rimEnergy: 3.4 }],
+  ['Glass halo', { material: 'glass', lighting: 'halo', polish: 0.85, intensity: 1.15, angle: 34, dolly: 1.0, keyEnergy: 1.0, rimEnergy: 4 }],
+  ['Neon split', { material: 'neon', lighting: 'split', polish: 0.7, intensity: 1.3, angle: -24, dolly: 0.6, keyEnergy: 0.9, rimEnergy: 3.8 }],
+  ['Brand classic', { material: 'brand', lighting: 'classic', polish: 0.72, intensity: 1, angle: -64, dolly: 1.6, keyEnergy: 1.65, rimEnergy: 3.2 }],
+];
+
+/** Labels parallel to the array returned by generateVariations. */
+export const VARIATION_LABELS = Object.freeze(RECIPES.map(([label]) => label));
+
+function rng(seed) {
+  // mulberry32
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (key, v) => Number(Math.min(RANGE[key][1], Math.max(RANGE[key][0], v)).toFixed(key === 'angle' ? 0 : 2));
+
+function deepFreeze(o) {
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    Object.freeze(o);
+    for (const v of Object.values(o)) deepFreeze(v);
+  }
+  return o;
+}
+
+export function generateVariations(shot, seed = 0) {
+  if (!shot || typeof shot !== 'object' || Array.isArray(shot)) throw new TypeError('shot must be an object');
+  if (!Number.isInteger(seed) || seed < 0 || seed > 2147483647) throw new RangeError('seed must be an integer in [0, 2147483647]');
+  const explicit = shot.overrides && typeof shot.overrides === 'object' ? shot.overrides : {};
+  const random = rng(seed);
+  return RECIPES.map(([, recipe]) => {
+    const generated = { material: recipe.material, lighting: recipe.lighting };
+    for (const key of Object.keys(RANGE)) {
+      // fixed key order keeps draws independent of explicit overrides
+      generated[key] = clamp(key, recipe[key] + (random() * 2 - 1) * JITTER[key]);
+    }
+    // Sparse explicit overrides always win; untouched keys stay unset.
+    const next = structuredClone({ ...shot, overrides: { ...generated, ...explicit } });
+    return deepFreeze(next);
+  });
+}
+
+export const _constraints = { RANGE, MATERIALS, RIGS };

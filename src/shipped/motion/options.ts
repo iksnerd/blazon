@@ -1,7 +1,7 @@
 import { NAME } from './request.js';
 import { findingFor, isObject, type Finding } from '../shared/plugin.js';
 
-export const TEMPLATES = ['logo-sting', 'title-card', 'lower-third', 'social-video'] as const;
+export const TEMPLATES = ['logo-sting', 'title-card', 'lower-third', 'social-video', 'logo-glint'] as const;
 export type Template = (typeof TEMPLATES)[number];
 export const THEMES = ['light', 'dark'] as const;
 export const FORMATS = ['mp4', 'webm'] as const;
@@ -28,6 +28,7 @@ export interface Video {
 /** What a template is when the options leave it out. A lower third is an overlay, so its video is transparent, which is a WebM. A social video is a square feed post. */
 const TEMPLATE_DEFAULTS: Record<Template, Pick<Video, 'durationSeconds' | 'formats'> & Partial<Pick<Video, 'width' | 'height'>>> = {
   'logo-sting': { durationSeconds: 3.5, formats: [...FORMATS] },
+  'logo-glint': { durationSeconds: 4, formats: [...FORMATS] },
   'title-card': { durationSeconds: 4, formats: [...FORMATS] },
   'lower-third': { durationSeconds: 5, formats: ['webm'] },
   'social-video': { durationSeconds: 6, formats: ['mp4'], width: 1080, height: 1080 },
@@ -124,7 +125,7 @@ export function parseOptions(raw: unknown): { videos: Video[]; findings: Finding
     const text = (key: 'title' | 'subtitle', max: number): string | undefined => {
       const value = entry[key];
       if (value === undefined) return undefined;
-      if (template === 'logo-sting') findings.push(invalid(at, `${key} is not an option of logo-sting, which has no text`));
+      if (isLogoOnly(template)) findings.push(invalid(at, `${key} is not an option of ${template}, which has no text`));
       else if (typeof value !== 'string' || value.trim() === '') findings.push(invalid(at, `${key} must be a non-empty string`));
       else if (value.length > max) findings.push(finding('text-too-long', 'error', at, `${key} is ${value.length} characters; at most ${max}. Shorten it`));
       else return value.trim();
@@ -148,3 +149,7 @@ export function parseOptions(raw: unknown): { videos: Video[]; findings: Finding
 }
 
 export const frameCount = (video: Pick<Video, 'durationSeconds' | 'fps'>): number => Math.round(video.durationSeconds * video.fps);
+
+export function isLogoOnly(template: Video['template']): boolean {
+  return template === 'logo-sting' || template === 'logo-glint';
+}

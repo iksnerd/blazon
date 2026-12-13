@@ -1,0 +1,14 @@
+{
+  "material": "glass",
+  "lighting": "split",
+  "accent": "#65b8ff",
+  "background": "#080d16",
+  "depth": 6,
+  "bevel": 0.34,
+  "angle": -29,
+  "dolly": 0.7,
+  "keyEnergy": 1.15,
+  "rimEnergy": 1.7,
+  "polish": 0.78,
+  "intensity": 1
+}

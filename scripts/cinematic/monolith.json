@@ -1,0 +1,13 @@
+{
+  "mist": 0.74,
+  "depth": 9,
+  "angle": -31,
+  "bevel": 0.28,
+  "dolly": 0.45,
+  "accent": "#a8c9ff",
+  "background": "#080e16",
+  "keyEnergy": 1.35,
+  "rimEnergy": 3.6,
+  "metalness": 0.6,
+  "roughness": 0.38
+}

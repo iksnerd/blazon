@@ -4,7 +4,7 @@ import { readLogo, readRoles, text } from '../shared/brand.js';
 import { contrast, parseColor, toHex, type Rgb } from '../shared/color.js';
 import { siteFile } from '../shared/site.js';
 import { readMotion } from './motion.js';
-import { finding, MAX_SUBTITLE_CHARS, type Video } from './options.js';
+import { finding, isLogoOnly, MAX_SUBTITLE_CHARS, type Video } from './options.js';
 import type { Motion } from './timeline.js';
 
 // What the videos read from brand.json (the `brand` of the request): the theme's surface, accent and text colors, the logo for that surface, the
@@ -141,7 +141,7 @@ export function planLook(brand: unknown, video: Video, siteDir: string): { look?
   const brandInfo = isObject(root.brand) ? root.brand : {};
   let title: string | undefined;
   let subtitle: string | undefined;
-  if (video.template !== 'logo-sting') {
+  if (!isLogoOnly(video.template)) {
     title = video.title ?? text(brandInfo.title)?.trim();
     if (title === undefined)
       findings.push(finding('missing-text', 'error', at('title'), `the ${video.template} ${video.name} has no title: the brand has none, so give the video a title`));

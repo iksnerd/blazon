@@ -64,3 +64,7 @@ Packages with a license other than those, and how blazon uses them:
 | `pako` 1.0.11 | MIT AND Zlib | A dependency of `pdf-lib`, which blazon installs and the plugin programs load from `node_modules`. |
 
 A new direct or bundled dependency needs a row here.
+
+## Optional renderer
+
+The motion-3d plugin can run a separately installed [Godot Engine](https://godotengine.org/license/) (MIT). Blazon does not distribute Godot.
