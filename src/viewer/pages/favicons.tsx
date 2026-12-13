@@ -108,7 +108,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
           </Section>
         )}
       </Doc>
-      <PageFooter title={data.title} trail="Assets / Favicons" />
+      <PageFooter data={data} title={data.title} trail="Assets / Favicons" />
     </>
   );
 }

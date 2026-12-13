@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { SectionIndex } from '@/components/blazon/section-index';
+import type { BlazonData } from '../../../types/index.js';
+import { logoForPage } from '@/lib/brand';
 
 /** Page gutter shared by headers, sections and footers, as in the deck. */
 export const GUTTER = 'px-[clamp(24px,5vw,72px)]';
@@ -21,10 +23,26 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
   );
 }
 
-export function PageFooter({ title, trail }: { title: string; trail: string }) {
+/**
+ * The brand's lockup, the book's title and where the page sits. The footer has no mode of its own, and `data` is optional (a page that does not pass it shows no logo), so a brand with a logo per
+ * background gets both files and the `dark` class on <html> shows the right one; a brand with one file gets one image.
+ */
+export function PageFooter({ title, trail, data }: { title: string; trail: string; data?: BlazonData }) {
+  const onLight = data && logoForPage(data, 'light');
+  const onDark = data && logoForPage(data, 'dark');
+  const logos =
+    onLight === onDark
+      ? [{ src: onLight, className: '' }]
+      : [
+          { src: onLight, className: 'dark:hidden' },
+          { src: onDark, className: 'hidden dark:block' },
+        ];
   return (
-    <footer className={cn(GUTTER, 'mt-12 flex justify-between gap-6 border-t py-5 text-xs text-muted-foreground')}>
-      <span>{title}</span>
+    <footer className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-foreground py-6 text-xs text-muted-foreground')}>
+      <span className="flex items-center gap-3">
+        {logos.map(({ src, className }) => src && <img key={src} src={src} alt="" height={24} loading="lazy" className={cn('h-6 w-auto', className)} />)}
+        <span>{title}</span>
+      </span>
       <span>{trail}</span>
     </footer>
   );
@@ -38,7 +56,6 @@ export function Doc({ children }: { children: ReactNode }) {
   );
 }
 
-/** A small heading in the left column and the content on the right, the way the deck lays out a page. */
 /**
  * A section's anchor id from its heading and path: "Primary" + "color.primary" -> "section-primary-color-primary".
  * Both, because two sections can share a path (a palette and the proportion documented on its group).
@@ -60,13 +77,15 @@ export function Section({ heading, path, wide, children }: { heading?: ReactNode
       id={id}
       data-section={typeof heading === 'string' ? heading : undefined}
       data-path={path}
-      className={cn('grid scroll-mt-28 gap-x-12 gap-y-6 border-b py-10 last:border-b-0', wide ? 'grid-cols-1' : 'lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]')}
+      className="blazon-section relative grid scroll-mt-28 grid-cols-1 gap-y-6 border-t py-10 first:border-t-0"
     >
-      <div>
-        {heading && <h2 className="text-[15px] font-[weight:var(--blazon-display-weight,600)]">{heading}</h2>}
-        {path && <code className="mt-1 block font-mono text-[0.86em] text-muted-foreground">{path}</code>}
+      <div className="blazon-section-head flex flex-col gap-1">
+        {heading && (
+          <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)]">{heading}</h2>
+        )}
+        {path && <code className="font-mono text-[0.86em] text-muted-foreground">{path}</code>}
       </div>
-      <div className={cn('min-w-0', !wide && 'max-w-[980px]')}>{children}</div>
+      <div className={cn('min-w-0', !wide && 'max-w-[1120px]')}>{children}</div>
     </section>
   );
 }

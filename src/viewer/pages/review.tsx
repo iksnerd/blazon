@@ -147,7 +147,7 @@ export function ReviewPage({ data }: { data: BlazonData }) {
           </Section>
         )}
       </Doc>
-      <PageFooter title={data.title} trail="Quality / Review" />
+      <PageFooter data={data} title={data.title} trail="Quality / Review" />
     </>
   );
 }

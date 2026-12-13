@@ -106,7 +106,7 @@ export function TokensPage({ data }: { data: BlazonData }) {
         </div>
       </PageHeader>
       {tokens.length > 0 ? <TokenTable tokens={tokens} /> : <p className={`${GUTTER} py-10 text-muted-foreground`}>No tokens match these filters.</p>}
-      <PageFooter title={data.title} trail="Tokens / All tokens" />
+      <PageFooter data={data} title={data.title} trail="Tokens / All tokens" />
     </>
   );
 }
@@ -132,7 +132,7 @@ export function SearchPage({ data, query }: { data: BlazonData; query: string })
         )}
       </PageHeader>
       <TokenTable tokens={tokens} />
-      <PageFooter title={data.title} trail={`Tokens / ${title}`} />
+      <PageFooter data={data} title={data.title} trail={`Tokens / ${title}`} />
     </>
   );
 }

@@ -240,7 +240,7 @@ export function ColorsPage({ data }: { data: BlazonData }) {
           );
         })}
       </Doc>
-      <PageFooter title={data.title} trail="Tokens / Colors" />
+      <PageFooter data={data} title={data.title} trail="Tokens / Colors" />
     </>
   );
 }

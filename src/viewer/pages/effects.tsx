@@ -56,7 +56,7 @@ export function EffectsPage({ data }: { data: BlazonData }) {
           </Section>
         ))}
       </Doc>
-      <PageFooter title={data.title} trail="Tokens / Strokes & effects" />
+      <PageFooter data={data} title={data.title} trail="Tokens / Strokes & effects" />
     </>
   );
 }

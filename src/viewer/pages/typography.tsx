@@ -118,7 +118,7 @@ export function TypographyPage({ data }: { data: BlazonData }) {
           </Section>
         )}
       </Doc>
-      <PageFooter title={data.title} trail="Tokens / Typography" />
+      <PageFooter data={data} title={data.title} trail="Tokens / Typography" />
     </>
   );
 }

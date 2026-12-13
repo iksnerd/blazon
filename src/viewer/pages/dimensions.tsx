@@ -50,7 +50,7 @@ export function DimensionsPage({ data }: { data: BlazonData }) {
           );
         })}
       </Doc>
-      <PageFooter title={data.title} trail="Tokens / Dimensions" />
+      <PageFooter data={data} title={data.title} trail="Tokens / Dimensions" />
     </>
   );
 }

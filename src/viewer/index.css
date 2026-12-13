@@ -158,7 +158,13 @@
 }
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
+  }
+  /* A solid ring, offset so it sits on the surface around the control and not on its own fill. The foreground contrasts with the
+     page in both modes, which the brand color (a fill, a link, the page itself) may not. Components with their own ring turn this off. */
+  *:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;
@@ -167,6 +173,84 @@
   }
   html {
     @apply font-sans;
+  }
+}
+/* A section's head: a part index in mono caps over the heading in the display font, under a rule with a short tick. The counter runs
+   per page body. Screen only: the print book sets its own headings and counts its pages from the DOM. */
+main:not([data-print-book]) [data-page-body] {
+  counter-reset: blazon-part;
+}
+main:not([data-print-book]) .blazon-section::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 3rem;
+  height: 3px;
+  background: var(--foreground);
+}
+main:not([data-print-book]) .blazon-section-head::before {
+  content: counter(blazon-part, decimal-leading-zero);
+  counter-increment: blazon-part;
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+/* Prose as the screen sets it. The print book keeps the plain rules above: its pages are counted from the text's size and flow, so
+   padding, borders and margins added here would change them. */
+main:not([data-print-book]) .blazon-prose {
+  /* The text keeps the text color, so no brand color has to pass as text: a link is told by a 2px underline in the
+     contrast-judged link color, and by an accent fill on hover. */
+  & a {
+    color: inherit;
+    text-decoration-color: var(--blazon-link);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    transition-property: background-color, color;
+  }
+  & a:hover {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    text-decoration-color: transparent;
+  }
+  & a.blazon-token-link:hover,
+  & a:has(> img, > svg, > figure):hover {
+    background: none;
+    color: inherit;
+  }
+  /* Inline code and blocks sit on the canvas tone with a hairline edge; a color badge keeps its own fill (.blazon-badge) */
+  & code:not(.blazon-badge, pre code) {
+    padding: 0.12em 0.4em;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+  }
+  & pre:not([data-slot]) {
+    padding: 1em 1.25em;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  & table {
+    border-top: 2px solid var(--foreground);
+  }
+  & th {
+    border-bottom-color: var(--foreground);
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  & blockquote {
+    margin: 1.25em 0;
+    padding: 0.25em 0 0.25em 1.25em;
+    border-left: 4px solid var(--blazon-link);
+    font-size: 15px;
   }
 }
 /* The "On this page" column (section-index.tsx) sits at the right from 1280px: a page that shows it gives its content
@@ -239,10 +323,7 @@
     max-width: 100%;
   }
   /* A table wider than the screen scrolls inside this wrapper (scroll-tables.ts); it is a tab stop so a keyboard can scroll it */
-  .blazon-table-scroll:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-  }
+
   .blazon-prose table {
     border-collapse: collapse;
     font-size: 14px;
