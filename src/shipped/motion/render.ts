@@ -3,7 +3,7 @@ import type { Finding } from '../shared/plugin.js';
 import { guardNetwork } from '../shared/network.js';
 import type { Look } from './brand.js';
 import type { Encoder } from './ffmpeg.js';
-import { finding, frameCount, type Video } from './options.js';
+import { finding, isLogoOnly, frameCount, type Video } from './options.js';
 import { pageHtml, type Layout } from './page.js';
 
 // Draws a video in a real browser: the page is loaded once, and for each frame the browser is told the time and photographed. The photograph
@@ -14,7 +14,7 @@ const READY_SECONDS = 20;
 /** The findings about what the page found when it was laid out, and whether the video may be drawn: text that does not fit is never clipped. */
 function layoutFindings(layout: Layout, look: Look, video: Video): Finding[] {
   const found: Finding[] = [];
-  if (video.template === 'logo-sting') return found;
+  if (isLogoOnly(video.template)) return found;
   const at = (field: string) => `videos.${video.name}.${field}`;
   const roles = [
     { name: 'fontDisplay', ok: layout.fonts.display, used: true },
@@ -49,7 +49,7 @@ export async function drawFrames(browser: Browser, look: Look, video: Video, enc
     const page = await context.newPage();
     page.setDefaultTimeout(READY_SECONDS * 1000);
     // A logo sting loads nothing: its logo is inside it as data. The others load the brand's fonts, which blazon fetches for the page under its address policy
-    await guardNetwork(page, { page: video.name, remote: video.template === 'logo-sting' ? 'none' : 'policy' });
+    await guardNetwork(page, { page: video.name, remote: isLogoOnly(video.template) ? 'none' : 'policy' });
     await page.setContent(pageHtml(look, video), { waitUntil: 'load' });
     const layout = await page.evaluate(() => (window as unknown as { __ready: Promise<Layout> }).__ready);
     const findings = layoutFindings(layout, look, video);

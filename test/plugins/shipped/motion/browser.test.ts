@@ -8,7 +8,7 @@ import { compileBlazonData } from '../../../../src/core/index.js';
 import { buildBrandExport } from '../../../../src/core/brand/export.js';
 import { NAME } from '../../../../src/shipped/motion/request.js';
 import { exampleProject } from '../../../support/examples';
-import { CHROME, FFMPEG, FFPROBE, plugin } from './helpers.js';
+import { CHROME, FFMPEG, FFPROBE, plugin, world } from './helpers.js';
 
 // blazon.motion renders the videos of blazon's own example brand, in a real Chrome and a real ffmpeg, at a small size.
 const missing = !CHROME ? 'no Chrome to draw with (set BLAZON_CHROME)' : !FFMPEG ? 'no ffmpeg to encode with (set BLAZON_FFMPEG)' : '';
@@ -66,6 +66,20 @@ describe.skipIf(Boolean(missing))('the motion plugin, in a real browser and a re
 
     const second = render(w, { ...SMALL, videos: [{ template: 'logo-sting' }] });
     for (const file of ['logo-sting.mp4', 'logo-sting.webm']) expect(same(path.join(second.outDir, file), path.join(first.outDir, file)), `${file} differs between two runs`).toBe(true);
+  }, 120_000);
+
+  it('renders a repeatable glint and changes the transparent artwork when the brand changes', async () => {
+    const options = { ...SMALL, videos: [{ template: 'logo-glint' }] };
+    const first = await exampleWorld();
+    const draw = (brand: typeof first) => {
+      const { outDir, findings } = render(brand, options);
+      expect(findings).toEqual([]);
+      return path.join(outDir, 'logo-glint.webm');
+    };
+    const file = draw(first);
+    expect(probe(file, 'libvpx-vp9').stream.pix_fmt).toBe('yuva420p');
+    expect(same(file, draw(first))).toBe(true);
+    expect(same(file, draw(world({ roles: { accent: '#0080FF' } })))).toBe(false);
   }, 120_000);
 
   it('renders the title card, with the brand title, as an MP4 and a WebM, and says which font it fell back from', async () => {

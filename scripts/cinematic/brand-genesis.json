@@ -1,0 +1,12 @@
+{
+  "particles": 50000,
+  "seed": 42,
+  "angle": -46,
+  "dolly": 1.8,
+  "keyEnergy": 1.6,
+  "rimEnergy": 3,
+  "depth": 5,
+  "bevel": 0.18,
+  "roughness": 0.26,
+  "metalness": 0.74
+}

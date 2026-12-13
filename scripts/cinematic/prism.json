@@ -1,0 +1,13 @@
+{
+  "iridescence": 0.85,
+  "angle": 26,
+  "depth": 5,
+  "bevel": 0.32,
+  "dolly": 0.65,
+  "keyEnergy": 1.1,
+  "rimEnergy": 1.7,
+  "accent": "#70e1ff",
+  "background": "#0b0820",
+  "metalness": 0.62,
+  "roughness": 0.29
+}

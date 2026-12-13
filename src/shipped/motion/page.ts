@@ -1,5 +1,5 @@
 import type { Look } from './brand.js';
-import { frameCount, type Video } from './options.js';
+import { frameCount, isLogoOnly, type Video } from './options.js';
 import { SOCIAL_BODY, SOCIAL_LAYOUT, socialStyle } from './social.js';
 import { timelines } from './timeline.js';
 
@@ -150,6 +150,54 @@ const SCRIPT = String.raw`
     return { title: t, subtitle: s, subMin, titleMin };
   };
 
+  // Stamp the logo silhouette along a short diagonal for depth. Composite the sweep
+  // on the face alone so the holes in the artwork stay transparent.
+  const layoutGlint = () => {
+    const logo = el('logo'), canvas = el('glint');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const scale = Math.min(W * 0.48 / logo.naturalWidth, H * 0.36 / logo.naturalHeight);
+    const w = Math.max(1, Math.round(logo.naturalWidth * scale));
+    const h = Math.max(1, Math.round(logo.naturalHeight * scale));
+    const depth = Math.max(1, Math.round(Math.min(w * 0.06, h * 0.065)));
+    const face = document.createElement('canvas');
+    face.width = w;
+    face.height = h;
+    const f = face.getContext('2d');
+    const edge = document.createElement('canvas');
+    edge.width = w;
+    edge.height = h;
+    const e = edge.getContext('2d');
+    e.drawImage(logo, 0, 0, w, h);
+    e.globalCompositeOperation = 'source-in';
+    e.fillStyle = cfg.accent;
+    e.fillRect(0, 0, w, h);
+    seek = (seconds) => {
+      const pose = T['logo-sting'](seconds, cfg.length, cfg.motion);
+      canvas.style.opacity = String(pose.logoOpacity);
+      ctx.clearRect(0, 0, W, H);
+      const x = Math.round((W - w + depth) / 2);
+      const y = Math.round((H - h - depth) / 2 + pose.logoDrop * H * 0.04);
+      for (let i = depth; i > 0; i--) ctx.drawImage(edge, x - i, y + i);
+      f.globalCompositeOperation = 'copy';
+      f.drawImage(logo, 0, 0, w, h);
+      f.globalCompositeOperation = 'source-atop';
+      const p = (pose.drift - 0.5) * 3;
+      const span = Math.max(w, h);
+      const mid = w / 2 + p * span;
+      const light = f.createLinearGradient(mid - span * 0.16, h / 2 - span * 0.04, mid + span * 0.16, h / 2 + span * 0.04);
+      light.addColorStop(0, 'transparent');
+      light.addColorStop(0.38, cfg.accent + '99');
+      light.addColorStop(0.5, 'white');
+      light.addColorStop(0.68, cfg.accent + '55');
+      light.addColorStop(1, 'transparent');
+      f.fillStyle = light;
+      f.fillRect(0, 0, w, h);
+      ctx.drawImage(face, x, y);
+    };
+  };
+
   const layoutSting = () => {
     const box = { width: Math.round(W * 0.44), height: Math.round(H * 0.3) };
     const gap = Math.round(H * 0.05);
@@ -180,9 +228,10 @@ __SOCIAL__
   window.__seek = (seconds) => seek(seconds);
   window.__ready = (async () => {
     await document.fonts.ready;
-    if (cfg.template === 'logo-sting') {
+    if (cfg.logoOnly) {
       await el('logo').decode();
-      layoutSting();
+      if (cfg.template === 'logo-glint') layoutGlint();
+      else layoutSting();
       seek(0);
       return { fonts: { display: true, body: true }, fits: { title: true, subtitle: true }, sizes: { title: 0, titleMin: 0, subtitle: 0, subtitleMin: 0 } };
     }
@@ -202,6 +251,8 @@ __SOCIAL__
 export function pageHtml(look: Look, video: Video): string {
   const cfg = {
     template: video.template,
+    accent: look.accent,
+    logoOnly: isLogoOnly(video.template),
     width: video.width,
     height: video.height,
     length: (frameCount(video) - 1) / video.fps,
@@ -215,13 +266,14 @@ export function pageHtml(look: Look, video: Video): string {
   const logo = look.logo ? `<img id="logo" alt="" src="${html(look.logo)}">` : '';
   const body: Record<Video['template'], string> = {
     'logo-sting': `<div id="mark"><img id="logo" alt="" src="${html(look.logo ?? '')}"></div><div id="line"></div>`,
+    'logo-glint': `<div hidden>${logo}</div><canvas id="glint"></canvas>`,
     'title-card': `<div id="logoBox">${logo}</div><div id="rule"></div><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div>`,
     'social-video': SOCIAL_BODY.replace('__LOGO__', () => html(look.logo ?? '')),
     'lower-third': `<div id="plate"><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div></div>`,
   };
   return `<!doctype html>
 <html><head><meta charset="utf-8"><title>${html(video.name)}</title>
-${video.template === 'logo-sting' ? '' : look.fonts.map((href) => `<link rel="stylesheet" href="${html(href)}">`).join('\n')}
+${isLogoOnly(video.template) ? '' : look.fonts.map((href) => `<link rel="stylesheet" href="${html(href)}">`).join('\n')}
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden }
   * { box-sizing: border-box }
