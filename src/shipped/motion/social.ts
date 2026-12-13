@@ -53,7 +53,7 @@ export const SOCIAL_LAYOUT = String.raw`
     const hasSub = Boolean(cfg.subtitle);
     const subMin = Math.round(unit * 0.022), titleMin = Math.round(unit * 0.05);
     const subReserve = hasSub ? gapSub + Math.round(subMin * body.lineHeight) : 0;
-    const t = fitSize(head, display, Math.round(unit * 0.13), titleMin, () => {
+    const t = fitSize(head, display, Math.round(unit * (W >= H * 1.3 ? 0.2 : 0.13)), titleMin, () => {
       const maskH = shape();
       return Math.round(head.offsetHeight / maskH) <= headLines && head.scrollWidth <= head.clientWidth + 1 && head.offsetHeight <= room - ruleH - gapRule - subReserve;
     });
