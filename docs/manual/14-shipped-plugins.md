@@ -4,9 +4,9 @@
 
 Blazon's package carries plugins of its own. To use one, allow it by name in `blazon.json`; how blazon finds and trusts a shipped plugin is in [Plugins](12-plugins.md#plugins-that-ship-with-blazon). This chapter says what each one writes and how to configure it.
 
-**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The seven plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, and `blazon.brand-deck` also `BLAZON_DECK_FONTS`. `blazon.container`, `blazon.copy`, `blazon.devtools`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
+**Variables.** A shipped plugin starts with an empty environment like any other, and the config approves each variable its manifest lists, in the `env` of its entry ([Writing a plugin](13-writing-a-plugin.md#what-a-plugin-is)). The eight plugins that draw in Chrome (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.motion`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) list `BLAZON_CHROME`, `HOME` and `TMPDIR`, `blazon.brand-deck` also `BLAZON_DECK_FONTS` and `blazon.motion` also `BLAZON_FFMPEG`. `blazon.container`, `blazon.copy`, `blazon.devtools`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.shadcn` and `blazon.tailwind` list none. The snippets below leave `env` out to stay short; without it a set `HOME` stops the plugin with a message that says what to add.
 
-**No network for the browser.** A page one of these seven plugins draws can load only what the plugin serves itself and what blazon fetches for it. Chrome opens no connection to a remote host. The browser answers the plugin's own local server, `data:`, `blob:` and `about:blank` and refuses every other request. `blazon.print-book` and `blazon.social-cards` are the exceptions: blazon reads a remote stylesheet, font file or image for them under the address policy of `init --from` (public addresses only, no redirect to http, 5 MB and 10 s each, no cookies), at most 40 requests and 20 MB for a page, and hands the page the bytes. So a brand whose `fonts` lists a Google Fonts stylesheet keeps its fonts in the book and the cards; a stylesheet's own `@import` and font files are read the same way. A private, loopback or link-local address, a script, `fetch` or any other request, a wrong content type, and a host that cannot be reached (offline, say) is refused. Each distinct origin that was refused or failed is a warning, `<plugin>/network-blocked`, that names the origin, the reason and the file the page makes, never a path or query string. Fix it by putting the file in the project: a font is an entry `{ "family": "Acme Sans", "file": "fonts/AcmeSans.woff2" }` in `fonts` of `blazon.json`, which blazon embeds ([Theme and config](07-theme-and-config.md#logo-and-fonts)), and an image goes in the brand's assets. The other five plugins that draw in Chrome need nothing remote and read none.
+**No network for the browser.** A page one of these eight plugins draws can load only what the plugin serves itself and what blazon fetches for it. Chrome opens no connection to a remote host. The browser answers the plugin's own local server, `data:`, `blob:` and `about:blank` and refuses every other request. `blazon.print-book` and `blazon.social-cards` are the exceptions: blazon reads a remote stylesheet, font file or image for them under the address policy of `init --from` (public addresses only, no redirect to http, 5 MB and 10 s each, no cookies), at most 40 requests and 20 MB for a page, and hands the page the bytes. So a brand whose `fonts` lists a Google Fonts stylesheet keeps its fonts in the book and the cards; a stylesheet's own `@import` and font files are read the same way. A private, loopback or link-local address, a script, `fetch` or any other request, a wrong content type, and a host that cannot be reached (offline, say) is refused. Each distinct origin that was refused or failed is a warning, `<plugin>/network-blocked`, that names the origin, the reason and the file the page makes, never a path or query string. Fix it by putting the file in the project: a font is an entry `{ "family": "Acme Sans", "file": "fonts/AcmeSans.woff2" }` in `fonts` of `blazon.json`, which blazon embeds ([Theme and config](07-theme-and-config.md#logo-and-fonts)), and an image goes in the brand's assets. The other six plugins that draw in Chrome need nothing remote and read none.
 
 ## The plugins
 
@@ -373,6 +373,87 @@ A PNG is never drawn wider or taller than 4096 px, and a larger artwork is drawn
 | `blazon.logo-kit/nothing-to-draw` | warning | No logo states a `partnership`, an `initiative` or a `clearSpace`, or none could be laid out |
 
 It does not draw a stacked lockup of the logo itself or the URL beside the logo: those need rules the sidecars do not state yet.
+
+### blazon.motion
+
+`blazon.motion` renders brand motion video from the brand's tokens, logo and fonts. It has three templates:
+
+- `logo-sting` (default 3.5 s): a thin accent line draws on the brand's surface, the logo rises in over it, and the line settles to its full width under the logo. They hold, with the logo growing by 1.5%, and go out in the opposite order.
+- `title-card` (4 s): a left-aligned card with an accent rule, the title in the display font, the subtitle in the body font, and the logo in the top left corner. The rule draws, each line slides up through a mask, and the logo comes in. While the card holds, the rule grows by 30%. The parts leave in the opposite order, the logo first and the rule last, as slowly as they came.
+- `lower-third` (5 s): an overlay in the lower left, inside the title-safe margins (9% from the left, 12% from the bottom). An accent plate wipes open from its left edge, the name slides up through its mask while the plate is still opening and the role follows it, and it all goes back the way it came, the plate closing last. While it holds, the plate grows by 1.5%. It is a transparent WebM by default, because an MP4 of an overlay is only useful over a background.
+
+It fills the `build` role, so `blazon build` writes the files to `<tokensOutDir>/blazon.motion/`. It needs Node, a Chrome like `blazon.print-book` (`BLAZON_CHROME` names one) and ffmpeg with libx264 and libvpx-vp9 (`BLAZON_FFMPEG` names the program, else `ffmpeg` on `PATH`). It never downloads either. Its manifest lists `BLAZON_CHROME`, `BLAZON_FFMPEG`, `HOME` and `TMPDIR`, and the entry approves the ones you want it to get.
+
+```json
+{
+  "plugins": [
+    {
+      "name": "blazon.motion",
+      "env": ["BLAZON_CHROME", "BLAZON_FFMPEG", "HOME", "TMPDIR"],
+      "options": {
+        "theme": "dark",
+        "videos": [
+          { "template": "logo-sting" },
+          { "template": "title-card", "name": "intro", "title": "Acme Brand Book", "subtitle": "One signal, every surface" },
+          { "template": "lower-third", "name": "ada", "title": "Ada Acme", "subtitle": "Head of Brand" }
+        ]
+      }
+    }
+  ]
+}
+```
+
+Without `videos` the plugin draws one `logo-sting`. A video is written as `<name>.<format>`, and `name` is the template's name unless the entry gives one, so two entries of one template need names. Two videos with one name are an error.
+
+| Option | Says |
+|---|---|
+| `videos` | A non-empty list of entries. Default: one `logo-sting` |
+| `theme`, `width`, `height`, `fps`, `duration`, `formats` | The value for every entry that does not set its own. An entry's own value wins, then these, then the template's default |
+
+| Entry key | Says |
+|---|---|
+| `template` | `"logo-sting"`, `"title-card"` or `"lower-third"`. Required |
+| `name` | The file's name without its extension: letters, digits, `-` and `_`, at most 64. Default: the template's name |
+| `title` | The headline of a title card, the name line of a lower third. Default: the brand's title. At most 100 characters. Not for a logo sting |
+| `subtitle` | The line under a headline, the role line of a lower third. Default: the brand's description, cut at a word to 90 characters with an ellipsis. At most 160 characters. Not for a logo sting |
+| `theme` | `"dark"` (default) or `"light"`. A dark video sits on the theme's `inverse` color with its `inverseText` and uses `logo.onDark`; a light one sits on `background` with `text` and uses `logo.onLight` |
+| `width`, `height` | The size in px, whole and even numbers from 64 to 3840. Default 1920 by 1080 |
+| `fps` | Frames per second, a whole number from 1 to 60. Default 30 |
+| `duration` | Seconds, from 1 to 30. Default 3.5 for a logo sting, 4 for a title card and 5 for a lower third |
+| `formats` | A non-empty list of `"mp4"` and `"webm"`. Default both, and `["webm"]` for a lower third |
+
+Any other key is an error, and so is a value out of range. With any wrong option nothing is drawn.
+
+**What it writes.** For each video, `<name>.mp4` and `<name>.webm` as `formats` says. The MP4 is H.264 (`crf` 18) in yuv420p, drawn on the surface color, with the index at the front of the file so it plays while it loads. The WebM is VP9 in yuva420p: what is not drawn is transparent, so the video can be laid over other footage. Colors are tagged BT.709, as the browser draws sRGB.
+
+**What it reads.** The surface, the accent and the text colors come from the theme's roles as hex or `rgb()` colors, never from a value of its own. The lower third's text is the one of `accentText`, `text`, `inverseText`, `background` and `inverse` that reads best on the accent plate. The logo is the file `logo.onDark` or `logo.onLight` names in the built site, or the image `brand.json` embeds; its ink is the one its sidecar declares, else black on light and white on dark. The text is set in the `fontDisplay` and `fontBody` roles, with the weight of the `type.display` token. The brand's font stylesheets are loaded as `blazon.social-cards` loads them: stylesheets the project embeds are used as they are, and a remote one is read by blazon under the address policy of `init --from`, never by the page. The page waits for the fonts before the first frame. A role whose font could not be had is drawn in the fallback of its stack, and says so.
+
+**How the brand moves.** The longest `duration` token sets how long a reveal takes: four times its length, held between 0.4 s and 1.2 s (a brand whose longest is 200 ms reveals in 0.8 s, which is also the default). The first `cubicBezier` token is the curve of every reveal, and its time reversal is the curve of every exit. Without such tokens the default is 0.8 s on `cubic-bezier(0.25, 0.6, 0.25, 1)`. All three templates share one rhythm: the parts of a video start 18% of a reveal after one another, and the exit is the entry run backwards, as long and with the same steps, ending on the last frame with every part gone. A reveal is shortened for a video too short to hold the whole sequence and its exit, and a line of text is not drawn at all until its mask has opened far enough for it to be seen.
+
+**Text.** The text is set at the largest size that fits, stepping down 2 px at a time, to a smallest size (3% of the height for a lower third's name and 5% for a title card's headline). A title card's headline may take two lines, a lower third's lines take one. Text that does not fit even then is `text-too-long`, and nothing is drawn: it is never clipped.
+
+**How it is made.** The page is a function of time: it has no CSS animation, no `requestAnimationFrame` and no clock, and `window.__seek(seconds)` sets every style from a closed-form timeline. Everything that moves is a size or an offset in whole pixels, never a transform, because Chrome rasterizes a transformed layer differently from run to run. The plugin loads the page once, then for each frame sets the time and takes a PNG, which goes straight to ffmpeg over a pipe. No frame is written to disk.
+
+**Same bytes.** ffmpeg runs single threaded in its bit-exact mode with no metadata. The same brand, options, Chrome and ffmpeg give the same files, byte for byte. A different Chrome or ffmpeg version, or a different font file, can change the bytes without changing the picture.
+
+**Time.** A plugin call has 60 seconds. A video at 1920 by 1080, 30 fps and 4 to 5 s takes about 15 to 22 s on a laptop, so a call with more than two or three of them at that size times out. Lower the size or the frame rate, or split them over several plugin entries.
+
+| Finding code | Severity | When |
+|---|---|---|
+| `blazon.motion/option-invalid` | error | An option is wrong: an unknown key, a value out of range, a template that is not there, a name used twice |
+| `blazon.motion/text-too-long` | error | A title or subtitle is over its limit in characters, or does not fit its box at the smallest size |
+| `blazon.motion/missing-token` | error | A role the template needs is absent from the theme, or is not a hex or `rgb()` color |
+| `blazon.motion/missing-logo` | error | The brand has no `logo.onDark` (or `logo.onLight` for a light video), or the file is not an image in the built site |
+| `blazon.motion/missing-text` | error | A title card or lower third has no title, and the brand has none to use |
+| `blazon.motion/text-contrast` | warning, error | A title card's text is under 4.5:1 on its surface (a warning: the video is drawn). No text color of the theme reaches 4.5:1 on a lower third's accent plate (an error) |
+| `blazon.motion/logo-contrast` | warning | The logo's ink is under 3:1 against the surface. The video is still made |
+| `blazon.motion/font-fallback` | info | A font role names a family that was not loaded, so the text is set in the fallback of its stack |
+| `blazon.motion/ffmpeg-missing` | error | ffmpeg cannot be started. The fix is to install it or set `BLAZON_FFMPEG` |
+| `blazon.motion/ffmpeg-failed` | error | ffmpeg started and stopped before it finished; the message holds what it said |
+| `blazon.motion/network-blocked` | warning | The page asked for an address on the network that the policy refuses |
+| `blazon.motion/findings-left-out` | warning | There were more findings than a plugin's answer may hold (64 KB of standard output) |
+
+Every error leaves `out_dir` empty, for all the videos of the call. The plugin exits `2`, with the reason, only for a broken request or when it finds no browser to draw with.
 
 ### blazon.office-template
 

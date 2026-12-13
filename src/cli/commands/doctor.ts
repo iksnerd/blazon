@@ -45,6 +45,7 @@ export const CHROME_PLUGINS: readonly string[] = [
   'blazon.favicons',
   'blazon.logo-geometry',
   'blazon.logo-kit',
+  'blazon.motion',
   'blazon.press-kit',
   'blazon.print-book',
   'blazon.social-cards',

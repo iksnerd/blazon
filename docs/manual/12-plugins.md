@@ -111,7 +111,7 @@ Blazon warns, `acme.house-style runs unpinned because it was named on the comman
 
 ## Plugins that ship with blazon
 
-Blazon's package carries fourteen plugins of its own: `blazon.brand-deck`, `blazon.container`, `blazon.copy`, `blazon.devtools`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.press-kit`, `blazon.print-book`, `blazon.shadcn`, `blazon.social-cards` and `blazon.tailwind`. The table below says where each is described. To use one, allow it by name. A plugin that draws in a browser also needs its variables approved in `env`, because no plugin gets one unasked (`['BLAZON_CHROME', 'HOME', 'TMPDIR']`; `blazon.brand-deck` adds `BLAZON_DECK_FONTS`):
+Blazon's package carries fifteen plugins of its own: `blazon.brand-deck`, `blazon.container`, `blazon.copy`, `blazon.devtools`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.motion`, `blazon.office-template`, `blazon.platform-tokens`, `blazon.press-kit`, `blazon.print-book`, `blazon.shadcn`, `blazon.social-cards` and `blazon.tailwind`. The table below says where each is described. To use one, allow it by name. A plugin that draws in a browser also needs its variables approved in `env`, because no plugin gets one unasked (`['BLAZON_CHROME', 'HOME', 'TMPDIR']`; `blazon.brand-deck` adds `BLAZON_DECK_FONTS` and `blazon.motion` adds `BLAZON_FFMPEG`):
 
 ```json
 {
@@ -160,6 +160,7 @@ The shipped plugins, and where each is described:
 | `blazon.favicons` | The favicon and app-icon set, and three views of it | [blazon.favicons](14-shipped-plugins.md#blazonfavicons) |
 | `blazon.logo-geometry` | A logo's symmetry, balance and grid, and its construction figure | [blazon.logo-geometry](14-shipped-plugins.md#blazonlogo-geometry) |
 | `blazon.logo-kit` | Partner lockups and clear-space sheets | [blazon.logo-kit](14-shipped-plugins.md#blazonlogo-kit) |
+| `blazon.motion` | A logo sting, a title card and a lower third as MP4 and WebM video | [blazon.motion](14-shipped-plugins.md#blazonmotion) |
 | `blazon.office-template` | An editable PowerPoint template | [blazon.office-template](14-shipped-plugins.md#blazonoffice-template) |
 | `blazon.platform-tokens` | The color and dimension tokens as Android XML, Swift, and Kotlin for Compose | [blazon.platform-tokens](14-shipped-plugins.md#blazonplatform-tokens) |
 | `blazon.press-kit` | A folder and a zip for people outside the brand | [blazon.press-kit](14-shipped-plugins.md#blazonpress-kit) |
