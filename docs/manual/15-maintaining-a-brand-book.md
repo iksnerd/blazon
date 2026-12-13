@@ -147,6 +147,26 @@ docker run -p 8080:8080 acme-brand
 
 Open `http://localhost:8080` to see the book. Blazon writes the folder and never runs Docker itself, so the second and third commands need Docker installed. A platform that tells the container which port to use with a `PORT` variable gets that port with no change. `dist/tokens/blazon.container/README.txt` repeats these steps, and [blazon.container](14-shipped-plugins.md#blazoncontainer) says what each file in the folder does. If `tokensOutDir` in `blazon.json` is not `dist/tokens`, the folder is `blazon.container/` inside it.
 
+**On a shared machine.** To put the book where everyone in an office can open it, run the image on one computer that stays on, such as a Mac mini, and give people its address on the network (`http://<computer-name>:8080`). Start it so that it comes back after a restart:
+
+```sh
+docker run -d --name acme-brand --restart unless-stopped -p 8080:8080 acme-brand
+```
+
+Or keep the same settings in a `compose.yaml` next to `blazon.json`, and start it with `docker compose up -d --build`:
+
+```yaml
+services:
+  brand-book:
+    build: ./dist/tokens/blazon.container
+    image: acme-brand
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
+```
+
+The image serves plain HTTP. For `https://`, put a proxy in front of it. The image does not follow the brand folder: after a change, run `blazon build` and then `docker compose up -d --build` again (or build the image, remove the container and run it again). The book is the only thing the image serves. [Blazon for agents](20-blazon-for-agents.md) speaks stdio only, with no HTTP and no sign-in, so a colleague's coding agent cannot connect to it over the network; each person runs it on their own computer against a copy of the brand folder.
+
 ## Build the tokens without a browser
 
 Plugins that draw (the deck, the favicons) need Chrome, which a pipeline that only publishes the tokens may not have. `blazon tokens --no-plugins` writes the tokens and runs no plugin, whatever the config lists. `blazon check --no-plugins` and `blazon build --no-plugins` do the same for the check and for the book. The pin is still enforced, because it is not a plugin, and the flag cannot be used with `--plugin`, which names a plugin to run (exit 2).
