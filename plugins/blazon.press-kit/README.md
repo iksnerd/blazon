@@ -7,7 +7,7 @@ The plugin blazon ships to pack what an outsider needs from a brand: the logos t
 Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
 
 1. Add the plugin to `plugins` in `blazon.json` (the snippet below). List `blazon.print-book` and `blazon.social-cards` before it if the kit should include their output (the `include` option).
-2. Run `npx blazon doctor`. It reports whether Chrome is found, with a fix line if it is not. Doctor asks for Chrome whenever this plugin is listed, even with `pdf: false`, although only the PDF needs it.
+2. Run `npx blazon doctor`. It reports whether Chrome is found, with a fix line if it is not. Only the PDF needs Chrome, so with `pdf: false` doctor does not ask for it.
 3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.press-kit/` (`dist/tokens/blazon.press-kit/` by default): the folder `<name>/` and the zip `<name>.zip`, and the build prints a line naming them.
 
 ```json

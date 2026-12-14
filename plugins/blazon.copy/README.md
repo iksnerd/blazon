@@ -28,7 +28,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
 
 The manifest lists no environment variable, so the entry needs no `env`.
 
-The options and the findings are in the [manual](../../docs/manual/14-shipped-plugins.md#blazoncopy), and the design is RFC 0006 (`docs/rfc/0006-copy-rules.md` in the blazon repository).
+The options and the findings are in the [manual](../../docs/manual/14-shipped-plugins.md#blazoncopy), and the design is [RFC 0006](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0006-copy-rules.md).
 
 ## What it checks
 

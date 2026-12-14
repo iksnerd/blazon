@@ -2,7 +2,7 @@
 
 ← [Manual index](index.md)
 
-A list of everything blazon reads, holds and writes, with the name each field has in the code and in `brand.json`. The formal rules are in RFC 0001 (docs/rfc/0001-data-model.md in the blazon repository); this chapter is the reference to look a field up in. [The glossary](16-glossary.md) says what the words mean.
+A list of everything blazon reads, holds and writes, with the name each field has in the code and in `brand.json`. The formal rules are in [RFC 0001](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0001-data-model.md); this chapter is the reference to look a field up in. [The glossary](16-glossary.md) says what the words mean.
 
 Blazon works in three steps. It **reads** the files you write, **compiles** them into one model (`BlazonData`), and **writes** outputs from that model. `blazon check` tests the model, and plugins see a copy of it as [`brand.json`](11-brand-json.md).
 

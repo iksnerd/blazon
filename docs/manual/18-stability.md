@@ -102,4 +102,4 @@ Blazon runs on macOS and Linux. The plugin host starts programs the POSIX way, s
 
 ## What is not promised
 
-Only the latest minor version gets fixes (SECURITY.md in the blazon repository). While blazon is 0.x, a minor release may break a stable surface, as above. Windows, an older Node than `engines` asks for, and the unstable surfaces above are not promised.
+Only the latest minor version gets fixes ([SECURITY.md](https://github.com/iksnerd/blazon/blob/main/SECURITY.md)). While blazon is 0.x, a minor release may break a stable surface, as above. Windows, an older Node than `engines` asks for, and the unstable surfaces above are not promised.

@@ -4,8 +4,8 @@ import path from 'node:path';
 import { ROOT, read } from '../support/spec-helpers.js';
 
 // The npm package holds only what package.json `files` lists, plus the root README.md, LICENSE and package.json that npm always adds.
-// A relative link in a shipped page to anything else is dead for whoever installed blazon, and the repository is private, so the page
-// names the file in words instead.
+// A relative link in a shipped page to anything else is dead for whoever installed blazon, so the page links the file by its address
+// in the public repository (https://github.com/iksnerd/blazon) instead.
 const ALWAYS_SHIPPED = ['README.md', 'LICENSE', 'package.json'];
 const LINK = /\]\((?!https?:|#|mailto:)([^)\s#]+)/g;
 
@@ -32,6 +32,6 @@ describe('relative links in the shipped markdown', () => {
         .filter((target) => !isShipped(path.posix.normalize(path.posix.join(path.posix.dirname(file), target))))
         .map((target) => `${file} -> ${target}`),
     );
-    expect(dead, 'these links are dead for an installed blazon; name the file in words instead of linking it').toEqual([]);
+    expect(dead, 'these links are dead for an installed blazon; link it by its GitHub address instead').toEqual([]);
   });
 });

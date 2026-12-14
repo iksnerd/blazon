@@ -178,7 +178,10 @@ function hostCheck(cwd: string, env: DoctorEnv, plugins: number): DoctorCheck {
 }
 
 function chromeCheck(env: DoctorEnv, config: BlazonConfig | undefined): DoctorCheck {
-  const drawing = [...new Set((config?.plugins ?? []).map((plugin) => plugin.name).filter((name) => CHROME_PLUGINS.includes(name)))];
+  // The press kit draws its PDF in a browser and nothing else, so `pdf: false` takes Chrome out of what it needs.
+  const drawsNothing = (plugin: { name: string; options?: unknown }) =>
+    plugin.name === 'blazon.press-kit' && typeof plugin.options === 'object' && plugin.options !== null && (plugin.options as { pdf?: unknown }).pdf === false;
+  const drawing = [...new Set((config?.plugins ?? []).filter((plugin) => CHROME_PLUGINS.includes(plugin.name) && !drawsNothing(plugin)).map((plugin) => plugin.name))];
   if (drawing.length === 0) return { id: 'chrome', status: 'ok', message: 'Google Chrome is not needed: no configured plugin draws in a browser' };
   if (env.chrome()) return { id: 'chrome', status: 'ok', message: `Google Chrome found, for ${drawing.join(', ')}` };
   return {

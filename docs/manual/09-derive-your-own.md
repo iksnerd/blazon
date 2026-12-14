@@ -34,4 +34,4 @@ Blazon writes a brand book, which is a site and code. It does not export slides.
 
 ## Check your result against the reference
 
-A finished brand has about fourteen guideline pages, one per standard section. The starter you began from is a smaller brand written from scratch, `examples/blazon/` (in the blazon repository): 79 tokens, a light and a dark theme, and twelve pages (principles, logo, color, type, form, layout, icons, diagrams, social, applications, voice and web), which shows how little a first version needs.
+A finished brand has about fourteen guideline pages, one per standard section. The starter you began from is a smaller brand written from scratch, [`examples/blazon/`](https://github.com/iksnerd/blazon/tree/main/examples/blazon): 79 tokens, a light and a dark theme, and twelve pages (principles, logo, color, type, form, layout, icons, diagrams, social, applications, voice and web), which shows how little a first version needs.

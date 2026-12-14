@@ -113,7 +113,7 @@ With no options it checks nothing. The starter's `blazon.json` names it with bla
 | `sentences` | none | `{ maxWords }`, a positive integer: the longest sentence the brand allows. Neither of the two reference decks gives a number for "short", so the plugin sets none |
 | `skip` | none | Pages, by their path from the docs folder (`11-voice.md`), and assets, by id, that are not read, such as a page that quotes counter-examples as plain text. A path ending in `*` is a prefix |
 
-The checks are heuristics, and every finding but a wrong option is a warning. A sentence ends at a full stop, a question mark or an exclamation mark followed by a capital letter of any script (Cyrillic included) or a digit, and not at `e.g.`, `i.e.`, `etc.`, `vs.`, `cf.`, `fig.`, `mr.`, `mrs.` or `dr.`. A table row and a heading are not measured as sentences. The plugin does not judge tone, spelling or meaning, and it does not rewrite a page. The design is RFC 0006 (docs/rfc/0006-copy-rules.md in the blazon repository).
+The checks are heuristics, and every finding but a wrong option is a warning. A sentence ends at a full stop, a question mark or an exclamation mark followed by a capital letter of any script (Cyrillic included) or a digit, and not at `e.g.`, `i.e.`, `etc.`, `vs.`, `cf.`, `fig.`, `mr.`, `mrs.` or `dr.`. A table row and a heading are not measured as sentences. The plugin does not judge tone, spelling or meaning, and it does not rewrite a page. The design is [RFC 0006](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0006-copy-rules.md).
 
 | Finding | Severity | Means |
 |---|---|---|
@@ -296,7 +296,7 @@ Measures the logos in the brand and draws the construction figure that brand gui
 `blazon build` writes into `dist/tokens/blazon.logo-geometry/`:
 
 - `geometry.json`: the measurements of every logo that could be measured, by asset id, with its keys in sorted order so the same brand writes the same bytes.
-- `<name>-construction.svg` for each SVG logo: the logo with its box, its axes, its grid and the numbers drawn over it. The two dashed axes cross at the center of the box, marked by a hollow ring; the filled dot is the measured center of mass, so its distance from the ring is the `balance`, and the caption says so. The name is the asset's name (`logos/blazon-graphite` is `blazon-graphite-construction.svg`), or the whole id with hyphens when two logos share a name. Put a figure in an assets folder and show it with [`blazon:assets`](05-pages.md#directives); the example brand does (examples/blazon/docs/02-logo.md in the blazon repository).
+- `<name>-construction.svg` for each SVG logo: the logo with its box, its axes, its grid and the numbers drawn over it. The two dashed axes cross at the center of the box, marked by a hollow ring; the filled dot is the measured center of mass, so its distance from the ring is the `balance`, and the caption says so. The name is the asset's name (`logos/blazon-graphite` is `blazon-graphite-construction.svg`), or the whole id with hyphens when two logos share a name. Put a figure in an assets folder and show it with [`blazon:assets`](05-pages.md#directives); [examples/blazon](https://github.com/iksnerd/blazon/blob/main/examples/blazon/docs/02-logo.md) does.
 
 For each logo `geometry.json` has:
 

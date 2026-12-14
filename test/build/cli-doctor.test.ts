@@ -98,6 +98,15 @@ describe('doctorChecks', () => {
     expect(byId(await doctorChecks(root, calm({ chrome: () => true })), 'chrome').status).toBe('ok');
   });
 
+  it('chrome: the press kit needs it for its PDF only', async () => {
+    const root = await starterProject();
+    setPlugins(root, [{ name: 'blazon.press-kit', options: { pdf: false } }]);
+    const without = byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome');
+    expect(without.status, JSON.stringify(without)).toBe('ok');
+    setPlugins(root, [{ name: 'blazon.press-kit' }]);
+    expect(byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome').status).toBe('fail');
+  });
+
   it('chrome: the list of drawing plugins is the shipped plugins whose source launches a browser', () => {
     const shipped = path.join(REPO, 'src/shipped');
     const drawing = fs
