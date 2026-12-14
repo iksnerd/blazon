@@ -103,7 +103,14 @@ async function build(text: string) {
   const ffmpeg = ffmpegProgram(process.env);
   if (process.platform !== 'darwin' || !path.isAbsolute(godot) || !fs.existsSync(godot))
     return {
-      findings: [finding('godot-missing', 'error', 'godot', 'Use Godot 4.7.2 on macOS with Metal and a logged-in desktop. Set BLAZON_GODOT to its absolute executable path.')],
+      findings: [
+        finding(
+          'godot-missing',
+          'warning',
+          'godot',
+          'No 3D clip was made, and the rest of the build is unaffected. Install Godot 4.7.2 on a Mac with Metal and a logged-in desktop, or set BLAZON_GODOT to its absolute executable path. Remove blazon.motion-3d from plugins if you do not need it; blazon.motion needs no Godot.',
+        ),
+      ],
     };
   const problem = ffmpegProblem(ffmpeg);
   if (problem) return { findings: [finding('ffmpeg-missing', 'error', 'ffmpeg', problem)] };

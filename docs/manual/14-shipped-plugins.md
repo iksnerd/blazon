@@ -505,7 +505,7 @@ To tune a look by eye, open the Cinematic Studio (`scripts/cinematic/README.md` 
 | `angle`, `depth` | Flat presets only. Starting yaw from −65 to 65 degrees and simulated depth from 0 to 0.12 of the shorter frame dimension |
 | `orbit`, `glow`, `sparks`, `reflection`, `sweep` | Flat presets only. Each ranges from 0 (off) to 1 (full effect) |
 
-Findings under `blazon.motion-3d/` include `option-invalid`, `missing-logo`, `missing-token`, `logo-contrast`, `logo-unsupported`, `godot-missing`, `ffmpeg-missing`, `render-timeout` and `render-failed`. `logo-unsupported` means a 3D look was asked for a logo that is not an SVG the Studio can extrude. `render-failed` also covers a clip whose frames are all the same picture, which the plugin refuses to encode. Check the reported executable or artwork before retrying.
+Findings under `blazon.motion-3d/` include `option-invalid`, `missing-logo`, `missing-token`, `logo-contrast`, `logo-unsupported`, `godot-missing`, `ffmpeg-missing`, `render-timeout` and `render-failed`. `godot-missing` is a warning: without Godot the plugin writes no clip and the rest of the build runs, and `blazon.motion` needs no Godot. `logo-unsupported` means a 3D look was asked for a logo that is not an SVG the Studio can extrude. `render-failed` also covers a clip whose frames are all the same picture, which the plugin refuses to encode. Check the reported executable or artwork before retrying.
 
 ---
 

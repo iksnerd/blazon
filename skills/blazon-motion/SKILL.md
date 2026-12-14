@@ -64,7 +64,7 @@ Add an entry to `plugins` in `blazon.json`:
 - Output: `<tokensOutDir>/blazon.motion-3d/<name>.mp4` and `.webm`, named by the preset, the finish, `shot` for a settings file, or `turntable`. One clip per build: `videos` is refused.
 - The plugin has 60 seconds in all and gives Godot 40 of them. A frame has at most 1920 by 1080 pixels. A `genesis` look at 1080p took 49 to 63 seconds, which is why a 3D look defaults to 720p; ask for 1080p only after a 720p build finished well inside the limit. When Godot does not finish, the finding is `render-timeout`: lower `duration`, `fps`, `width` or `height`.
 - `4k`, `uhd` and `2160p` are refused by name because 3840 by 2160 is over the pixel budget. Render 4K in the Studio.
-- Findings: `logo-unsupported` means the logo is not an SVG the Studio can extrude (flat presets draw any logo; or fix the artwork: filled shapes, text outlined, no gradients or masks). `render-failed` carries Godot's message, and also appears when every frame is the same picture, so check the display is awake and the Mac unlocked. `godot-missing` and `ffmpeg-missing` name the program to install or set.
+- Findings: `logo-unsupported` means the logo is not an SVG the Studio can extrude (flat presets draw any logo; or fix the artwork: filled shapes, text outlined, no gradients or masks). `render-failed` carries Godot's message, and also appears when every frame is the same picture, so check the display is awake and the Mac unlocked. `godot-missing` is a warning (no 3D clip, the rest of the build runs) and `ffmpeg-missing` an error; each names the program to install or set.
 
 ## 5. Tune a look in the Cinematic Studio
 
