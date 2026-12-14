@@ -44,7 +44,7 @@ Then run `blazon mcp --check --brand brand`; if it reports a failed check or `re
 run the `fix` it names, and register the server with `blazon mcp --print-config --brand brand`.
 ```
 
-To let an agent ask blazon about the brand as tool calls (`check_brand`, `get_token`, `can_use` and six more, all read-only), register the MCP server that ships in the package: `npx blazon mcp --print-config --brand my-brand`, then `npx blazon mcp --check --brand my-brand`. See [Blazon for agents](docs/manual/20-blazon-for-agents.md) for the tools, the clients and the skills ([`blazon`](skills/blazon/SKILL.md), [`blazon-moodboard`](skills/blazon-moodboard/SKILL.md), [`blazon-from-url`](skills/blazon-from-url/SKILL.md)).
+To let an agent ask blazon about the brand as tool calls (`check_brand`, `get_token`, `can_use` and six more, all read-only), register the MCP server that ships in the package: `npx blazon mcp --print-config --brand my-brand`, then `npx blazon mcp --check --brand my-brand`. See [Blazon for agents](docs/manual/20-blazon-for-agents.md) for the tools, the clients and the skills ([`blazon`](skills/blazon/SKILL.md), [`blazon-moodboard`](skills/blazon-moodboard/SKILL.md), [`blazon-from-url`](skills/blazon-from-url/SKILL.md), [`blazon-motion`](skills/blazon-motion/SKILL.md)).
 
 ## A rule that fails the build
 
