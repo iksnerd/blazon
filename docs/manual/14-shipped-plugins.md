@@ -483,7 +483,7 @@ Use a logged-in Mac with Metal, Godot 4.7.2, Chrome and FFmpeg. Set `BLAZON_GODO
 
 The example writes `studio.mp4` and transparent `studio.webm` under `<tokensOutDir>/blazon.motion-3d/`. Change `preset` to `eclipse` (default) for an orbit of light and sparks, or `minimal` for a clean reveal. Each preset supplies defaults. Individual options override them.
 
-For a 3D look set `preset` to `prism` (iridescent extrusion), `monolith` (a block that rises through mist) or `genesis` (particles that gather into the logo), or set a `finish`. A 3D look is 4 seconds at 30 fps, uses an SVG logo of filled shapes, and has a lit backdrop, so its WebM is not transparent.
+For a 3D look set `preset` to `prism` (iridescent extrusion), `monolith` (a block that rises through mist) or `genesis` (particles that gather into the logo), or set a `finish`. A 3D look is 4 seconds at 30 fps, uses an SVG logo of filled shapes, and has a lit backdrop, so its WebM is opaque. Set `transparent` to `true` to draw the look on nothing instead: the backdrop, the mist of `monolith` and the Studio floor are left out, and the WebM keeps the logo, its glow and its reflections as pixels with alpha. The MP4, if you ask for it too, is drawn on the background color.
 
 ```json
 { "preset": "monolith", "finish": "gold", "lighting": "halo", "resolution": "720p" }
@@ -497,6 +497,7 @@ To tune a look by eye, open the Cinematic Studio (`scripts/cinematic/README.md` 
 | `preset` | `eclipse` (default), `studio`, `minimal`, `prism`, `monolith` or `genesis` |
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass` or `neon`. With a 3D preset, or alone for a plain turntable. Refused beside a flat preset |
 | `lighting`, `polish`, `intensity` | 3D looks only. `classic`, `softbox`, `split` or `halo`, then 0 to 1 and 0 to 2. They override what the finish sets |
+| `transparent` | 3D looks only. `true` gives a WebM with an alpha channel. Refused without `webm` in `formats`, and refused beside a flat preset, whose WebM is transparent already. Default `false` |
 | `settings` | The absolute path of a `settings.json` the Studio saved (at most 1 MB), or its content as an object. It holds the whole look, so `preset`, `finish`, `lighting`, `polish` and `intensity` are refused beside it |
 | `resolution` | `720p` or `1080p`. An explicit `width` or `height` wins. A 3D look is 720p when no size is set. `4k` is refused: render 4K in the Studio |
 | `width`, `height`, `duration`, `fps` | Default 1920 × 1080, 4 seconds at 30 fps. Motion limits apply with at most 2,073,600 pixels per frame, at least 2 fps and 2–150 frames |

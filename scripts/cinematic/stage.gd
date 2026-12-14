@@ -16,6 +16,8 @@ var mist_layer: CanvasLayer
 var backdrop := ShaderMaterial.new()
 
 var wall:=MeshInstance3D.new()
+# A transparent render (cfg.transparent) draws the logo, its glow and its particles on nothing: no backdrop, no mist, no floor.
+var clear := false
 
 func setup_backdrop():
     var plane:=QuadMesh.new()
@@ -170,7 +172,8 @@ func _ready():
     logo = doc.generate_scene(state)
     add_child(logo)
     setup_finish()
-    if cfg.mist > 0:
+    clear = cfg.get("transparent", false)
+    if cfg.mist > 0 and not clear:
         setup_mist()
     if cfg.particles > 0 and not still:
         setup_cloud()
@@ -179,7 +182,7 @@ func _ready():
     camera.fov = 34.0
     add_child(camera)
     var env := Environment.new()
-    env.background_mode = Environment.BG_COLOR
+    env.background_mode = Environment.BG_CLEAR_COLOR if clear else Environment.BG_COLOR
     env.background_color = Color(cfg.background)
     env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -193,8 +196,12 @@ func _ready():
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.glow_bloom=.24
     camera.environment = env
-    setup_backdrop()
-    studio.setup(self,camera,env,logo,cfg.get("studio",{}))
+    var studio_options: Dictionary = cfg.get("studio",{}).duplicate()
+    if clear:
+        studio_options["floor"]=false
+    else:
+        setup_backdrop()
+    studio.setup(self,camera,env,logo,studio_options)
     key.light_energy = cfg.keyEnergy
     add_child(key)
 
@@ -216,7 +223,7 @@ func _process(_delta):
     var u:=clampf(t/.75,0.,1.)
     var travel:=u*u*u*(u*(6.*u-15.)+10.)
     camera.position.z = 8.0-cfg.dolly*(1.0-travel)
-    if cfg.mist > 0 and mist_layer == null:
+    if cfg.mist > 0 and mist_layer == null and not clear:
         setup_mist()
     if mist_layer != null:
         mist_layer.visible=cfg.mist > 0
@@ -251,7 +258,7 @@ func _process(_delta):
     backdrop.set_shader_parameter("base",base)
     backdrop.set_shader_parameter("accent",accent)
     dust.set_shader_parameter("tint",accent)
-    wall.visible=rig!=0
+    wall.visible=rig!=0 and not clear
     backdrop.set_shader_parameter("rig",rig)
     backdrop.set_shader_parameter("strength",cfg.intensity)
     backdrop.set_shader_parameter("progress",t)

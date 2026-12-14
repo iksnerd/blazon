@@ -2,7 +2,7 @@
 
 Turn a brand’s logo into a short animated reveal during `blazon build`. The plugin renders one shot per build with the selected theme’s logo and colors. It has two kinds of look. The flat presets (`eclipse`, `studio`, `minimal`) add perspective, simulated depth and moving light to a picture of the logo. The 3D looks (`prism`, `monolith`, `genesis` and the six finishes) extrude the SVG into a solid and light it on the stage of the [Cinematic Studio](../../scripts/cinematic/README.md).
 
-Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A 3D look has a lit backdrop, so its WebM is not transparent.
+Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A 3D look has a lit backdrop, so its WebM is opaque unless you set `transparent` to `true`.
 
 ## Before you start
 
@@ -120,6 +120,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass` or `neon`. 3D looks only |
 | `lighting` | `classic`, `softbox`, `split` or `halo`. 3D looks only |
 | `polish`, `intensity` | 0 to 1 and 0 to 2. 3D looks only |
+| `transparent` | `true` draws a 3D look on nothing: no backdrop, mist or floor, and the WebM has an alpha channel. Needs a 3D look and `webm` in `formats`. The MP4, if asked for, is drawn on the background color. Default `false`. 3D looks only |
 | `settings` | The absolute path of a Studio `settings.json` of at most 1 MB, or its content as an object |
 | `resolution` | `720p` (1280 × 720) or `1080p` (1920 × 1080). An explicit `width` or `height` wins. A 3D look is 720p when no size is set |
 | `width`, `height` | Even integers from 64 to 3840. Default 1920 × 1080. The product must be at most 2,073,600 pixels. |

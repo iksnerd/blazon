@@ -120,7 +120,7 @@ async function build(text: string) {
     if (config.engine === 'stage') {
       // Explicit options first, then the look's own colors (a Studio save that named them), then the brand's.
       const colors = { accent: accent ?? config.shot!.accent ?? look.accent, background: background ?? config.shot!.background ?? look.surface };
-      await writeStage(folder, name, svgOf(look.logo), { ...config.shot, ...colors }, video);
+      await writeStage(folder, name, svgOf(look.logo), { ...config.shot, ...colors }, video, config.transparent);
     } else {
       await raster(look.logo, Math.round(video.width * scale), Math.round(video.height * scale * 0.72), file('logo.png'));
       fs.writeFileSync(

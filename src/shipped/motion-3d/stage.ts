@@ -34,8 +34,18 @@ async function parse(svg: string, name: string): Promise<unknown> {
   }
 }
 
-/** Writes the Godot project of one shot into `folder`: the scene, the Studio's scripts, the GLB and its settings. */
-export async function writeStage(folder: string, name: string, svg: string, config: Record<string, unknown>, size: { width: number; height: number }): Promise<void> {
+/**
+ * Writes the Godot project of one shot into `folder`: the scene, the Studio's scripts, the GLB and its settings. With `isTransparent` the
+ * stage draws no backdrop, and Godot saves the frames with an alpha channel.
+ */
+export async function writeStage(
+  folder: string,
+  name: string,
+  svg: string,
+  config: Record<string, unknown>,
+  size: { width: number; height: number },
+  isTransparent: boolean,
+): Promise<void> {
   const tree = await parse(svg, name);
   let shot;
   try {
@@ -45,7 +55,7 @@ export async function writeStage(folder: string, name: string, svg: string, conf
   }
   const file = (leaf: string) => path.join(folder, leaf);
   writeAssets(folder, shot);
-  fs.writeFileSync(file('settings.json'), JSON.stringify(shot.settings));
+  fs.writeFileSync(file('settings.json'), JSON.stringify(isTransparent ? { ...shot.settings, transparent: true } : shot.settings));
   fs.writeFileSync(file('studio_lighting.gd'), lightingScript);
   fs.writeFileSync(file('finish.gdshader'), finishShader);
   fs.writeFileSync(file('stage.gd'), stageScript);
@@ -61,7 +71,7 @@ window/size/viewport_width=${size.width}
 window/size/viewport_height=${size.height}
 [rendering]
 renderer/rendering_method="mobile"
-`,
+${isTransparent ? 'viewport/transparent_background=true\n' : ''}`,
   );
   fs.writeFileSync(
     file('stage.tscn'),

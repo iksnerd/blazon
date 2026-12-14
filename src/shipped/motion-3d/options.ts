@@ -60,6 +60,8 @@ export interface Plan {
   fx?: Fx;
   /** The Studio settings of a 3D look, without the colors the brand supplies. Absent for a flat preset */
   shot?: Record<string, unknown>;
+  /** A 3D look drawn on nothing, so its WebM has an alpha channel. A flat preset's WebM always has one */
+  transparent: boolean;
 }
 
 const list = (names: readonly string[]) => names.slice(0, -1).join(', ') + ' or ' + names.at(-1);
@@ -152,6 +154,19 @@ function stageShot(raw: Record<string, unknown>, preset: unknown) {
   return { shot, name, carried };
 }
 
+/** Whether the 3D look is drawn on nothing. Only a WebM can hold that, and a flat preset's WebM is transparent already. */
+function isTransparentLook(value: unknown, isStage: boolean, formats: readonly string[]): boolean {
+  if (value === undefined) return false;
+  if (typeof value !== 'boolean') throw new OptionError('transparent must be true or false');
+  if (!isStage)
+    throw new OptionError(
+      `transparent belongs to the 3D looks (${list(Object.keys(stagePresets))}, a finish or settings). The WebM of ${list(Object.keys(presets))} is transparent already`,
+    );
+  if (value && !formats.includes('webm'))
+    throw new OptionError('transparent needs webm in formats: only a WebM holds an alpha channel, and the MP4 stays opaque on the background color');
+  return value;
+}
+
 export function settings(raw: unknown): Plan {
   if (!isObject(raw)) throw new OptionError('Expected an options object');
   const {
@@ -172,6 +187,7 @@ export function settings(raw: unknown): Plan {
     polish: _p,
     intensity: _i,
     settings: _s,
+    transparent,
     ...common
   } = raw;
   if ('videos' in common) throw new OptionError('Configure one render per build');
@@ -208,6 +224,7 @@ export function settings(raw: unknown): Plan {
   const frames = frameCount(video);
   if (video.width * video.height > MAX_PIXELS) throw new OptionError(`Use at most ${MAX_PIXELS} pixels per frame (1920 x 1080), and this is ${video.width} x ${video.height}`);
   const colors = { background: color('background', background), accent: color('accent', accent) };
+  const isTransparent = isTransparentLook(transparent, Boolean(stage), video.formats);
 
   if (stage) {
     if (video.durationSeconds !== STAGE_SECONDS) throw new OptionError(`A 3D look is ${STAGE_SECONDS} seconds long. Remove duration, or set it to ${STAGE_SECONDS}`);
@@ -217,13 +234,14 @@ export function settings(raw: unknown): Plan {
     } catch (error) {
       throw new OptionError(`${raw.settings !== undefined ? 'settings: ' : ''}${error instanceof Error ? error.message : String(error)}`);
     }
-    return { engine: 'stage', video, frames, scale: 0, ...colors, shot: { ...stage.shot, fps: video.fps } };
+    return { engine: 'stage', video, frames, scale: 0, ...colors, shot: { ...stage.shot, fps: video.fps }, transparent: isTransparent };
   }
 
   if (frames < 2 || frames > 150 || video.fps < 2) throw new OptionError('Use 2–150 frames and at least 2 fps');
   const defaults = presets[flatName as keyof typeof presets];
   return {
     engine: 'flat',
+    transparent: false,
     video,
     frames,
     scale: number('scale', scale, 0.1, 0.8),

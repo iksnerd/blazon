@@ -136,6 +136,40 @@ describe('motion-3d: resolution', () => {
   });
 });
 
+describe('motion-3d: a transparent 3D look', () => {
+  it('is opaque unless asked', () => {
+    expect(settings({ preset: 'prism' }).transparent).toBe(false);
+    expect(settings({ preset: 'prism', transparent: false }).transparent).toBe(false);
+    expect(settings({}).transparent).toBe(false);
+  });
+  it.each([
+    [{ preset: 'prism' }],
+    [{ preset: 'genesis', formats: ['webm'] }],
+    [{ finish: 'gold', formats: ['mp4', 'webm'] }],
+    [{ settings: { depth: 6 } }],
+  ])('is accepted for a 3D look with a WebM: %j', (options) => {
+    expect(settings({ ...options, transparent: true }).transparent).toBe(true);
+  });
+  it('is not part of the Studio settings the stage is handed', () => {
+    expect(settings({ preset: 'prism', transparent: true }).shot).toEqual(settings({ preset: 'prism' }).shot);
+  });
+  it('is refused without a WebM, because the MP4 has no alpha channel', () => {
+    expect(refusal({ preset: 'prism', formats: ['mp4'], transparent: true })).toBe(
+      'transparent needs webm in formats: only a WebM holds an alpha channel, and the MP4 stays opaque on the background color',
+    );
+    expect(settings({ preset: 'prism', formats: ['mp4'], transparent: false }).transparent).toBe(false);
+  });
+  it.each([true, false])('is refused beside a flat preset (%s), whose WebM is transparent already', (value) => {
+    for (const options of [{}, { preset: 'studio' }, { preset: 'minimal', formats: ['webm'] }])
+      expect(refusal({ ...options, transparent: value })).toBe(
+        'transparent belongs to the 3D looks (prism, monolith or genesis, a finish or settings). The WebM of eclipse, studio or minimal is transparent already',
+      );
+  });
+  it.each(['yes', 1, null, 'true'])('refuses %j', (value) => {
+    expect(refusal({ preset: 'prism', transparent: value })).toBe('transparent must be true or false');
+  });
+});
+
 describe('motion-3d: a settings file saved by the Studio', () => {
   // What `Save settings` writes after the Genesis look was tuned: the recipe, with its rate and size
   const saved = { ...preset('genesis'), fps: 60, resolution: '720p', material: 'neon', lighting: 'halo', polish: 0.4, intensity: 1.2, mist: 0.2, iridescence: 0, studio: { enabled: true, floor: true } };
