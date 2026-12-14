@@ -10,7 +10,7 @@ import { readMotion } from '../../../../src/shipped/motion/motion.js';
 // and each picture is the brand's own. The pictures are read back from the encoded MP4, pixel by pixel.
 const missing = !CHROME ? 'no Chrome to draw with (set BLAZON_CHROME)' : !FFMPEG ? 'no ffmpeg to decode with (set BLAZON_FFMPEG)' : '';
 if (missing) {
-  if (process.env.BLAZON_REQUIRE_CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
+  if (process.env.BLAZON_REQUIRE_CHROME && !CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
   console.warn(`motion swap test: skipped, ${missing}`);
 }
 

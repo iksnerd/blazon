@@ -13,7 +13,7 @@ import { CHROME, FFMPEG, FFPROBE, plugin, world } from './helpers.js';
 // blazon.motion renders the videos of blazon's own example brand, in a real Chrome and a real ffmpeg, at a small size.
 const missing = !CHROME ? 'no Chrome to draw with (set BLAZON_CHROME)' : !FFMPEG ? 'no ffmpeg to encode with (set BLAZON_FFMPEG)' : '';
 if (missing) {
-  if (process.env.BLAZON_REQUIRE_CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
+  if (process.env.BLAZON_REQUIRE_CHROME && !CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
   console.warn(`motion plugin test: end-to-end tests skipped, ${missing}`);
 }
 

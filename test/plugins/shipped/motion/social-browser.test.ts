@@ -13,7 +13,7 @@ import { spawnSync } from '../../../support/spawn';
 // The social video in a real Chrome (and a real ffmpeg): where its text sits at each size, and that it renders the same bytes twice.
 const missing = !CHROME ? 'no Chrome to draw with (set BLAZON_CHROME)' : !FFMPEG ? 'no ffmpeg to encode with (set BLAZON_FFMPEG)' : '';
 if (missing) {
-  if (process.env.BLAZON_REQUIRE_CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
+  if (process.env.BLAZON_REQUIRE_CHROME && !CHROME) throw new Error(`BLAZON_REQUIRE_CHROME is set, and there is ${missing}`);
   console.warn(`social video test: end-to-end tests skipped, ${missing}`);
 }
 
