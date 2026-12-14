@@ -69,7 +69,9 @@ void fragment() {
     q /= 1.+q.x*sin(yaw)*.42;
     q.y -= .06*(1.-reveal);
     q += .5;
-    vec2 ray = vec2(sin(yaw)+.075,-.145)*depth*min(size_px.x,size_px.y)/size_px;
+    // The side wall shrinks to nothing as the pose settles, so a thin wordmark at rest keeps no accent rim and no filled counters.
+    float lean = 1.-reveal*reveal;
+    vec2 ray = vec2(sin(yaw)+.075,-.145)*depth*lean*min(size_px.x,size_px.y)/size_px;
     float d = q.x+.14*(q.y-.5)-(t*1.95-.52);
     float hot = exp(-d*d*135.)*sweep;
     vec3 tint = accent.rgb;
@@ -100,13 +102,14 @@ void fragment() {
     float rim = max(0.,dot(axis/max(.001,length(axis)),vec2(cos(phase),sin(phase))));
     float corona = orbit*(1.-smoothstep(.68,1.,t))*(.12+.88*rim*rim);
     float ring = corona*(.85*exp(-arc*470.)+.44*exp(-arc*46.)+window*.22*exp(-arc*12.));
-    // No dither on the glow: one 8-bit step of it removed the contour bands and made the frames a third larger, which
-    // cost a 1080p build about six seconds of the sixty a build plugin has.
-    float light = clamp(halo+gleam+dust+ring,0.,1.);
+    // A fixed one-step dither on the halo hides the contour bands of an 8-bit alpha. It fades in with the halo, so empty
+    // corners stay at alpha 0.
+    float grain = (hash(FRAGCOORD.xy)-.5)/255.*min(1.,halo*255.);
+    float light = clamp(halo+gleam+dust+ring+grain,0.,1.);
     tint = mix(tint,vec3(1.),.74*corona*exp(-arc*500.));
     rgb += (1.-a)*(echo.rgb*r+tint*light*(1.-r));
     a += (1.-a)*(r+light*(1.-r));
-    COLOR = vec4(rgb/max(.0001,a),a*smoothstep(0.,.14,t));
+    COLOR = vec4(rgb/max(.0001,a),a*mix(.4,1.,smoothstep(0.,.14,t)));
 }
 """
     material_fx.shader = shader

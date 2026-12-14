@@ -479,6 +479,10 @@ func _ready():
 
 func exercise():
     await get_tree().process_frame
+    if inspector_toggle.visible:
+        inspector_toggle.button_pressed=true
+        layout()
+        await get_tree().process_frame
     click_center(timeline)
     assert(not playing and abs(index-frames/2)<=1)
     timeline.value=75
@@ -598,14 +602,15 @@ var notice:=Label.new()
 var export_button:=Button.new()
 var browse:=Button.new()
 var environment_toggle:=CheckButton.new()
+var inspector_toggle:=Button.new()
 var operation:=""
 var progress:=0.
 
 # The tile size and the preview height that fit a column `width` wide when `reserve` points below stay free.
-func fit(width, tall, reserve):
+func fit(width, tall, reserve, has_strip):
     var tile_width=clampi(floori((width-40.)/6.),104,192)
     var tile_height=roundi((tile_width-4)*9./16.)+34
-    return [tile_width,tile_height,maxi(72,mini(int(width*9/16),int(tall-138-tile_height-reserve)))]
+    return [tile_width,tile_height,maxi(72,mini(int(width*9/16),int(tall-138-(tile_height if has_strip else 0)-reserve)))]
 
 func layout():
     # A window too small for the display's scale (a pane of 754 x 438 pixels on a 2x display) is drawn at a smaller scale,
@@ -618,11 +623,16 @@ func layout():
     var size=pixels/ui_scale
     # Beside the preview or under it: whichever gives the larger preview, so a tall window has no empty area under the gallery
     # and a short one keeps the inspector as a scrolling side panel.
+    # Below 900 points the inspector is behind the Inspector button, so the preview keeps the width until it is asked for. A short
+    # window also drops the gallery while the inspector is closed; the Look buttons in the inspector repeat it.
+    var is_collapsible=size.x<900
+    var is_inspector_shown=not is_collapsible or inspector_toggle.button_pressed
+    var has_strip=size.y>=500 or is_inspector_shown
     var side=280. if size.x<900 else 320.
-    var beside=fit(size.x-side-32,size.y,0)
-    var under=fit(size.x-24,size.y,300)
-    var narrow=under[2]>beside[2]
-    var width=size.x-24 if narrow else size.x-side-32
+    var beside=fit(size.x-(side+32 if is_inspector_shown else 24),size.y,0,has_strip)
+    var under=fit(size.x-24,size.y,300,has_strip)
+    var narrow=is_inspector_shown and under[2]>beside[2]
+    var width=size.x-24 if narrow or not is_inspector_shown else size.x-side-32
     var chosen=under if narrow else beside
     var tile_width=chosen[0]
     var tile_height=chosen[1]
@@ -647,16 +657,20 @@ func layout():
         face.scale=Vector2.ONE*((tile_width-4.)/144.)
         face.position.x=2.
         face.get_child(1).add_theme_font_size_override("font_size",clampi(roundi(15./face.scale.x),13,18))
+    strip.visible=has_strip
     strip.custom_minimum_size.y=tile_height+6
+    inspector_toggle.visible=is_collapsible
+    panel.visible=is_inspector_shown
+    var strip_height=tile_height if has_strip else 0
     screen.custom_minimum_size=Vector2(int(height*16/9),height)
     screen.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
     stage_view.size=Vector2i(Vector2(int(height*16/9),height)*ui_scale)
-    var used=height+tile_height+58
+    var used=height+strip_height+58
     # What is left beside the inspector is shared above and below the preview column.
     var spare=0. if narrow else maxf(0.,size.y-70-used)/2.
     stack.position=Vector2(12,66+spare)
     stack.size=Vector2(width,used)
-    panel.position=Vector2(12,height+tile_height+130) if narrow else Vector2(size.x-side,64)
+    panel.position=Vector2(12,height+strip_height+130) if narrow else Vector2(size.x-side,64)
     panel.size=Vector2(width,size.y-panel.position.y-4) if narrow else Vector2(side,size.y-64)
     bar.position=Vector2(12,9)
     bar.size.x=size.x-24
@@ -696,6 +710,10 @@ func setup_bar():
     environment_toggle.button_pressed=cfg.studio.get("enabled",false)
     environment_toggle.toggled.connect(change_environment)
     bar.add_child(environment_toggle)
+    inspector_toggle.toggle_mode=true
+    inspector_toggle.add_theme_stylebox_override("pressed",box(GOLD,7,8))
+    inspector_toggle.add_theme_color_override("font_pressed_color",INK)
+    bar.add_child(button(inspector_toggle,"Inspector",110,layout))
     bar.add_child(button(export_button,"Export",212,start_export,true))
     export_button.tooltip_text="Render the shot at the resolution and frame rate chosen under Output"
     add_child(meter)

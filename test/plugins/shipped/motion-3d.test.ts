@@ -1,7 +1,19 @@
 import {describe,expect,it} from 'vitest';
 import {settings,timeoutMessage} from '../../../src/shipped/motion-3d/options.js';
+import {script} from '../../../src/shipped/motion-3d/scene.js';
 
 describe('motion-3d',()=>{
+ it('draws the first flat frame visibly, so a player poster is not empty',()=>{
+ expect(script).toMatch(/a\*mix\(\.4,1\.,smoothstep\(0\.,\.14,t\)\)/);
+ });
+ it('lets the extruded side shrink to nothing once the pose has settled',()=>{
+ expect(script).toContain('float lean = 1.-reveal*reveal;');
+ expect(script).toMatch(/vec2 ray = [^\n]*\*lean\*/);
+ });
+ it('dithers the halo by one 8-bit step, fading in with the halo',()=>{
+ expect(script).toContain('(hash(FRAGCOORD.xy)-.5)/255.*min(1.,halo*255.)');
+ expect(script).toMatch(/clamp\(halo\+gleam\+dust\+ring\+grain,0\.,1\.\)/);
+ });
  it('starts on Eclipse with four seconds and both formats',()=>{
  const {fx,video}=settings({});
  expect(fx).toMatchObject({frames:120,orbit:1,width:1920,height:1080});
