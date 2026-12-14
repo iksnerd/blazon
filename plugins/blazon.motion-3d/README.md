@@ -1,8 +1,8 @@
 # blazon.motion-3d
 
-Turn a brand’s logo into a short animated reveal during `blazon build`. The plugin renders one shot per build with the selected theme’s logo and colors. It has two kinds of look. The flat presets (`eclipse`, `studio`, `minimal`) add perspective, simulated depth and moving light to a picture of the logo. The 3D looks (`prism`, `monolith`, `genesis` and the six finishes) extrude the SVG into a solid and light it on the stage of the [Cinematic Studio](../../scripts/cinematic/README.md).
+Turn a brand’s logo into a short animated reveal during `blazon build`. The plugin renders one shot per build with the selected theme’s logo and colors. It has two kinds of look. The flat presets (`eclipse`, `studio`, `minimal`) add perspective, simulated depth and moving light to a picture of the logo. The 3D looks (`prism`, `monolith`, `genesis` and the six finishes) extrude the SVG into a solid and light it on the stage of the [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md).
 
-Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A 3D look has a lit backdrop, so its WebM is opaque unless you set `transparent` to `true`.
+Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A flat preset's WebM has an alpha channel. A 3D look has a lit backdrop, so its WebM is opaque and is not an overlay unless you set `transparent` to `true`.
 
 ## Before you start
 
@@ -11,7 +11,9 @@ Choose **MP4** for a finished video with a solid background or **WebM** for a tr
 - For a 3D look, use an SVG logo made of filled shapes with opaque hex colors. Convert text to outlines. A raster logo, or an SVG the Studio cannot extrude, gets the finding `logo-unsupported` with the reason.
 - Configure a logo for your chosen [brand theme](../../docs/manual/07-theme-and-config.md#logo-and-fonts). The default theme is dark.
 
-The plugin ships with Blazon. Install the external programs separately. If automatic discovery fails, set `BLAZON_GODOT`, `BLAZON_CHROME` and `BLAZON_FFMPEG` to the absolute paths of the executables. The default Godot path is `/Applications/Godot.app/Contents/MacOS/Godot`.
+The plugin ships with Blazon. Install the external programs separately. If automatic discovery fails, set `BLAZON_GODOT`, `BLAZON_CHROME` and `BLAZON_FFMPEG` to the absolute paths of the executables. Run `blazon doctor` first: with this plugin in `plugins` it reports whether Godot, Chrome and ffmpeg are found, and whether Godot is the release the plugin is written for.
+
+**Godot 4.7.2.** The plugin is written for this release. Homebrew's cask is a newer one, so download the macOS zip of 4.7.2 from the [godot-builds releases](https://github.com/godotengine/godot-builds/releases) and check it against the `SHA512-SUMS.txt` published beside it (`shasum -a 512 <zip>`, then compare). The default path is `/Applications/Godot.app/Contents/MacOS/Godot`. An app anywhere else, such as `~/Applications/Godot.app`, needs `BLAZON_GODOT` set to its absolute executable path, and the name must be in the `env` of the plugin's entry.
 
 ## Render your first clip
 
@@ -82,11 +84,17 @@ A `finish` changes the material and the light of a 3D look. Use it with a 3D pre
 }
 ```
 
-`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them.
+`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material: only `finish: "brand"` keeps the colours of the SVG. A look such as `prism` adds an iridescent sheen, and a white logo can end up off-white. Check a clip before you ship it when the logo's colour is part of the brand.
 
 ## Use a look you tuned in the Studio
 
-The Studio shows every 3D look and finish in a window with sliders. Its **Save settings** button writes a `settings.json`. Give the plugin the absolute path of that file, or paste its content as an object.
+The Studio is not part of the npm package. It is `scripts/cinematic/` in the [blazon repository](https://github.com/iksnerd/blazon), at the tag of the blazon you run (`blazon --version`). Clone that tag, run `npm ci` there (the Studio needs the dev dependency `three`), and start it with Godot installed as above:
+
+```sh
+node scripts/cinematic/render.mjs <logo.svg> <output-folder> [preset.json] --edit
+```
+
+The [Studio README](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) has the options. It shows every 3D look and finish in a window with sliders. Its **Save settings** button writes a `settings.json`. Give the plugin the absolute path of that file, or paste its content as an object.
 
 ```json
 {
@@ -130,7 +138,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `angle`, `depth` (flat presets) | Starting yaw from −65° to 65°. Depth from 0 to 0.12 of the shorter frame dimension. |
 | `glow`, `orbit`, `sparks`, `reflection`, `sweep` (flat presets) | Independent strengths from 0 to 1. Set an effect to 0 to turn it off. |
 
-**The plugin accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: a build plugin has 60 seconds and 2,073,600 pixels per frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](../../scripts/cinematic/README.md) in this repository.
+**The plugin accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: a build plugin has 60 seconds and 2,073,600 pixels per frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) in the repository.
 
 ## Troubleshooting
 
@@ -139,7 +147,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `option-invalid` | The message names the option and the accepted values. Check the pixel and frame budgets. Put options directly under `options`. The plugin accepts one render and rejects a `videos` array. A `settings` file that is missing, is not JSON or holds a value the Studio refuses is reported here with the file and the reason. |
 | `logo-unsupported` | A 3D look needs an SVG logo the Studio can extrude. The message says what to change, for example to expand text or strokes into filled paths. |
 | `missing-logo`, `missing-token` or `logo-contrast` | Check the logo and color roles for the selected theme, then check contrast against the intended background. |
-| `godot-missing` (a warning) or `ffmpeg-missing` | Check the executable paths and the plugin’s approved environment variables. Point Godot at the executable inside the app bundle. Without Godot the plugin writes no clip and the rest of the build is unaffected; `blazon.motion` needs no Godot. |
+| `godot-missing` (a warning) or `ffmpeg-missing` | Run `blazon doctor`, then check the executable paths and the plugin’s approved environment variables. Point Godot at the executable inside the app bundle. Without Godot the plugin writes no clip and the rest of the build is unaffected; `blazon.motion` needs no Godot. |
 | `render-timeout` | Godot did not finish within its 40 seconds, inside the plugin’s 60-second budget. When the whole plugin passes 60 seconds, Blazon reports `plugin-failed` with “timed out after 60s”: `genesis` at 1080p took 49 to 63 seconds on the development Mac, so render it at 720p or in the Studio. Lower `duration` or `fps` to reduce the frame count, or lower `width` and `height`. The plugin does not estimate render time beforehand. |
 | `render-failed` | Check Chrome, the source artwork and the Metal desktop session. The message holds what Godot or FFmpeg reported. When Godot wrote the same picture for every frame, the plugin reports it here and writes no video: run the build again. |
 

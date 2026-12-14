@@ -42,6 +42,7 @@ describe('blazon plugin <action> --help', () => {
   it.each([
     ['check', 'blazon plugin check <program> [--core]', /--core, only the core cases \(1 to 5\)/],
     ['check', 'blazon plugin check <program>', /1 {2}a case failed/],
+    ['manifest', 'blazon plugin manifest <program>', /1 {2}it did not answer/],
     ['pin', 'blazon plugin pin <path>', /t1: for a directory/],
     ['profile', 'blazon plugin profile', /0 {2}printed/],
   ])('says what %s does and its exit status, not the help of all three', (action, usage, status) => {

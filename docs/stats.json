@@ -40,7 +40,7 @@
     {
       "name": "plugin",
       "usage": "blazon plugin [action] [target]",
-      "summary": "Plugins: `check <program>` checks that a program follows the plugin protocol, `pin <path>` prints the digest that pins it, `profile` prints the profile blazon enforces"
+      "summary": "Plugins: `check <program>` checks that a program follows the plugin protocol, `manifest <program>` prints its manifest (roles, env, timeout), `pin <path>` prints the digest that pins it, `profile` prints the profile blazon enforces"
     },
     {
       "name": "explain",

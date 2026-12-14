@@ -22,12 +22,14 @@ const calm = (over: Partial<DoctorEnv> = {}): DoctorEnv => ({
   engine: '>=24',
   hostProblem: () => undefined,
   chrome: () => true,
+  godot: () => ({ program: '/g/Godot', found: true, version: '4.7.2' }),
+  ffmpeg: () => ({ program: 'ffmpeg', missing: [] }),
   identity: { commit: 'a'.repeat(40), dirty: false, from: 'git' },
   ...over,
 });
 
 const byId = (checks: DoctorCheck[], id: string): DoctorCheck => checks.find((c) => c.id === id)!;
-const IDS = ['node', 'brand', 'plugin-host', 'chrome', 'lock'];
+const IDS = ['node', 'brand', 'plugin-host', 'chrome', 'godot', 'ffmpeg', 'lock'];
 const pinFile = (commit: string): string => `{\n  "v": 1,\n  "commit": "${commit}"\n}\n`;
 
 describe('doctorChecks', () => {
@@ -39,7 +41,7 @@ describe('doctorChecks', () => {
     expect(
       checks.map((c) => c.status),
       JSON.stringify(checks),
-    ).toEqual(['ok', 'ok', 'ok', 'ok', 'ok']);
+    ).toEqual(['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok']);
     expect(fs.readdirSync(root).sort()).toEqual(before);
   });
 
@@ -105,6 +107,34 @@ describe('doctorChecks', () => {
       .map((name) => `blazon.${name}`)
       .sort();
     expect([...CHROME_PLUGINS].sort()).toEqual(drawing);
+  });
+
+  it('godot: needed only by blazon.motion-3d; warns when missing or another version', async () => {
+    const root = await starterProject();
+    const none = () => ({ program: '/g/Godot', found: false });
+    expect(byId(await doctorChecks(root, calm({ godot: none })), 'godot').status).toBe('ok');
+    setPlugins(root, ['blazon.motion-3d']);
+    const missing = byId(await doctorChecks(root, calm({ godot: none })), 'godot');
+    expect(missing.status).toBe('warn');
+    expect(missing.fix).toContain('BLAZON_GODOT');
+    const other = byId(await doctorChecks(root, calm({ godot: () => ({ program: '/g/Godot', found: true, version: '4.8' }) })), 'godot');
+    expect(other.status).toBe('warn');
+    expect(other.message).toContain('4.8');
+    expect(byId(await doctorChecks(root, calm()), 'godot').status).toBe('ok');
+  });
+
+  it('ffmpeg: needed by the motion plugins; fails when it cannot run or lacks an encoder', async () => {
+    const root = await starterProject();
+    const broken = () => ({ program: 'ffmpeg', problem: 'ffmpeg could not be started: ENOENT', missing: [] });
+    expect(byId(await doctorChecks(root, calm({ ffmpeg: broken })), 'ffmpeg').status).toBe('ok');
+    setPlugins(root, ['blazon.motion']);
+    const gone = byId(await doctorChecks(root, calm({ ffmpeg: broken })), 'ffmpeg');
+    expect(gone.status).toBe('fail');
+    expect(gone.fix).toContain('BLAZON_FFMPEG');
+    const noVp9 = byId(await doctorChecks(root, calm({ ffmpeg: () => ({ program: 'ffmpeg', missing: ['libvpx-vp9'] }) })), 'ffmpeg');
+    expect(noVp9.status).toBe('fail');
+    expect(noVp9.message).toContain('libvpx-vp9');
+    expect(byId(await doctorChecks(root, calm()), 'ffmpeg').status).toBe('ok');
   });
 
   it('lock: ok with none, ok when it matches, fail with a fix when it does not', async () => {

@@ -4,7 +4,9 @@ import pc from '../../core/colors.js';
 import { UsageError } from '../errors.js';
 import { loadProject } from '../project.js';
 import { pluginNameOfEntry, shippedLayoutProblem } from '../../core/plugin-name.js';
+import { run } from '../../plugins/host/call.js';
 import { check, type CheckResult } from '../../plugins/host/check.js';
+import { MANIFEST_TIMEOUT } from '../../plugins/wire/limits.js';
 import { LOCK_FILE, recordPin } from '../../plugins/pins/lock.js';
 import { Refused, fileDigest, treeDigest } from '../../plugins/pins/pin.js';
 import { blazonRoleCases } from '../../plugins/roles/check-cases.js';
@@ -13,8 +15,9 @@ import { BLAZON_CORE_PROFILE, BLAZON_PROFILE, blazonRequests } from '../../plugi
 // The two commands of blazon as a host of the plugin protocol (RFC 0005) (RFC 0002 section 2).
 
 const USAGE = {
-  plugin: 'usage: blazon plugin check <program> [--core] | blazon plugin pin <path> [--name <plugin name>] | blazon plugin profile',
+  plugin: 'usage: blazon plugin check <program> [--core] | blazon plugin manifest <program> | blazon plugin pin <path> [--name <plugin name>] | blazon plugin profile',
   check: 'usage: blazon plugin check <program> [--core]',
+  manifest: 'usage: blazon plugin manifest <program>',
   pin: 'usage: blazon plugin pin <path> [--name <plugin name> [--digest <digest>] [--entry <path>]]',
 };
 
@@ -121,6 +124,27 @@ export function runPluginPin(target?: string, options: PinOptions = {}, cwd: str
   }
 }
 
+/**
+ * Print the manifest a plugin's program answers with (`--blazon-manifest`): its roles, the variables it lists in `env`, its timeout. It starts the
+ * program the way the first case of `plugin check` does and runs nothing else. Returns the exit status: 0, 1 when the program does not answer with JSON.
+ */
+export async function runPluginManifest(program?: string): Promise<number> {
+  if (!program) throw new UsageError(USAGE.manifest, undefined, 'missing-argument');
+  const res = await run({ program, args: [`--${BLAZON_PROFILE.host}-manifest`], timeout: MANIFEST_TIMEOUT });
+  if (!res.answered || res.code !== 0) {
+    console.error(`blazon plugin manifest: ${program} did not answer the manifest call with exit 0 (${res.answered ? `exit ${res.code}` : res.breakReason}).`);
+    return 1;
+  }
+  const text = res.stdout.toString('utf-8');
+  try {
+    console.log(JSON.stringify(JSON.parse(text), null, 2));
+    return 0;
+  } catch {
+    console.error(`blazon plugin manifest: ${program} printed something that is not JSON.`);
+    return 1;
+  }
+}
+
 /** Print the profile blazon enforces, as the document RFC 0005 section 2 describes: the same for every install, with no secret and no path of the operator. */
 export function runPluginProfile(): number {
   console.log(JSON.stringify(BLAZON_PROFILE, null, 2));
@@ -130,6 +154,7 @@ export function runPluginProfile(): number {
 /** `blazon plugin <action> [target]`. Returns the exit status; an action that does not exist is a bad argument. */
 export async function runPlugin(action?: string, target?: string, options: PinOptions & { json?: boolean; core?: boolean } = {}): Promise<number> {
   if (action === 'check') return runPluginCheck(target, { json: options.json, core: options.core });
+  if (action === 'manifest') return runPluginManifest(target);
   if (action === 'pin') return runPluginPin(target, options);
   if (action === 'profile') return runPluginProfile();
   throw new UsageError(USAGE.plugin, undefined, 'missing-argument');

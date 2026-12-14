@@ -1,0 +1,1 @@
+`blazon doctor` checks Godot and ffmpeg when `blazon.motion-3d` or `blazon.motion` is configured: the program is found, Godot is the pinned release, and ffmpeg has libx264 and libvpx-vp9. `blazon plugin manifest <program>` prints a plugin's manifest, including the `env` variables its entry must approve.

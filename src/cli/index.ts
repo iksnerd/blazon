@@ -196,7 +196,7 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
   cli
     .command(
       'plugin [action] [target]',
-      'Plugins: `check <program>` checks that a program follows the plugin protocol, `pin <path>` prints the digest that pins it, `profile` prints the profile blazon enforces',
+      'Plugins: `check <program>` checks that a program follows the plugin protocol, `manifest <program>` prints its manifest (roles, env, timeout), `pin <path>` prints the digest that pins it, `profile` prints the profile blazon enforces',
     )
     .option('--name <name>', 'With `pin`: record the pin in blazon.plugins.lock under this plugin name')
     .option('--digest <digest>', 'With `pin --name`: the digest you vouch for; the bytes must be those')
@@ -206,11 +206,11 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     .action(async (action?: string, target?: string, options?: { name?: string; digest?: string; entry?: string; json?: boolean; core?: boolean }) => {
       try {
         if (options?.json && action !== 'check')
-          refuse('blazon plugin: --json is for `blazon plugin check`; `pin` prints a digest and `profile` prints JSON already.', 'conflicting-options', {
+          refuse('blazon plugin: --json is for `blazon plugin check`; `manifest` and `profile` print JSON already and `pin` prints a digest.', 'conflicting-options', {
             fix: 'Leave out --json, or use it with `blazon plugin check`.',
           });
         if (options?.core && action !== 'check')
-          refuse('blazon plugin: --core is for `blazon plugin check`; `pin` and `profile` run no cases.', 'conflicting-options', {
+          refuse('blazon plugin: --core is for `blazon plugin check`; `manifest`, `pin` and `profile` run no cases.', 'conflicting-options', {
             fix: 'Leave out --core, or use it with `blazon plugin check`.',
           });
         if (action !== 'pin')

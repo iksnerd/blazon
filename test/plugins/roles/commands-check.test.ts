@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BLAZON_PROFILE } from '../../../src/plugins/wire/profile.js';
+import { REPO } from '../../support/paths';
 import { dirs, blazon, output, manifest, plugin, answer, finding, project } from '../../support/plugin-roles';
 
 // The roles through the real commands (RFC 0002 of blazon, section 2), the part on blazon check, blazon build and blazon plugin profile: plugins pinned in the lock and allowed by the
@@ -133,5 +134,21 @@ describe('blazon plugin profile', () => {
     expect(JSON.parse(result.stdout)).toEqual(JSON.parse(JSON.stringify(BLAZON_PROFILE)));
     expect(result.stdout.endsWith('\n')).toBe(true);
     expect(result.stderr).toBe('');
+  }, 120_000);
+});
+
+describe('blazon plugin manifest', () => {
+  it('prints the manifest a program answers with, so the env it lists can be read', async () => {
+    const root = await project({});
+    const program = path.join(REPO, 'plugins/blazon.motion-3d/bin/blazon-blazon.motion-3d.🔌');
+    const result = blazon(root, 'plugin', 'manifest', program);
+    expect(result.status, output(result)).toBe(0);
+    expect(JSON.parse(result.stdout).env).toContain('BLAZON_GODOT');
+  }, 120_000);
+
+  it('exits 1 for a program that does not answer, and 2 with no program', async () => {
+    const root = await project({});
+    expect(blazon(root, 'plugin', 'manifest', path.join(root, 'nothing-here')).status).toBe(1);
+    expect(blazon(root, 'plugin', 'manifest').status).toBe(2);
   }, 120_000);
 });

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from '../../core/colors.js';
@@ -17,7 +18,7 @@ import { printJson } from '../read.js';
 export type DoctorStatus = 'ok' | 'warn' | 'fail';
 
 export interface DoctorCheck {
-  id: 'node' | 'brand' | 'plugin-host' | 'chrome' | 'lock';
+  id: 'node' | 'brand' | 'plugin-host' | 'chrome' | 'godot' | 'ffmpeg' | 'lock';
   status: DoctorStatus;
   message: string;
   /** What to do about it; present when the status is not ok */
@@ -33,6 +34,10 @@ export interface DoctorEnv {
   hostProblem: (cwd: string) => string | undefined;
   /** Whether a Chrome that the drawing plugins can start is on this computer */
   chrome: () => boolean;
+  /** The Godot that blazon.motion-3d would start: the program, and the version it reports when it answers `--version` */
+  godot: () => { program: string; found: boolean; version?: string };
+  /** The ffmpeg the motion plugins would start: the program, why it cannot run (undefined when it can), and the encoders it lacks */
+  ffmpeg: () => { program: string; problem?: string; missing: string[] };
   identity: BlazonIdentity | null;
 }
 
@@ -51,6 +56,11 @@ export const CHROME_PLUGINS: readonly string[] = [
   'blazon.print-book',
   'blazon.social-cards',
 ];
+
+/** The Godot release blazon.motion-3d is written for (src/shipped/motion-3d/main.ts says the same) */
+export const GODOT_VERSION = '4.7.2';
+/** The encoders blazon.motion asks ffmpeg for */
+const ENCODERS = ['libx264', 'libvpx-vp9'];
 
 const isProgram = (file: string): boolean => {
   try {
@@ -79,6 +89,24 @@ export function chromeFound(env: NodeJS.ProcessEnv = process.env): boolean {
   return places.some(isProgram);
 }
 
+/** The check blazon.motion-3d makes: BLAZON_GODOT, else the app in /Applications. Godot is asked its version, which starts and stops it. */
+export function godotProbe(env: NodeJS.ProcessEnv = process.env): { program: string; found: boolean; version?: string } {
+  const program = env.BLAZON_GODOT || '/Applications/Godot.app/Contents/MacOS/Godot';
+  if (process.platform !== 'darwin' || !path.isAbsolute(program) || !isProgram(program)) return { program, found: false };
+  const ran = spawnSync(program, ['--version'], { encoding: 'utf-8', timeout: 15000 });
+  const version = ran.status === 0 ? /^(\d+\.\d+(?:\.\d+)?)/.exec(ran.stdout.trim())?.[1] : undefined;
+  return { program, found: true, ...(version ? { version } : {}) };
+}
+
+/** The check the motion plugins make: BLAZON_FFMPEG names a program, else `ffmpeg` on PATH; it must answer `-version` and list the encoders. */
+export function ffmpegProbe(env: NodeJS.ProcessEnv = process.env): { program: string; problem?: string; missing: string[] } {
+  const program = env.BLAZON_FFMPEG || 'ffmpeg';
+  const ran = spawnSync(program, ['-hide_banner', '-encoders'], { encoding: 'utf-8', timeout: 15000 });
+  if (ran.error) return { program, problem: `${program} could not be started: ${ran.error.message}`, missing: [] };
+  if (ran.status !== 0) return { program, problem: `${program} -encoders exited with ${ran.status}`, missing: [] };
+  return { program, missing: ENCODERS.filter((name) => !new RegExp(`\\s${name}\\s`).test(ran.stdout)) };
+}
+
 const defaultEnv = (): DoctorEnv => {
   const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot(), 'package.json'), 'utf-8')) as { engines?: { node?: string } };
   return {
@@ -87,6 +115,8 @@ const defaultEnv = (): DoctorEnv => {
     // What the host checks before it runs a shipped plugin: the folder blazon is installed in and every directory above it, not the folder you run from
     hostProblem: () => chainProblem(shippedDirectory(), { final: 'dir' }),
     chrome: () => chromeFound(),
+    godot: () => godotProbe(),
+    ffmpeg: () => ffmpegProbe(),
     identity: blazonIdentity(),
   };
 };
@@ -154,6 +184,51 @@ function chromeCheck(env: DoctorEnv, config: BlazonConfig | undefined): DoctorCh
   };
 }
 
+const pluginNames = (config: BlazonConfig | undefined): string[] => (config?.plugins ?? []).map((plugin) => plugin.name);
+
+function godotCheck(env: DoctorEnv, config: BlazonConfig | undefined): DoctorCheck {
+  if (!pluginNames(config).includes('blazon.motion-3d')) return { id: 'godot', status: 'ok', message: 'Godot is not needed: blazon.motion-3d is not configured' };
+  const godot = env.godot();
+  if (!godot.found)
+    return {
+      id: 'godot',
+      status: 'warn',
+      message: `no Godot at ${godot.program}, so blazon.motion-3d will write no 3D clip (the build still passes)`,
+      fix: `Install Godot ${GODOT_VERSION} on a Mac with Metal and set BLAZON_GODOT to its absolute executable path; or take blazon.motion-3d out of blazon.json.`,
+    };
+  if (!godot.version)
+    return {
+      id: 'godot',
+      status: 'warn',
+      message: `${godot.program} did not report a version; blazon.motion-3d is written for Godot ${GODOT_VERSION}`,
+      fix: `Point BLAZON_GODOT at a Godot ${GODOT_VERSION} executable.`,
+    };
+  if (godot.version !== GODOT_VERSION && godot.version !== GODOT_VERSION.replace(/\.\d+$/, ''))
+    return {
+      id: 'godot',
+      status: 'warn',
+      message: `Godot ${godot.version} found, and blazon.motion-3d is written for ${GODOT_VERSION}`,
+      fix: `Point BLAZON_GODOT at a Godot ${GODOT_VERSION} executable.`,
+    };
+  return { id: 'godot', status: 'ok', message: `Godot ${godot.version} found, for blazon.motion-3d` };
+}
+
+function ffmpegCheck(env: DoctorEnv, config: BlazonConfig | undefined): DoctorCheck {
+  const using = [...new Set(pluginNames(config).filter((name) => name === 'blazon.motion' || name === 'blazon.motion-3d'))];
+  if (using.length === 0) return { id: 'ffmpeg', status: 'ok', message: 'ffmpeg is not needed: no motion plugin is configured' };
+  const ffmpeg = env.ffmpeg();
+  const fix = 'Install ffmpeg with libx264 and libvpx-vp9, or set BLAZON_FFMPEG to an ffmpeg program; or take the plugin out of blazon.json.';
+  if (ffmpeg.problem) return { id: 'ffmpeg', status: 'fail', message: `${ffmpeg.problem}, and ${using.join(', ')} encode${using.length === 1 ? 's' : ''} with it`, fix };
+  if (ffmpeg.missing.length > 0)
+    return {
+      id: 'ffmpeg',
+      status: 'fail',
+      message: `${ffmpeg.program} has no ${ffmpeg.missing.join(' or ')} encoder, which ${using.join(', ')} ask${using.length === 1 ? 's' : ''} for`,
+      fix,
+    };
+  return { id: 'ffmpeg', status: 'ok', message: `ffmpeg found with libx264 and libvpx-vp9, for ${using.join(', ')}` };
+}
+
 function lockCheck(cwd: string, env: DoctorEnv): DoctorCheck {
   if (!fs.existsSync(path.join(cwd, 'blazon.lock'))) return { id: 'lock', status: 'ok', message: 'no blazon.lock: this book is not pinned to a blazon build' };
   const found = blazonPinFindings(cwd, env.identity)[0];
@@ -164,7 +239,15 @@ function lockCheck(cwd: string, env: DoctorEnv): DoctorCheck {
 /** Every check, in a fixed order. Reads files and the environment; runs no plugin and writes nothing. */
 export async function doctorChecks(cwd: string, env: DoctorEnv = defaultEnv()): Promise<DoctorCheck[]> {
   const brand = await brandCheck(cwd);
-  return [nodeCheck(env), brand.check, hostCheck(cwd, env, brand.config?.plugins?.length ?? 0), chromeCheck(env, brand.config), lockCheck(cwd, env)];
+  return [
+    nodeCheck(env),
+    brand.check,
+    hostCheck(cwd, env, brand.config?.plugins?.length ?? 0),
+    chromeCheck(env, brand.config),
+    godotCheck(env, brand.config),
+    ffmpegCheck(env, brand.config),
+    lockCheck(cwd, env),
+  ];
 }
 
 const paint: Record<DoctorStatus, (text: string) => string> = { ok: pc.green, warn: pc.yellow, fail: pc.red };

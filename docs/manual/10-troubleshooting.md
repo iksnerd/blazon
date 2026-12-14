@@ -6,7 +6,7 @@ What you see, and what it means. For a finding code, see [Checks](03-checks.md#e
 
 ## blazon doctor
 
-When something does not work and the message does not say why, run `blazon doctor` (or `blazon --cwd <dir> doctor` for a folder you are not in). It prints one line for each of five checks and, under each that is not `ok`, a `fix:` line. It runs no plugin and writes no file, and it exits 1 when a check fails, so it also fits a script (`--json` prints the same as data).
+When something does not work and the message does not say why, run `blazon doctor` (or `blazon --cwd <dir> doctor` for a folder you are not in). It prints one line for each of seven checks and, under each that is not `ok`, a `fix:` line. It runs no plugin and writes no file, and it exits 1 when a check fails, so it also fits a script (`--json` prints the same as data).
 
 | Check | `fail` or `warn` when | Fix |
 |---|---|---|
@@ -14,6 +14,8 @@ When something does not work and the message does not say why, run `blazon docto
 | `brand` | There is no tokens folder in the folder, or `blazon.json` does not load | `blazon init`, or the config error it prints |
 | `plugin-host` | The folder blazon is installed in, or one above it, can be written by group or others or is owned by another user, so blazon refuses to run the plugins that ship with it. The folder you run from is not checked. A `warn` when the config lists no plugin, a `fail` when it lists one | `chmod go-w` the folder the line names, or install blazon under your own home folder |
 | `chrome` | A plugin in `blazon.json` that draws in a browser (`blazon.brand-deck`, `blazon.favicons`, `blazon.logo-geometry`, `blazon.logo-kit`, `blazon.motion`, `blazon.press-kit`, `blazon.print-book`, `blazon.social-cards`) is listed and no Google Chrome is found. Without such a plugin the check is `ok` and says Chrome is not needed | Install Google Chrome, or set `BLAZON_CHROME` to a Chrome or Chromium program |
+| `godot` | `blazon.motion-3d` is listed and no Godot is at `BLAZON_GODOT` (else `/Applications/Godot.app/Contents/MacOS/Godot`), a `warn` because the build still passes and writes no 3D clip; also a `warn` when the Godot found is not the release the plugin is written for (4.7.2). Without the plugin the check is `ok` and says Godot is not needed. Doctor starts Godot with `--version` to read it | Install Godot 4.7.2 on a Mac and set `BLAZON_GODOT` to its absolute executable path |
+| `ffmpeg` | `blazon.motion` or `blazon.motion-3d` is listed and the ffmpeg (`BLAZON_FFMPEG`, else `ffmpeg` on `PATH`) cannot start or lacks the `libx264` or `libvpx-vp9` encoder. Without a motion plugin the check is `ok` | Install ffmpeg with both encoders, or set `BLAZON_FFMPEG` |
 | `lock` | `blazon.lock` exists and the blazon that runs is not the commit it names (the `pin-mismatch` rule), or the file is not valid | Check the pinned commit out and build it, or run `blazon pin` to move the pin on purpose |
 
 ## Messages

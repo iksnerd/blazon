@@ -17,7 +17,7 @@ export const CODES_HELP = ['  blazon explain <code>   what a finding code means,
 export const WORKING_FOLDER = [
   '  --cwd <dir> sets the folder every command works from, the same as running blazon there. A folder argument is then relative to it:',
   '  `blazon --cwd ./brands check acme` checks ./brands/acme. A --cwd that is not a folder exits 2.',
-  '  `blazon doctor` checks the environment (Node, brand folder, plugin folder safety, Chrome, blazon.lock): one line each, ok, warn or fail, with a fix.',
+  '  `blazon doctor` checks the environment (Node, brand folder, plugin folder safety, Chrome, Godot, ffmpeg, blazon.lock): one line each, ok, warn or fail, with a fix.',
 ].join('\n');
 
 const PLUGIN_ACTIONS: Record<string, string> = {
@@ -34,6 +34,17 @@ Exit status:
 
 Example:
   $ blazon plugin check ./blazon-acme.house-style`,
+  manifest: `blazon plugin manifest <program>
+
+Starts the program with --blazon-manifest and prints the manifest it answers with, as JSON: its roles, the variables it lists (the ones its entry in blazon.json must approve in \`env\`) and its timeout. It runs no other call.
+
+Exit status:
+  0  the program answered with a manifest
+  1  it did not answer, or did not print JSON
+  2  no program was given
+
+Example:
+  $ blazon plugin manifest bin/blazon-blazon.motion-3d.🔌`,
   pin: `blazon plugin pin <path> [--name <plugin>] [--digest <digest>] [--entry <path>]
 
 Prints the digest that pins a plugin: sha256: for a file, t1: for a directory.

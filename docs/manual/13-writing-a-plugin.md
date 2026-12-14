@@ -152,6 +152,8 @@ The cases:
 4. A value the check gives the plugin as a secret appears nowhere in what the plugin prints. It applies to a plugin whose manifest lists a `secret_env`; for any other plugin it is skipped, because a `check` or `build` plugin repeats brand data by design and a value hidden in that data would prove nothing. It is a test, not a proof: a plugin that encodes the value passes.
 5. `--validate` with input that is not JSON exits `2`. Blazon's roles have no validation, so this case is skipped.
 
+`blazon plugin manifest <program>` prints what case 1 reads, the manifest, so you can see the roles and the `env` variables a plugin lists without calling it by hand (the flag is `--blazon-manifest`).
+
 Cases 6 to 9 are blazon's, and run for each role the manifest declares, with the request blazon sends for that role. For `build`, `out_dir` is an empty folder inside `tokens_dir`, as `blazon build` lays it out. Each case is read from the profile (`blazon plugin profile`), so the check and blazon cannot disagree:
 
 Case 10 is not for a role. When you run `blazon plugin check` in a project whose config lists the plugin (the name is the program's `blazon-<name>`), it fails if an entry's `env` leaves out a name the manifest lists, and says which entry and which names (`plugins[0].env does not approve ACME_FONT_DIR`). It is skipped when the manifest lists no variable, when the plugin is not in the config and when there is no project. `--core` leaves it out.
