@@ -52,7 +52,7 @@ describe('ffmpegProgram and ffmpegProblem', () => {
   });
 
   it('says why a program that is not there cannot run', () => {
-    expect(ffmpegProblem('/nonexistent/blazon-ffmpeg')).toMatch(/\/nonexistent\/blazon-ffmpeg could not be started/);
+    expect(ffmpegProblem('/nonexistent/blazon-ffmpeg')).toBe('no ffmpeg at /nonexistent/blazon-ffmpeg');
   });
 
   it('says so when the program answers -version with a failure, and accepts one that succeeds', () => {

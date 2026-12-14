@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { printPluginOutputs } from '../../src/cli/commands/build';
+import { tempDir } from '../support/project';
+import type { BlazonConfig } from '../../src/types/index';
 import { spawnSync } from '../support/spawn';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,5 +51,27 @@ describe('plugins: ["nope"] in the config', () => {
     expect(message).toContain('plugins[0] must be an object {"name": "<plugin>"}, not a string');
     expect(message).toContain(`blazon ships: ${shippedPluginNames().join(', ')}`);
     expect(message).toContain('did you mean {"name": "blazon.favicons"}?');
+  });
+});
+
+describe('blazon build says what a plugin wrote', () => {
+  it('names the files a plugin wrote in this build, and leaves out older ones and plugins that wrote nothing', () => {
+    const root = tempDir();
+    const folder = path.join(root, 'out', 'blazon.motion');
+    fs.mkdirSync(folder, { recursive: true });
+    fs.writeFileSync(path.join(folder, 'new.mp4'), 'x');
+    fs.writeFileSync(path.join(folder, 'old.mp4'), 'x');
+    const old = new Date(Date.now() - 3_600_000);
+    fs.utimesSync(path.join(folder, 'old.mp4'), old, old);
+    const lines: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation((line: string) => void lines.push(line));
+    try {
+      printPluginOutputs({ tokensOutDir: 'out', plugins: [{ name: 'blazon.motion' }, { name: 'blazon.tailwind' }] } as unknown as BlazonConfig, root, Date.now() - 5_000);
+    } finally {
+      log.mockRestore();
+    }
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('blazon.motion wrote new.mp4 to');
+    expect(lines[0]).not.toContain('old.mp4');
   });
 });

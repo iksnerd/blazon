@@ -209,7 +209,7 @@ describe('motion-3d: a settings file saved by the Studio', () => {
     expect(refusal({ settings: { studio: { hdr: './studio.hdr' } } })).toBe('settings.studio.hdr must be an absolute path, or start with ./ in a settings file');
   });
   it.each([
-    ['a file that is not there', () => path.join(folder, 'absent.json'), /^settings file .*absent\.json cannot be read: ENOENT/],
+    ['a file that is not there', () => path.join(folder, 'absent.json'), /^settings file .*absent\.json cannot be read: there is no such file$/],
     ['a relative path', () => 'looks/settings.json', /^settings must be an absolute path that ends in \.json, and it is "looks\/settings\.json"$/],
     ['a file that is not .json', () => write('settings.txt', saved), /absolute path that ends in \.json/],
     ['a folder', () => fs.mkdtempSync(path.join(folder, 'dir-')) + '.json', /cannot be read/],

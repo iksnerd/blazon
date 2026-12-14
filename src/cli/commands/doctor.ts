@@ -102,7 +102,12 @@ export function godotProbe(env: NodeJS.ProcessEnv = process.env): { program: str
 export function ffmpegProbe(env: NodeJS.ProcessEnv = process.env): { program: string; problem?: string; missing: string[] } {
   const program = env.BLAZON_FFMPEG || 'ffmpeg';
   const ran = spawnSync(program, ['-hide_banner', '-encoders'], { encoding: 'utf-8', timeout: 15000 });
-  if (ran.error) return { program, problem: `${program} could not be started: ${ran.error.message}`, missing: [] };
+  if (ran.error)
+    return {
+      program,
+      problem: (ran.error as NodeJS.ErrnoException).code === 'ENOENT' ? `no ffmpeg at ${program}` : `${program} could not be started: ${ran.error.message}`,
+      missing: [],
+    };
   if (ran.status !== 0) return { program, problem: `${program} -encoders exited with ${ran.status}`, missing: [] };
   return { program, missing: ENCODERS.filter((name) => !new RegExp(`\\s${name}\\s`).test(ran.stdout)) };
 }

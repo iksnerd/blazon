@@ -16,7 +16,7 @@ export const ffmpegProgram = (env: NodeJS.ProcessEnv): string => env.BLAZON_FFMP
 /** Why the program cannot run, or undefined when it answers `-version`. */
 export function ffmpegProblem(program: string): string | undefined {
   const ran = spawnSync(program, ['-version'], { encoding: 'utf-8' });
-  if (ran.error) return `${program} could not be started: ${ran.error.message}`;
+  if (ran.error) return (ran.error as NodeJS.ErrnoException).code === 'ENOENT' ? `no ffmpeg at ${program}` : `${program} could not be started: ${ran.error.message}`;
   if (ran.status !== 0) return `${program} -version exited with ${ran.status}`;
   return undefined;
 }

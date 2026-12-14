@@ -98,7 +98,8 @@ function readSettings(value: unknown): { content: Record<string, unknown>; folde
     if (!stat.isFile() || stat.size > MAX_SETTINGS_BYTES) throw new Error('it is not a file of at most 1 MB');
     text = fs.readFileSync(value, 'utf-8');
   } catch (error) {
-    throw new OptionError(`settings file ${value} cannot be read: ${error instanceof Error ? error.message : String(error)}`);
+    const reason = (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'there is no such file' : error instanceof Error ? error.message : String(error);
+    throw new OptionError(`settings file ${value} cannot be read: ${reason}`);
   }
   let content: unknown;
   try {

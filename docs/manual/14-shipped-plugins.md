@@ -374,6 +374,19 @@ A PNG is never drawn wider or taller than 4096 px, and a larger artwork is drawn
 
 It does not draw a stacked lockup of the logo itself or the URL beside the logo: those need rules the sidecars do not state yet.
 
+### Make your first motion clip
+
+1. Add `blazon.motion` to `plugins` in `blazon.json`, with no options:
+
+   ```json
+   { "plugins": [{ "name": "blazon.motion", "env": ["BLAZON_CHROME", "BLAZON_FFMPEG", "HOME", "TMPDIR"] }] }
+   ```
+
+2. Run `blazon doctor`. The `chrome` line is `ok` when a Chrome is found; if not, install Google Chrome or set `BLAZON_CHROME`. The `ffmpeg` line is `ok` when ffmpeg starts and has the `libx264` and `libvpx-vp9` encoders; if not, install one that does or set `BLAZON_FFMPEG`. Each line that is not `ok` has a `fix:` line under it ([doctor](10-troubleshooting.md#blazon-doctor)).
+3. Run `blazon build`. The plugin draws one `logo-sting`.
+4. Open `<tokensOutDir>/blazon.motion/` (`dist/tokens/blazon.motion/` by default). It holds `logo-sting.mp4` and `logo-sting.webm`. The brand needs a `logo.onDark` for the default dark video.
+5. For a 3D look, use [`blazon.motion-3d`](#blazonmotion-3d). It also needs Godot 4.7.2.
+
 ### blazon.motion
 
 `blazon.motion` renders brand motion video from the brand's tokens, logo and fonts. It has five templates:

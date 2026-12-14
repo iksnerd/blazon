@@ -174,7 +174,7 @@ async function build(text: string) {
         ),
       );
     else if (error instanceof Frozen) findings.push(finding('render-failed', 'error', 'render', frozenMessage));
-    else findings.push(finding('render-failed', 'error', 'render', String(error).slice(0, 700)));
+    else findings.push(finding('render-failed', 'error', 'render', (error instanceof Error ? error.message : String(error)).slice(0, 700)));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
