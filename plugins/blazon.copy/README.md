@@ -20,7 +20,7 @@ The source is `src/shipped/copy/`, and `npm run build` (`npm run build:plugins`)
 }
 ```
 
-With no options it checks nothing. The options and the findings are in [the manual](../../docs/manual/14-shipped-plugins.md#blazoncopy), and the design is [RFC 0006](../../docs/rfc/0006-copy-rules.md).
+With no options it checks nothing. The options and the findings are in [the manual](../../docs/manual/14-shipped-plugins.md#blazoncopy), and the design is RFC 0006 (docs/rfc/0006-copy-rules.md in the blazon repository).
 
 ## What it reads
 

@@ -2,7 +2,7 @@
 
 ← [Manual index](index.md)
 
-A plugin is a program that blazon starts for each call and talks to in JSON. This chapter is what an author needs: the manifest, what a call looks like, the answer of each role, and how to check a plugin before you allow it. To allow, pin and run one, see [Plugins](12-plugins.md). The full contract, including what blazon refuses and why, is [RFC 0005](../rfc/0005-plugin-protocol.md).
+A plugin is a program that blazon starts for each call and talks to in JSON. This chapter is what an author needs: the manifest, what a call looks like, the answer of each role, and how to check a plugin before you allow it. To allow, pin and run one, see [Plugins](12-plugins.md). The full contract, including what blazon refuses and why, is RFC 0005 (docs/rfc/0005-plugin-protocol.md in the blazon repository).
 
 ## What a plugin is
 
@@ -89,7 +89,7 @@ A `build` plugin receives the same request with `"type": "build"` and two direct
 
 ## Write and check a plugin
 
-[`examples/plugins/acme.house-style/`](../../examples/plugins/acme.house-style/) is a complete `check` plugin in one Python file with no dependency: it fails a heading that is not set in the font its options name. [`examples/plugins/blazon.cue-rules/`](../../examples/plugins/blazon.cue-rules/) lets a brand write its own rules in [CUE](https://cuelang.org) instead of a program: the rules read `brand.json` and compute the findings (it needs `cue` 0.17.1, and `BLAZON_CUE` to say where it is). The deck of [chapter 11](11-brand-json.md#drawing-a-deck) is a real `build` plugin, `blazon.brand-deck`: a Node launcher (`plugins/blazon.brand-deck/bin/blazon-blazon.brand-deck.🔌`) that draws the deck with Node and Chrome, so it needs no Python and no uv ([chapter 14](14-shipped-plugins.md#blazonbrand-deck)). Its one option is `skip`, a list of asset categories to leave out of the deck, their grid slides too (`options: { skip: ['favicons-supplied'] }`); a name that is none is a warning finding (`blazon.brand-deck/skip-unknown`), and the deck is drawn ([chapter 11](11-brand-json.md#drawing-a-deck)). Here is the smallest plugin that passes the check, in shell:
+In the blazon repository, `examples/plugins/acme.house-style/` is a complete `check` plugin in one Python file with no dependency: it fails a heading that is not set in the font its options name. `examples/plugins/blazon.cue-rules/` lets a brand write its own rules in [CUE](https://cuelang.org) instead of a program: the rules read `brand.json` and compute the findings (it needs `cue` 0.17.1, and `BLAZON_CUE` to say where it is). The deck of [chapter 11](11-brand-json.md#drawing-a-deck) is a real `build` plugin, `blazon.brand-deck`: a Node launcher (`plugins/blazon.brand-deck/bin/blazon-blazon.brand-deck.🔌`) that draws the deck with Node and Chrome, so it needs no Python and no uv ([chapter 14](14-shipped-plugins.md#blazonbrand-deck)). Its one option is `skip`, a list of asset categories to leave out of the deck, their grid slides too (`options: { skip: ['favicons-supplied'] }`); a name that is none is a warning finding (`blazon.brand-deck/skip-unknown`), and the deck is drawn ([chapter 11](11-brand-json.md#drawing-a-deck)). Here is the smallest plugin that passes the check, in shell:
 
 ```sh
 #!/bin/sh

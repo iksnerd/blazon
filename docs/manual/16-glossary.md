@@ -2,7 +2,7 @@
 
 ← [Manual index](index.md)
 
-Every word blazon uses for a thing, in alphabetical order, with the chapter that explains it. A word that means two things (a role, a source, a check) has an entry for each. The formal definitions are in [RFC 0001](../rfc/0001-data-model.md) and, for plugins, [RFC 0005](../rfc/0005-plugin-protocol.md). [The data model](17-data-model.md) lists the fields behind these words.
+Every word blazon uses for a thing, in alphabetical order, with the chapter that explains it. A word that means two things (a role, a source, a check) has an entry for each. The formal definitions are in RFC 0001 and, for plugins, RFC 0005 (docs/rfc/0001-data-model.md and docs/rfc/0005-plugin-protocol.md in the blazon repository). [The data model](17-data-model.md) lists the fields behind these words.
 
 | Word | Means | Chapter |
 |---|---|---|

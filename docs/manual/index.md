@@ -12,7 +12,7 @@ Blazon turns a folder of design tokens, Markdown guideline pages and brand asset
 
 Brand authors write the tokens, rules and pages: chapters [2](02-tokens.md) to [7](07-theme-and-config.md), with [chapter 9](09-derive-your-own.md) as a worked example. Developers use what blazon writes: [chapter 8](08-using-the-outputs.md). People who run blazon in a CI job need [chapter 1](01-getting-started.md) for the commands and [chapter 3](03-checks.md) for what fails a build.
 
-The formal data model is [RFC 0001](../rfc/0001-data-model.md). The manual says how to do things; the RFC says what is required. The [README](../../README.md) is the short overview.
+The formal data model is RFC 0001 (docs/rfc/0001-data-model.md in the blazon repository). The manual says how to do things; the RFC says what is required. The [README](../../README.md) is the short overview.
 
 Some links in the manual leave `docs/manual/` and resolve only in the repository. A site that mirrors the manual should rewrite them to `https://github.com/iksnerd/blazon/blob/<ref>/<path>`, where `<ref>` is a tag or branch and `<path>` is the link with its leading `../` removed. The prefixes that occur are `../rfc/`, `../../README.md`, `../../SECURITY.md`, `../../examples/`, `../../scripts/` and `../../src/`. `test/docs/manual.test.ts` fails when a link starts with any other path outside the manual, so this list stays complete.
 
