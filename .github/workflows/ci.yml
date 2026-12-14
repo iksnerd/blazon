@@ -97,9 +97,10 @@ jobs:
           node-version: 24
           cache: npm
       - uses: astral-sh/setup-uv@v10.4.2
-      # The print-book and press-kit browser tests read the PDF with pdftotext.
-      - name: Install poppler-utils
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      # The print-book and press-kit browser tests read the PDF with pdftotext. The motion plugins' browser tests encode and decode video
+      # with ffmpeg (libx264 and libvpx-vp9), which the runner image does not ship: BLAZON_REQUIRE_CHROME fails them without it.
+      - name: Install poppler-utils and ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils ffmpeg
       - run: npm ci
       # What vitest assigns to this shard before it runs anything; shard-coverage compares it with what the run reports.
       - name: List the files planned for this shard
