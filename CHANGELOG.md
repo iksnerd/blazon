@@ -6,6 +6,17 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.2 (2026-12-14)
+
+### Added
+
+- `blazon build` prints a line for each plugin that wrote files, with their names, so a build that makes a video says so.
+- `blazon doctor` checks Godot and ffmpeg when `blazon.motion-3d` or `blazon.motion` is configured: the program is found, Godot is the pinned release, and ffmpeg has libx264 and libvpx-vp9. `blazon plugin manifest <program>` prints a plugin's manifest, including the `env` variables its entry must approve.
+
+### Fixed
+
+- The motion plugins say "no ffmpeg at <program>" or "there is no such file" for a missing encoder or settings file, and a failed 3D render shows its message without an `Error:` prefix, instead of Node internals.
+
 ## 0.16.1 (2026-12-14)
 
 ### Fixed

@@ -1,1 +1,0 @@
-The motion plugins say "no ffmpeg at <program>" or "there is no such file" for a missing encoder or settings file, and a failed 3D render shows its message without an `Error:` prefix, instead of Node internals.
