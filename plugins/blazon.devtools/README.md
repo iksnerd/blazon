@@ -2,11 +2,19 @@
 
 The plugin blazon ships to write the files a developer tool's brand needs, from the brand's tokens and logo: terminal color themes for Ghostty, iTerm2, Windows Terminal and VS Code, a color palette for a command-line program as JSON, TypeScript and Go, a README banner for light and dark mode, and README badges. It fills the `build` role and needs only Node: no browser and no network. It reads the logo files of the built site for the banner, so `blazon build` runs it and `blazon tokens` skips it with an info finding.
 
-The source is `src/shipped/devtools/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.devtools.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. The manual's plugins chapter says what to put in the config, what the plugin writes, how to use each file and what each finding means.
+## Install and first run
 
-## What goes where
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
 
-Everything is written into `<tokensOutDir>/blazon.devtools/`, which is `dist/tokens/blazon.devtools/` by default.
+1. Add the plugin to `plugins` in `blazon.json` (the snippet under Options). The terminal themes and the palette need `ansi`, the banner needs `banner` and the badges need `badges`; a group with no option is skipped with an info finding.
+2. Run `npx blazon doctor`. This plugin needs no Chrome and no tool outside Node, so doctor has nothing to check for it beyond what it checks for every plugin: your Node version, `blazon.json`, the folder blazon is installed in and `blazon.lock`.
+3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.devtools/` (`dist/tokens/blazon.devtools/` by default). `npx blazon tokens` makes no site, so it skips this plugin with an info finding.
+
+The manifest lists no environment variable, so the entry needs no `env`.
+
+## What it writes
+
+Everything goes into `<tokensOutDir>/blazon.devtools/`.
 
 | File | Holds |
 |---|---|
@@ -56,3 +64,11 @@ A brand with no dark context gets the light variant only.
 ## What it does not do
 
 It does not choose a brand's terminal colors. Without `ansi` the terminal themes and the palette are not written, and an info finding says so. It checks the contrast of the slots and of the badges and warns, but changes no color. It loads no font: a badge's width comes from a fixed table of character widths, so the same brand gives the same bytes on every computer.
+
+The slots, the contrast rules, how to use each file and the findings are in the [manual](../../docs/manual/14-shipped-plugins.md#blazondevtools).
+
+## Development (a blazon source checkout only)
+
+This section is for people changing blazon. An installed package has no `src/` folder, so none of it applies there.
+
+The source is `src/shipped/devtools/`, and `npm run build:plugins` (which `npm run build` runs) bundles it, with the blazon code it uses, into `bin/blazon-blazon.devtools.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins.

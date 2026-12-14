@@ -2,9 +2,23 @@
 
 The plugin blazon ships to pack what an outsider needs from a brand: the logos that are ready to share, the colors, the fonts, the boilerplate, the contact, the terms of use, a web page and a one-page PDF, in one folder and one zip, named after the brand (`acme-press-kit/` and `acme-press-kit.zip` for a brand titled `Acme`). It fills the `build` role. Everything but the PDF needs only Node; the PDF needs a Chrome (`BLAZON_CHROME` names one, else the Google Chrome installed on the computer), and without one the plugin writes the rest and says so in a finding.
 
-The source is `src/shipped/press-kit/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.press-kit.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. The program loads `playwright-core` and `pdf-lib` from `node_modules` when it runs; that is outside the pin. The zip writer is `src/shipped/shared/zip.ts`, which `blazon.office-template` uses too. The manual's plugins chapter says what to put in the config, what the plugin writes and what each finding means.
+## Install and first run
 
-## What goes in the kit
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
+
+1. Add the plugin to `plugins` in `blazon.json` (the snippet below). List `blazon.print-book` and `blazon.social-cards` before it if the kit should include their output (the `include` option).
+2. Run `npx blazon doctor`. It reports whether Chrome is found, with a fix line if it is not. Doctor asks for Chrome whenever this plugin is listed, even with `pdf: false`, although only the PDF needs it.
+3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.press-kit/` (`dist/tokens/blazon.press-kit/` by default): the folder `<name>/` and the zip `<name>.zip`, and the build prints a line naming them.
+
+```json
+{
+  "plugins": [ { "name": "blazon.press-kit" } ]
+}
+```
+
+The manifest lists `BLAZON_CHROME`, `HOME` and `TMPDIR`, so the entry in `blazon.json` approves them in its `env`: `["BLAZON_CHROME", "HOME", "TMPDIR"]`.
+
+## What it writes
 
 | Part | From the brand |
 |---|---|
@@ -78,3 +92,11 @@ That entry was run on `examples/blazon`; `about.txt` then reads the company desc
 - The license comes from the font token (`license`, `licenseUrl`, `source` of its `dev.blazon` `font`), then from the license file beside the family's font files (`OFL.txt`, `LICENSE`, `LICENCE`, `COPYING`), which blazon reads into `brand.json` as `theme.fontLicenses`: the plugin is given the brand and the built site, not the project folder, so it never opens the file itself. It prints `License file:` with the project path and, as `License:`, an `SPDX-License-Identifier:` line or the first short line that is not a copyright notice (`see <path>` when none). The kit copies no font and no license text.
 - The PDF draws up to ten colors. A color belongs to the group named by the path before its last segment (`color.blue.500` is step `500` of `color.blue`). Groups run in the order their first color appears in the brand, each group's steps together, a group goes in whole, and the walk stops at the first group that does not fit in the places left (the first group alone is cut at ten). A swatch reads `blue 500`; a color straight under `color` keeps its short description, else its last segment.
 - `README.txt` aligns its descriptions two spaces after the longest file name, or at column 16 when the names are shorter.
+
+The findings and the limits are in the [manual](../../docs/manual/14-shipped-plugins.md#blazonpress-kit).
+
+## Development (a blazon source checkout only)
+
+This section is for people changing blazon. An installed package has no `src/` folder, so none of it applies there.
+
+The source is `src/shipped/press-kit/`, and `npm run build:plugins` bundles it, with the blazon code it uses, into `bin/blazon-blazon.press-kit.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. The program loads `playwright-core` and `pdf-lib` from `node_modules` when it runs; that is outside the pin. The zip writer is `src/shipped/shared/zip.ts`, which `blazon.office-template` uses too.

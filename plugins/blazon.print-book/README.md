@@ -2,6 +2,20 @@
 
 The plugin blazon ships to print a brand book: a PDF of 16:9 slides (1280 by 720 px) and a PowerPoint file of the same slides, from the site `blazon build` writes. It fills the `build` role. It is TypeScript on blazon's own npm dependencies (`playwright-core`, `pptxgenjs`, `pdf-lib`), so it needs Node and a Chrome, and nothing else.
 
+## Install and first run
+
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
+
+1. Add the plugin to `plugins` in `blazon.json`. Put `blazon.favicons` before it if the brand has a Favicons chapter.
+2. Run `npx blazon doctor`. It reports whether a Chrome is found, with a fix line if not. A missing Chrome fails the check (exit 1).
+3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.print-book/` (`dist/tokens/blazon.print-book/` by default), and the build prints a line naming them.
+
+```json
+{ "plugins": [ { "name": "blazon.print-book", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ] }
+```
+
+The manifest lists `BLAZON_CHROME`, `HOME` and `TMPDIR`, so the entry in `blazon.json` approves them in its `env`: `["BLAZON_CHROME", "HOME", "TMPDIR"]`.
+
 ## What it does
 
 Blazon hands the plugin `site_dir` and `out_dir`. The plugin serves `site_dir` on `127.0.0.1`, on a free port, for the length of the call. It opens `index.html#print` with print media on, and waits for the viewer to set `window.__blazonPrint = { ready: true, pages: N }`. Then it prints with the page's own `@page` size, takes a picture of each slide, and writes both files into `out_dir`. Each PowerPoint slide is one picture, 1920 px across, so it looks exactly like the PDF in PowerPoint, Keynote and Google Slides, and its text is not editable.
@@ -54,8 +68,6 @@ It exits `2` with the reason and writes nothing when the request is wrong, when 
 }
 ```
 
-The source is `src/shipped/print-book/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.print-book.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. The program loads `playwright-core` and `pdf-lib` from `node_modules` when it runs; that is outside the pin. Blazon finds the plugins it ships by itself, as the plugins chapter of the manual says, so there is nothing to install or pin. The entry must approve the three variables the manifest lists (`env` above), or a set `HOME` stops the plugin with a message that says what to add.
-
 ## Variables
 
 | Variable | Says | Secret |
@@ -64,3 +76,9 @@ The source is `src/shipped/print-book/`, and `npm run build` (`npm run build:plu
 | `HOME`, `TMPDIR` | Listed in the manifest, for the browser the plugin starts | no |
 
 `BLAZON_PRINT_SECONDS` (how long to wait for the page to lay itself out: 30 by default, and at most 30) is read too, but blazon does not pass it. It is for running the plugin by hand and for its tests.
+
+## Development (a blazon source checkout only)
+
+This section is for people changing blazon. An installed package has no `src/` folder, so none of it applies there.
+
+The source is `src/shipped/print-book/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.print-book.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. The program loads `playwright-core` and `pdf-lib` from `node_modules` when it runs; that is outside the pin. Blazon finds the plugins it ships by itself, as the plugins chapter of the manual says, so there is nothing to install or pin. The entry must approve the three variables the manifest lists (`env` above), or a set `HOME` stops the plugin with a message that says what to add.

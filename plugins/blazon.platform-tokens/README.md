@@ -2,7 +2,21 @@
 
 The plugin blazon ships to write a brand's color, dimension, typography, gradient and motion tokens as native files for apps: Android resources, an iOS Swift file with an asset catalog, and Jetpack Compose Kotlin. It fills the `build` role and needs only Node: no browser. It reads `brand.json` through the plugin protocol and nothing else, so a new output format needed no change in blazon's core.
 
-The source is `src/shipped/platform-tokens/`, and `npm run build` (`npm run build:plugins`) bundles it, with the blazon code it uses, into `bin/blazon-blazon.platform-tokens.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. It loads nothing from `node_modules`, so the pin covers all the code it runs, apart from Node itself. The manual's plugins chapter says what to put in the config, what the plugin writes, how to use each file and what each finding means.
+## Install and first run
+
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
+
+1. Add the plugin to `plugins` in `blazon.json` (the snippet below). The brand needs color, dimension, typography, gradient or motion tokens, or nothing is written.
+2. Run `npx blazon doctor`. It checks Node, that `blazon.json` loads, and the folder blazon runs its plugins from. It does not look for Chrome, because this plugin draws in no browser.
+3. Run `npx blazon build` (or `npx blazon tokens`). The files are written to `<tokensOutDir>/blazon.platform-tokens/` (`dist/tokens/blazon.platform-tokens/` by default), under `android/`, `ios/` and `compose/`, with a `README.txt` that says where to copy each one.
+
+```json
+{
+  "plugins": [ { "name": "blazon.platform-tokens" } ]
+}
+```
+
+The manual's [plugins chapter](../../docs/manual/14-shipped-plugins.md#blazonplatform-tokens) says how to use each file and what each finding means.
 
 ## What goes where
 
@@ -149,3 +163,9 @@ So one color is `acme_color_brand_primary` on Android and `brandPrimary` elsewhe
 ## Not written
 
 Shadow, transition and number tokens are not written, and nor is the colour or style of a `border` token (its width is); the build names the skipped types in one `tokens-skipped` finding.
+
+## Development (a blazon source checkout only)
+
+This section is for people changing blazon. An installed package has no `src/` folder, so none of it applies there.
+
+The source is `src/shipped/platform-tokens/`, and `npm run build:plugins` bundles it, with the blazon code it uses, into `bin/blazon-blazon.platform-tokens.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. It loads nothing from `node_modules`, so the pin covers all the code it runs, apart from Node itself.

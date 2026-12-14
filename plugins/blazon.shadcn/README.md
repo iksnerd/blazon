@@ -2,7 +2,17 @@
 
 The plugin blazon ships to write which token each shadcn/ui variable takes, and those variables as CSS. It fills the `build` role and the `check` role (a warning when `destructive` is the same color as `primary`, `accent` or `ring`), and needs only Node: no browser. It reads `brand.json` through the plugin protocol and nothing else, and it reads no site, so `blazon tokens` runs it as well as `blazon build`. Blazon's core knows no UI library by name.
 
-The source is `src/shipped/shadcn/`, and `npm run build:plugins` bundles it, with the blazon code it uses, into `bin/blazon-blazon.shadcn.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. It loads nothing from `node_modules`. The manual's plugins chapter says what to put in the config, and chapter 19 how to use the files.
+## Install and first run
+
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
+
+1. Add the plugin to `plugins` in `blazon.json`.
+2. Run `npx blazon doctor`. It has no check for this plugin, because the plugin needs only Node.
+3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.shadcn/` (`dist/tokens/blazon.shadcn/` by default), and the build prints a line naming them.
+
+```json
+{ "plugins": [ { "name": "blazon.shadcn" } ] }
+```
 
 ## What it writes
 
@@ -40,3 +50,9 @@ A variable takes its value from the theme role it reads (`background` for `--bac
 | `blazon.shadcn/chart-group-short` | warning | The `chart` group has fewer than five color tokens |
 | `blazon.shadcn/destructive-duplicate` | warning | `destructive` is the same color as `primary`, `accent` or `ring` in a context (check role) |
 | `blazon.shadcn/destructive-foreground-missing` | info | `themeInline` is on and `destructive` is supplied but `destructive-foreground` is not; add the variable to silence it (check role) |
+
+## Development (a blazon source checkout only)
+
+This section is for people changing blazon. An installed package has no `src/` folder, so none of it applies there.
+
+The source is `src/shipped/shadcn/`, and `npm run build:plugins` bundles it, with the blazon code it uses, into `bin/blazon-blazon.shadcn.🔌`, the one file that holds the plugin's code and that `plugins/shipped.lock` pins. It loads nothing from `node_modules`. The manual's plugins chapter says what to put in the config, and chapter 19 how to use the files.
