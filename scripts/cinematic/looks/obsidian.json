@@ -1,0 +1,14 @@
+{
+  "material": "obsidian",
+  "lighting": "split",
+  "polish": 0.94,
+  "intensity": 1.2,
+  "angle": 38,
+  "dolly": 1.1,
+  "keyEnergy": 1.45,
+  "rimEnergy": 3.8,
+  "depth": 5,
+  "bevel": 0.32,
+  "accent": "#78b7ff",
+  "background": "#101522"
+}

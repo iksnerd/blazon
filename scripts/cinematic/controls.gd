@@ -14,6 +14,14 @@ var save := Button.new()
 var sliders := {}
 var swatches := {}
 const RESOLUTIONS := ["720p","1080p","uhd"]
+const QUALITY := ["draft","studio","ultra"]
+const QUALITY_NOTES := ["Fast preview · 2× MSAA","Filtered highlights · 4× MSAA","2× supersampling · Higher GPU load"]
+var quality_note:Label
+var jump:=Button.new()
+var zoom:=Button.new()
+var compare:=Button.new()
+var detail:=ShaderMaterial.new()
+var centre:=Vector2(.5,.5)
 const RATES := [60,30]
 const CHOICES := ["material","lighting"]
 var segments := {}
@@ -44,7 +52,8 @@ func button(control, text, width, action, primary=false):
     control.add_theme_stylebox_override("hover",box(Color("#ffd0a9") if primary else Color("#3d495b"),7,8))
     for state in ["font_color","font_hover_color"]:
         control.add_theme_color_override(state,INK if primary else Color.WHITE)
-    control.pressed.connect(action)
+    if action!=null:
+        control.pressed.connect(action)
     return control
 
 func style_slider(slider):
@@ -212,6 +221,9 @@ func set_color(field, color):
 
 func reset():
     environment_toggle.button_pressed=initial.studio.get("enabled",false)
+    for field in initial.studio:
+        if sliders.has(field):
+            sliders[field].value=initial.studio[field]
     apply_look(initial)
     select_card(null)
 
@@ -229,7 +241,7 @@ func apply_look(values):
             swatches[field].color=Color(values[field])
             set_color(field,swatches[field].color)
 
-func parameter(parent, spec):
+func parameter(parent, spec, environment=false):
     var field=spec[0]
     var column := VBoxContainer.new()
     column.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -250,12 +262,16 @@ func parameter(parent, spec):
     slider.min_value=spec[2]
     slider.max_value=spec[3]
     slider.step=0.01 if spec[4]<1 else 1
-    slider.value=cfg[field]
+    slider.value=cfg.studio[field] if environment else cfg[field]
     slider.share(value_label)
     slider.set_meta("numeric",value_label)
     slider.tooltip_text=spec[1]
     slider.value_changed.connect(func(value):
-        cfg[field]=value
+        if environment:
+            cfg.studio[field]=value
+            preview.studio.tune(cfg.studio)
+        else:
+            cfg[field]=value
         select_card(null)
         save.text="Save settings")
     sliders[field]=slider
@@ -295,8 +311,37 @@ func mount_stage(parent, dimensions, settings, thumbnail=false):
         container.mouse_filter=Control.MOUSE_FILTER_IGNORE
     return scene
 
+func choose_quality(i):
+    if operation!="":
+        mark("quality",QUALITY.find(cfg.quality))
+        return
+    cfg.quality=QUALITY[i]
+    quality_note.text=QUALITY_NOTES[i]
+    preview.apply_quality()
+    show_export()
+    save.text="Save settings"
+
+# A crop of the rendered texture. Neither the camera nor the saved shot changes.
+func set_detail(enabled, point=Vector2(.5,.5)):
+    zoom.set_pressed_no_signal(enabled)
+    zoom.text="Fit" if enabled else "2×"
+    screen.material=detail if enabled else null
+    screen.mouse_default_cursor_shape=Control.CURSOR_DRAG if enabled else Control.CURSOR_CROSS
+    centre=point.clamp(Vector2(.25,.25),Vector2(.75,.75))
+    detail.set_shader_parameter("centre",centre)
+
+func inspect_image(event):
+    if event is InputEventMouseMotion and event.shift_pressed and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+        sliders.lightYaw.value+=event.relative.x/screen.size.x*180.
+        sliders.lightPitch.value-=event.relative.y/screen.size.y*120.
+    elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.double_click and event.pressed:
+        set_detail(not zoom.button_pressed,event.position/screen.size)
+    elif zoom.button_pressed and event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+        set_detail(true,centre-event.relative/screen.size*.5)
+
 func _ready():
     cfg=JSON.parse_string(FileAccess.get_file_as_string("res://settings.json"))
+    cfg.studio.merge(preload("res://studio_lighting.gd").DEFAULTS)
     initial=cfg.duplicate(true)
     set_rate(int(cfg.fps))
     get_window().content_scale_size=Vector2i.ZERO
@@ -342,6 +387,12 @@ func _ready():
     preview.frame=0
     stage_view.add_child(preview)
     screen.texture=stage_view.get_texture()
+    var crop:=Shader.new()
+    crop.code="shader_type canvas_item; uniform vec2 centre; void fragment(){ COLOR=texture(TEXTURE,centre+(UV-.5)*.5); }"
+    detail.shader=crop
+    screen.gui_input.connect(inspect_image)
+    screen.mouse_default_cursor_shape=Control.CURSOR_CROSS
+    screen.tooltip_text="Shift-drag to move the key light. Double-click to zoom or fit. Drag to pan at 2×."
     if cfg.get("narrow",false):
         get_window().size=Vector2i(820,680)
     add_child(panel)
@@ -351,7 +402,25 @@ func _ready():
     panel.add_child(column)
     title_label=label_for(cfg.title,25)
     column.add_child(title_label)
+    var quick:=HBoxContainer.new()
+    column.add_child(quick)
+    var heading=label_for("Render quality",16,GOLD)
+    heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    quick.add_child(heading)
     var scroll:=ScrollContainer.new()
+    jump.text="Lights"
+    jump.add_theme_stylebox_override("normal",box(Color("#28313e"),6,6))
+    jump.add_theme_stylebox_override("hover",box(Color("#3d495b"),6,6))
+    jump.tooltip_text="Jump to the lighting controls. Shift-drag the preview to aim."
+    jump.pressed.connect(func():scroll.scroll_vertical=int(groups.Lighting.position.y))
+    quick.add_child(jump)
+    segmented(column,"quality",QUALITY,{},3,choose_quality)
+    mark("quality",QUALITY.find(cfg.quality))
+    quality_note=label_for(QUALITY_NOTES[picked("quality")],14,Color("#b7c5d8"))
+    quality_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(quality_note)
+    for i in QUALITY.size():
+        segments.quality[i].tooltip_text=QUALITY_NOTES[i]+" for preview and export"
     column.add_child(scroll)
     scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
     scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -368,15 +437,29 @@ func _ready():
     if cfg.has("lookNames"):
         segmented(section("Look"),"look",cfg.lookNames,{},2,change_look)
         mark("look",cfg.lookNames.find(cfg.look))
-    var finish=section("Finish and light")
+    var finish=section("Finish")
     var names={"brand":"SVG colors","gold":"Liquid gold","split":"Split light"}
     segmented(finish,"material",cfg.materials,names,2,func(i):choose("material",cfg.materials,i))
     mark("material",cfg.materials.find(cfg.material))
-    finish.add_child(label_for("Lighting",17))
-    segmented(finish,"lighting",cfg.rigs,names,2,func(i):choose("lighting",cfg.rigs,i))
-    mark("lighting",cfg.rigs.find(cfg.lighting))
-    for spec in [["keyEnergy","Key light",0,8,.05],["rimEnergy","Rim light",0,8,.05],["polish","Polish",0,1,.01],["intensity","Intensity",0,2,.05]]:
+    for spec in [["polish","Polish",0,1,.01],["intensity","Intensity",0,2,.05]]:
         parameter(finish,spec)
+    var lights=section("Lighting")
+    var hint=label_for("Shift-drag the preview to aim the key light.",14,Color("#b7c5d8"))
+    hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+    lights.add_child(hint)
+    segmented(lights,"lighting",cfg.rigs,names,2,func(i):choose("lighting",cfg.rigs,i))
+    mark("lighting",cfg.rigs.find(cfg.lighting))
+    for spec in [["lightYaw","Horizontal (°)",-90,90,1],["lightPitch","Vertical (°)",-60,60,1],["softboxWidth","Strip width",.25,4,.01],["keyEnergy","Key light",0,8,.05],["rimEnergy","Rim light",0,8,.05]]:
+        parameter(lights,spec)
+    var environment=section("Environment")
+    environment.visible=cfg.studio.enabled
+    if cfg.studio.floor:
+        for spec in [["shadow","Shadow",0,1,.01],["reflection","Reflection",0,.6,.01],["floorY","Floor height",-4,-.5,.01]]:
+            parameter(environment,spec,true)
+    parameter(environment,["focus","Lens blur",0,1,.01],true)
+    if cfg.studio.hdr!="":
+        for spec in [["yaw","Sky angle (°)",-180,180,1],["drift","Sky drift (°)",-90,90,1],["exposure","Sky exposure",0,4,.01]]:
+            parameter(environment,spec,true)
     var camera=section("Camera")
     for spec in [["angle","Turn (°)",-80,80,1],["dolly","Dolly",0,2,.05]]:
         parameter(camera,spec)
@@ -442,6 +525,14 @@ func _ready():
     status.custom_minimum_size.x=176
     status.add_theme_font_size_override("font_size",17)
     transport.add_child(status)
+    compare.tooltip_text="Hold to see the SVG colors under the current lights"
+    transport.add_child(button(compare,"Hold SVG",98,null))
+    compare.button_down.connect(func():preview.compare_svg=true)
+    compare.button_up.connect(func():preview.compare_svg=false)
+    get_window().focus_exited.connect(func():preview.compare_svg=false)
+    zoom.toggle_mode=true
+    zoom.tooltip_text="Magnify the preview only. Drag to pan."
+    transport.add_child(button(zoom,"2×",52,func():set_detail(zoom.button_pressed)))
     gallery.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     gallery.add_theme_constant_override("separation",8)
     stack.add_child(strip)
@@ -493,6 +584,27 @@ func exercise():
         inspector_toggle.button_pressed=true
         layout()
         await get_tree().process_frame
+    click_center(segments.quality[2])
+    assert(cfg.quality=="ultra" and stage_view.scaling_3d_scale==2.)
+    click_center(segments.quality[0])
+    assert(cfg.quality=="draft" and stage_view.scaling_3d_scale==1. and stage_view.msaa_3d==Viewport.MSAA_2X)
+    click_center(segments.quality[1])
+    assert(cfg.quality=="studio" and stage_view.msaa_3d==Viewport.MSAA_4X)
+    click_center(zoom)
+    assert(screen.material==detail)
+    var drag:=InputEventMouseMotion.new()
+    drag.button_mask=MOUSE_BUTTON_MASK_LEFT
+    drag.relative=screen.size
+    inspect_image(drag)
+    assert(centre==Vector2(.25,.25))
+    drag.shift_pressed=true
+    drag.relative=screen.size*.25
+    inspect_image(drag)
+    assert(cfg.lightYaw==45 and cfg.lightPitch==-30 and centre==Vector2(.25,.25))
+    sliders.lightYaw.value=initial.lightYaw
+    sliders.lightPitch.value=initial.lightPitch
+    click_center(zoom)
+    assert(screen.material==null)
     click_center(timeline)
     assert(not playing and abs(index-frames/2)<=1)
     timeline.value=75
@@ -519,6 +631,11 @@ func exercise():
         await get_tree().process_frame
     assert(save.text=="Saved")
     var saved=JSON.parse_string(FileAccess.get_file_as_string(cfg.output.path_join("resolved.json")))
+    assert(saved.quality=="studio")
+    compare.button_down.emit()
+    assert(preview.compare_svg and cfg.material=="gold")
+    compare.button_up.emit()
+    assert(not preview.compare_svg)
     assert(saved.material=="gold" and saved.angle==cfg.angle)
     assert(cfg.material=="gold" and index==hero)
     sliders.angle.value=12
@@ -564,7 +681,7 @@ func advance(delta):
         fraction-=steps
         index=(index+steps)%frames
         timeline.set_value_no_signal(index)
-    status.text="%03d / %d    %.2f s" % [index+1,frames,index/float(cfg.fps)]
+    status.text="%03d / %d    %.2f s" % [index+1,frames,index/float(cfg.fps)] if status.custom_minimum_size.x>100 else "%.2f s" % (index/float(cfg.fps))
     return index
 
 func _process(delta):
@@ -598,7 +715,7 @@ var row:=HBoxContainer.new()
 var groups := {}
 var lanes := 0
 # Which groups share a column of the inspector, for one, two and three columns of about the same height.
-const LANES := {1:[["Look","Finish and light","Camera","Shape","Effects","Colours","Output"]],2:[["Look","Camera","Shape","Effects","Output"],["Finish and light","Colours"]],3:[["Look","Camera","Shape","Colours"],["Finish and light"],["Effects","Output"]]}
+const LANES := {1:[["Look","Finish","Lighting","Environment","Camera","Shape","Effects","Colours","Output"]],2:[["Look","Camera","Shape","Effects","Output"],["Finish","Lighting","Environment","Colours"]],3:[["Look","Camera","Shape","Colours"],["Finish","Lighting"],["Environment","Effects","Output"]]}
 var gallery:=HBoxContainer.new()
 var actions:=HBoxContainer.new()
 var title_label:Label
@@ -662,7 +779,10 @@ func layout():
                 for title in LANES[count][i]:
                     if groups.has(title):
                         row.get_child(i).add_child(groups[title])
-    title_label.visible=not narrow
+    title_label.visible=not narrow and size.y>=560
+    status.custom_minimum_size.x=176 if width>=680 else 76
+    status.visible=width>=500
+    quality_note.visible=size.y>=540
     save.custom_minimum_size.x=112 if narrow else 146
     for card in cards:
         card.custom_minimum_size=Vector2(tile_width,tile_height)
@@ -699,6 +819,7 @@ func show_export():
         export_button.text="Cancel   %d%%" % int(progress*100)
     else:
         export_button.text="Export  %s · %d fps" % [segments.resolution[picked("resolution")].text,cfg.fps]
+    export_button.tooltip_text="Cancel render" if operation=="export" else "%s quality · %d frames · 4 seconds" % [cfg.quality.capitalize(),frames]
     meter.visible=operation=="export"
     meter.value=progress
 
@@ -741,6 +862,7 @@ func setup_bar():
 
 func change_environment(enabled):
     cfg.studio.enabled=enabled
+    groups.Environment.visible=enabled
     preview.refresh_environment()
     for card in cards:
         var scene=card.get_meta("stage")
@@ -858,6 +980,7 @@ func capture():
 func walkthrough():
     await get_tree().process_frame
     if not cfg.has("revision"):
+        segments.quality[2].pressed.emit()
         segments.resolution[2].pressed.emit()
         assert(export_button.text=="Export  4K · %d fps" % cfg.fps)
         import_path(ProjectSettings.globalize_path("res://settings.json"))
@@ -866,6 +989,7 @@ func walkthrough():
         assert(notice.text.contains("version 2"))
         drop_files(PackedStringArray([cfg.walkthrough]))
         return
+    assert(cfg.quality=="ultra" and stage_view.scaling_3d_scale==2.)
     assert(picked("resolution")==2 and cfg.resolution=="uhd")
     if cfg.look!="genesis":
         swatches.accent.color=Color("#3366ff")
@@ -880,7 +1004,14 @@ func walkthrough():
     if not cfg.get("uhdTest",false):
         segments.resolution[0].pressed.emit()
     environment_toggle.button_pressed=true
-    cards[2].pressed.emit()
+    sliders.shadow.value=.42
+    sliders.reflection.value=.32
+    sliders.focus.value=.12
+    sliders.softboxWidth.value=1.6
+    sliders.lightYaw.value=12
+    cards[8].pressed.emit()
+    strip.ensure_control_visible(cards[8])
+    set_detail(true)
     save_settings()
     while save.disabled:
         await get_tree().process_frame
@@ -902,7 +1033,11 @@ func walkthrough():
     while operation!="":
         await get_tree().process_frame
     assert(notice.text.begins_with("Saved "))
+    set_detail(false)
+    if panel.visible:
+        click_center(jump)
     await get_tree().process_frame
+    await RenderingServer.frame_post_draw
     capture()
     get_tree().quit()
 

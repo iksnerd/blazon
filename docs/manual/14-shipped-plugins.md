@@ -479,7 +479,7 @@ Use a logged-in Mac with Metal, Godot 4.7.2, Chrome and FFmpeg. Run `blazon doct
 
 **Same frames?** The plugin has no random seed. Sparks and light come from the frame position, so the same options and artwork ask Godot for the same frames: a fixed frame count at a fixed frame rate, on a transparent background, saved as a PNG sequence that ffmpeg encodes in the bit-exact mode of motion above. Byte-identical files are not promised, because GPU and driver differences can change pixels. Two runs on one machine decoding to identical frames is not tested.
 
-**Time.** Godot has 40 seconds within the 60-second plugin budget. The plugin does not estimate render time beforehand. When Godot does not finish, the finding is `render-timeout`: lower `duration` or `fps` to reduce the frame count, or lower `width` and `height`.
+**Time.** Godot has five minutes to capture the frames. The bundled plugin has six minutes overall, including setup and encoding. If you see `render-timeout`, lower the resolution or quality. Flat presets can also use a shorter duration or lower frame rate.
 
 ```json
 {
@@ -502,7 +502,7 @@ For a 3D look set `preset` to `prism` (iridescent extrusion), `monolith` (a bloc
 { "preset": "monolith", "finish": "gold", "lighting": "halo", "resolution": "720p" }
 ```
 
-The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass` and `neon` ignore the SVG's fill, and `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
+The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill, and `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
 
 To tune a look by eye, open the Cinematic Studio, press Save settings, and give the plugin the file: `{ "settings": "/srv/acme/brand/looks/settings.json" }`. The Studio is not in the npm package: it is `scripts/cinematic/` in the [blazon repository](https://github.com/iksnerd/blazon), at the tag of the blazon you run. Clone it, run `npm ci` there, and start it with `node scripts/cinematic/render.mjs <logo.svg> <output-folder> [preset.json] --edit`. Its README has the options. The plugin runs the same stage with the same settings, at 30 fps.
 
@@ -510,8 +510,9 @@ To tune a look by eye, open the Cinematic Studio, press Save settings, and give 
 |---|---|
 | `theme`, `formats` | Same as motion above. Defaults to dark and both formats |
 | `preset` | `eclipse` (default), `studio`, `minimal`, `prism`, `monolith` or `genesis` |
-| `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass` or `neon`. With a 3D preset, or alone for a plain turntable. Refused beside a flat preset |
+| `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. With a 3D preset, or alone for a plain turntable. Refused beside a flat preset |
 | `lighting`, `polish`, `intensity` | 3D looks only. `classic`, `softbox`, `split` or `halo`, then 0 to 1 and 0 to 2. They override what the finish sets |
+| `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | 3D looks only. `true` gives a WebM with an alpha channel. Refused without `webm` in `formats`, and refused beside a flat preset, whose WebM is transparent already. Default `false` |
 | `settings` | The absolute path of a `settings.json` the Studio saved (at most 1 MB), or its content as an object. It holds the whole look, so `preset`, `finish`, `lighting`, `polish` and `intensity` are refused beside it |
 | `resolution` | `720p` or `1080p`. An explicit `width` or `height` wins. A 3D look is 720p when no size is set. `4k` is refused: render 4K in the Studio |

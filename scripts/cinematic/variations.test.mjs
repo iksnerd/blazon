@@ -5,11 +5,11 @@ import { generateVariations, VARIATION_LABELS, _constraints } from './variations
 const base = { revision: 7, input: { kind: 'brand', path: 'dist/site/brand.json' }, presetId: 'genesis', overrides: {}, exportOptions: { uhd: false } };
 const key = (v) => JSON.stringify(v.overrides);
 
-test('six distinct, deterministic shots', () => {
+test('ten distinct, deterministic shots', () => {
   const a = generateVariations(base, 11);
-  assert.equal(a.length, 6);
-  assert.equal(VARIATION_LABELS.length, 6);
-  assert.equal(new Set(a.map(key)).size, 6);
+  assert.equal(a.length, 10);
+  assert.equal(VARIATION_LABELS.length, 10);
+  assert.equal(new Set(a.map(key)).size, 10);
   assert.deepEqual(a, generateVariations(base, 11));
   assert.notDeepEqual(a, generateVariations(base, 12));
 });
@@ -35,7 +35,7 @@ test('explicit overrides win and stay sparse', () => {
     assert.equal(v.overrides.accent, '#112233');
     assert.equal(v.overrides.angle, 10);
   }
-  assert.equal(new Set(out.map(key)).size, 6);
+  assert.equal(new Set(out.map(key)).size, 10);
 });
 
 test('all values satisfy finish constraints', () => {

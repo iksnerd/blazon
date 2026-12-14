@@ -60,6 +60,7 @@ export interface Plan {
   fx?: Fx;
   /** The Studio settings of a 3D look, without the colors the brand supplies. Absent for a flat preset */
   shot?: Record<string, unknown>;
+  quality?: 'draft' | 'studio' | 'ultra';
   /** A 3D look drawn on nothing, so its WebM has an alpha channel. A flat preset's WebM always has one */
   transparent: boolean;
 }
@@ -116,13 +117,13 @@ function stageShot(raw: Record<string, unknown>, preset: unknown) {
   const { finish, lighting, polish, intensity, settings: file } = raw;
   let shot: Record<string, unknown> = {};
   let name = 'turntable';
-  const carried: { theme?: unknown; fps?: unknown; resolution?: unknown } = {};
+  const carried: { theme?: unknown; fps?: unknown; resolution?: unknown; quality?: unknown } = {};
   if (file !== undefined) {
     const mixed = ['preset', ...STAGE_ONLY].find((key) => raw[key] !== undefined);
     if (mixed) throw new OptionError(`settings already holds the whole look, so ${mixed} cannot be set beside it. Remove ${mixed}, or change it in the Studio and save again`);
     const { content, folder } = readSettings(file);
-    const { theme, fps, resolution, ...rest } = content;
-    Object.assign(carried, { theme, fps, resolution });
+    const { theme, fps, resolution, quality, ...rest } = content;
+    Object.assign(carried, { theme, fps, resolution, quality });
     shot = rest;
     if (isObject(rest.studio) && typeof rest.studio.hdr === 'string' && rest.studio.hdr !== '') {
       const hdr = rest.studio.hdr;
@@ -188,6 +189,7 @@ export function settings(raw: unknown): Plan {
     polish: _p,
     intensity: _i,
     settings: _s,
+    quality: requestedQuality,
     transparent,
     ...common
   } = raw;
@@ -201,7 +203,7 @@ export function settings(raw: unknown): Plan {
     if (flat) throw new OptionError(`${flat} belongs to the flat presets (${list(Object.keys(presets))}). A 3D look takes preset, finish, lighting, polish, intensity or settings`);
     stage = stageShot(raw, preset);
     if (common.theme === undefined && stage.carried.theme !== undefined) common.theme = stage.carried.theme;
-    // A saved recipe is 60 fps by default, and 240 frames do not fit the 60 seconds a build plugin has: the look is drawn at 30.
+    // A saved recipe is 60 fps by default, and 240 frames exceed the frame budget: the look is drawn at 30.
     if (common.fps === undefined) common.fps = 30;
   }
   const named =
@@ -209,7 +211,7 @@ export function settings(raw: unknown): Plan {
       ? sizeOf(resolution)
       : common.width === undefined && common.height === undefined && stage?.carried.resolution !== undefined
         ? sizeOf(stage.carried.resolution, 'settings.resolution')
-        : // A 3D look is 1280 x 720 unless a size is named: the particles of genesis at 1920 x 1080 took 49 to 63 seconds of the 60 a build plugin has.
+        : // A 3D look is 1280 x 720 unless a size is named: the particles of genesis at 1920 x 1080 took 49 to 63 seconds on the development Mac.
           stage && common.width === undefined && common.height === undefined
           ? SIZES['720p']
           : undefined;
@@ -227,7 +229,10 @@ export function settings(raw: unknown): Plan {
   const colors = { background: color('background', background), accent: color('accent', accent) };
   const isTransparent = isTransparentLook(transparent, Boolean(stage), video.formats);
 
+  const quality = requestedQuality === undefined ? stage?.carried.quality : requestedQuality;
+  if (quality !== undefined && !stage) throw new OptionError('quality requires a 3D look');
   if (stage) {
+    if (quality !== undefined && quality !== 'draft' && quality !== 'studio' && quality !== 'ultra') throw new OptionError('quality must be draft, studio or ultra');
     if (video.durationSeconds !== STAGE_SECONDS) throw new OptionError(`A 3D look is ${STAGE_SECONDS} seconds long. Remove duration, or set it to ${STAGE_SECONDS}`);
     if (video.fps !== 30) throw new OptionError('A 3D look runs at 30 fps here. Remove fps, or render 60 fps in the Cinematic Studio');
     try {
@@ -235,7 +240,7 @@ export function settings(raw: unknown): Plan {
     } catch (error) {
       throw new OptionError(`${raw.settings !== undefined ? 'settings: ' : ''}${error instanceof Error ? error.message : String(error)}`);
     }
-    return { engine: 'stage', video, frames, scale: 0, ...colors, shot: { ...stage.shot, fps: video.fps }, transparent: isTransparent };
+    return { engine: 'stage', quality: quality ?? 'studio', video, frames, scale: 0, ...colors, shot: { ...stage.shot, fps: video.fps }, transparent: isTransparent };
   }
 
   if (frames < 2 || frames > 150 || video.fps < 2) throw new OptionError('Use 2–150 frames and at least 2 fps');
@@ -262,9 +267,10 @@ export function settings(raw: unknown): Plan {
   };
 }
 
-/** Godot's time for the frames of one clip, flat or 3D. The host stops a build plugin at 60 seconds, and the two encodes need the rest. */
-export const captureTimeoutMs = 40000;
+/** Reserve a minute of the six-minute build call for setup and both encodes. */
+export const captureTimeoutMs = 300_000;
 
-export function timeoutMessage(frames: number, width: number, height: number) {
-  return `Godot did not finish ${frames} frames at ${width} x ${height} within ${captureTimeoutMs / 1000} seconds. Lower duration or fps to reduce the frame count, or lower width and height.`;
+export function timeoutMessage(frames: number, width: number, height: number, stage = false) {
+  const advice = stage ? 'Lower quality or resolution.' : 'Lower duration or fps to reduce the frame count, or lower width and height.';
+  return `Godot did not finish ${frames} frames at ${width} x ${height} within ${captureTimeoutMs / 1000} seconds. ${advice}`;
 }

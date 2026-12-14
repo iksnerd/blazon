@@ -1,4 +1,4 @@
-export const materials = ['brand', 'chrome', 'brushed', 'gold', 'glass', 'neon'];
+export const materials = ['brand', 'chrome', 'brushed', 'gold', 'glass', 'neon', 'porcelain', 'obsidian', 'pearl', 'titanium'];
 export const rigs = ['classic', 'softbox', 'split', 'halo'];
 export function finishOptions(config) {
   const result = {};

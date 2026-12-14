@@ -81,3 +81,52 @@ test('a later fold owns its entire face with no coincident cap underneath', () =
   assert.ok(Math.abs(measure(group).volume - 2 * (1600 - 72)) < 1e-5);
   assert.ok(Math.abs(measure({ children: [group.children[1]] }).volume - 144) < 1e-5);
 });
+
+test('round walls have radial normals and planar caps', () => {
+  const {
+    attributes: { position, normal },
+    groups,
+  } = flat('<circle cx="50" cy="50" r="40" fill="#fff"/>').children[0].geometry;
+  const wall = groups[1];
+  assert.ok(wall.count >= 6 * 80);
+  for (let i = 0; i < position.count; i++) {
+    const n = new Vector3().fromBufferAttribute(normal, i);
+    if (i < wall.start) assert.ok(Math.abs(n.z) > 0.99999);
+    else {
+      const radial = new Vector3(position.getX(i), position.getY(i), 0).normalize();
+      assert.ok(n.dot(radial) > 0.99999);
+    }
+  }
+});
+
+test('square walls keep their sharp edges', () => {
+  const {
+    attributes: { normal },
+    groups,
+  } = flat('<rect width="80" height="60" fill="#fff"/>').children[0].geometry;
+  const directions = new Set();
+  for (let i = groups[1].start; i < normal.count; i++) {
+    const x = normal.getX(i),
+      y = normal.getY(i);
+    assert.equal(Math.max(Math.abs(x), Math.abs(y)), 1);
+    directions.add([Math.round(x), Math.round(y)].join(','));
+  }
+  assert.equal(directions.size, 4);
+});
+
+test('adaptive sampling resolves curved spans and leaves straight edges sparse across scales', () => {
+  const count = (body) => flat(body).children[0].geometry.groups[1].count / 6;
+  assert.equal(count('<rect width="100" height="100"/>'), 4);
+  const circle = count('<circle r="40"/>');
+  assert.ok(circle >= 128 && circle <= 256);
+  assert.equal(count('<circle r="400"/>'), circle);
+  assert.ok(count('<path d="M0 0C25 40 75 -40 100 0V60H0Z"/>') > 32);
+});
+
+test('a folded bevel is reduced only on the thin component', () => {
+  const group = extrude(svg('<rect width="0.3" height="8"/><rect x="3" width="6" height="8"/>'), { depth: 2, bevel: 0.35 });
+  const widths = group.children.map((m) => m.userData.bevel).sort();
+  assert.ok(widths[0] > 0 && widths[0] < 0.15);
+  assert.equal(widths[1], 0.35);
+  for (const mesh of group.children) assert.ok(Math.abs(new Box3().setFromObject(mesh).getSize(new Vector3()).z - 2) < 1e-5);
+});

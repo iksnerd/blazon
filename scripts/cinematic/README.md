@@ -10,15 +10,21 @@ From the repository root, pick a fresh output directory for each run. Try the th
 node scripts/cinematic/render.mjs examples/blazon/assets/logos/blazon-bone.svg /tmp/blazon-edit scripts/cinematic/genesis.json --edit
 ```
 
-Scrub the timeline to pause. Space toggles playback on the timeline and activates a focused button. Focus the timeline and use the arrow keys to step a frame, Shift plus an arrow for ten frames, or Home and End to jump. Reset restores the starting controls. Command-S saves. The inspector has six groups: **Look**, **Finish and light**, **Camera**, **Effects**, **Colours** and **Output**. **Look** switches between Turntable, Genesis, Prism and Monolith without a restart: the Studio prepares the same artwork again and keeps your colors, frame rate, resolution and Studio light switch, and the look's own values replace the shot controls. Each short list is a row of buttons with the chosen one filled. Tab to a row, move with the arrow keys and press Space to choose. Adjust **Turn**, **Dolly**, **Key light**, **Rim light**, **Polish**, **Intensity**, **Iridescence** and **Mist**, and pick the **Accent** and **Background** colors. Type a precise value in the number field next to each slider. Particle count, depth and bevel belong to the look and its settings file, because they change the mesh. **Reset** and **Save settings** stay at the bottom of the inspector. Click **Save settings** and wait for **Saved**. The session folder already contains a complete snapshot at that point, even if Studio closes unexpectedly. The GLB contains the logo geometry and material. The camera, particles and effects belong to the Godot scene.
+**Render quality** changes the preview and the exported movie together. Choose **Draft** for quicker editing, **Studio** (default) for smoother edges and filtered highlights, or **Ultra** to render at twice each dimension internally. Ultra uses more GPU memory, especially for 4K. The settings file stores `quality` as `draft`, `studio` or `ultra`. The motion-3d plugin reads that choice unless its own options override it.
+
+Press and hold **Hold SVG** to compare the finish with the SVG colors under the same lighting. Release it to restore the finish. Click **2×** to inspect the centre of the frame or double-click a detail in the preview. Drag to pan, then click **Fit** or double-click again. Zooming leaves the saved camera and export unchanged.
+
+Scrub the timeline to pause. Space toggles playback on the timeline and activates a focused button. Focus the timeline and use the arrow keys to step a frame, Shift plus an arrow for ten frames, or Home and End to jump. Reset restores the starting controls. Command-S saves. The inspector groups controls under **Look**, **Finish**, **Lighting**, **Environment**, **Camera**, **Shape**, **Effects**, **Colours** and **Output**. **Look** switches between Turntable, Genesis, Prism and Monolith without a restart: the Studio prepares the same artwork again and keeps your colors, frame rate, resolution, quality and Studio light switch, and the look's own values replace the shot controls. Each short list is a row of buttons with the chosen one filled. Tab to a row, move with the arrow keys and press Space to choose. Adjust **Turn**, **Dolly**, **Key light**, **Rim light**, **Polish**, **Intensity**, **Iridescence** and **Mist**, and pick the **Accent** and **Background** colors. Type a precise value in the number field next to each slider. Adjust depth, bevel and particle count under **Shape**. The particle control appears on particle shots. **Reset** and **Save settings** stay at the bottom of the inspector. Click **Save settings** and wait for **Saved**. The session folder already contains a complete snapshot at that point, even if Studio closes unexpectedly. The GLB contains the logo geometry and material. The camera, particles and effects belong to the Godot scene.
 
 ```sh
 node scripts/cinematic/render.mjs examples/blazon/assets/logos/blazon-bone.svg /tmp/blazon-shot /tmp/blazon-edit/settings.json --uhd
 ```
 
+The standalone command uses Godot Mobile on Metal by default. Pass `--renderer forward_plus` to compare Forward+ with the same settings. In edit mode this choice also applies to exports from that window. The build plugin uses Mobile.
+
 By default the renderer writes a 1280 × 720 `preview.mp4` beside `logo.glb`. Use `--hd` for 1920 × 1080 or `--uhd` for 3840 × 2160. A settings file with a `resolution` of `1080p` or `uhd` renders at that size without a flag. Allow space for 240 temporary PNGs at 60 fps or 120 at 30 fps. Godot has eight minutes for UHD, five for 1080p and three for 720p. Encoding has a separate three-minute limit. A render that passes a limit stops with an error. Use `--audio impact.wav --delay 2433` for an AAC track delayed by 2,433 milliseconds, near the Genesis reveal. The encoder pads or trims audio to four seconds. The 16:9 preview fits the window. The inspector sits beside the preview or under it in two or three columns, whichever gives the larger preview, and always under it below 1,040 points wide. On a high-density display the window opens at 1280 × 720 points and the editor draws at the display's scale.
 
-The six cards below the timeline render your logo at 3.2 seconds. Click a card to pause there and apply its camera, lighting and finish. The seed in the opening settings determines the variations. Your artwork, palette, geometry and reveal stay intact. Reset restores the opening settings. Save settings to keep that recipe.
+The ten cards below the timeline render your logo at 3.2 seconds. Click a card to pause there and apply its camera, lighting and finish. The seed in the opening settings determines the variations. Your artwork, palette, geometry and reveal stay intact. Reset restores the opening settings. Save settings to keep that recipe.
 
 ## Import and export in Studio
 
@@ -40,7 +46,9 @@ The default dark theme uses `logo.onDark`, `theme.roles.inverse` and `theme.role
 
 ## Surface and lighting
 
-Use **Finish** and **Lighting** in the editor. Pause and scrub to compare moving reflections at the same camera angle. **Polish** changes the spread of reflected light on the five new finishes. **Intensity** scales the rig, backdrop and reflection panels. Key and rim controls adjust the two directional lights separately. Reset restores the choices you opened. Save settings to use them on the next render.
+Shift-drag the preview to aim the key light. Click **Lights** to jump to the direction sliders and adjust the width of the reflected strips. These adjustments follow the animated light through the shot. Turn on **Studio light** to expose **Environment** controls for the floor, reflections and lens blur. If you loaded a panorama, you can rotate it and adjust its exposure and drift without reloading it.
+
+Use **Finish** and **Lighting** in the editor. Pause and scrub to compare moving reflections at the same camera angle. **Polish** changes the spread of reflected light on the nine non-brand finishes. **Intensity** scales the rig, backdrop and reflection panels. Key and rim controls adjust the two directional lights separately. Reset restores the choices you opened. Save settings to use them on the next render.
 
 For a standalone material study, run this from the repository root with a fresh destination.
 
@@ -50,12 +58,14 @@ node scripts/cinematic/render.mjs examples/blazon/assets/logos/blazon-bone.svg /
 
 | JSON field | Options |
 | --- | --- |
-| material | `brand` (original SVG pigment), `chrome`, `brushed`, `gold`, `glass`, `neon` |
+| material | `brand` (original SVG pigment), `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl`, `titanium` |
 | lighting | `classic` (original lighting), `softbox` (broad neutral light), `split` (cool key and accent rim), `halo` (accent backlight) |
+| lightYaw, lightPitch | Horizontal offset −90° to 90° and vertical offset −60° to 60°. Both default to 0 |
+| softboxWidth | Reflected strip width multiplier from 0.25 to 4, default 1 |
 | polish | 0–1, default 0.72 |
 | intensity | 0–2, default 1 |
 
-Every finish works with every rig. The five examples in `looks/` use the same camera move. Copy the four fields into a particle or mist preset to combine effects. The new finishes replace the SVG pigment and Prism’s iridescent shading. Use `brand` to retain those. Neon takes its color from `accent`. Glass simulates transmission and dispersion with an opaque shader. Liquid gold moves the reflected highlights over a solid mesh. The GLB retains the underlying PBR material. Godot applies these effects during playback and rendering.
+Every finish works with every rig. The nine examples in `looks/` pair each finish with a camera move. Copy the material and lighting fields into a particle or mist preset to combine effects. The new finishes replace the SVG pigment and Prism’s iridescent shading. Use `brand` to retain those. Neon takes its color from `accent`. Glass simulates transmission and dispersion with an opaque shader. Liquid gold moves the reflected highlights over a solid mesh. The GLB retains the underlying PBR material. Godot applies these effects during playback and rendering.
 
 ### Studio environment
 
@@ -75,7 +85,7 @@ Set `hdr` to a trusted local HDR or EXR panorama up to 64 MB. Paths starting wit
 
 ## Artwork and settings
 
-Use trusted SVG artwork with opaque hex colors. Paths, polygons, circles, ellipses, rectangles and transformed groups are supported. Convert text to outlines. Separate fill and stroke into different elements. Use plain strokes without dashes and avoid nonuniform stroke transforms. Flatten masks, clipping and gradients before import. Keep the bevel smaller than half the narrowest detail. Opaque paths follow SVG paint order. The importer subtracts covered areas from earlier paths before extrusion to keep the visible faces from competing for depth.
+Use trusted SVG artwork with opaque hex colors. Paths, polygons, circles, ellipses, rectangles and transformed groups are supported. Convert text to outlines. Separate fill and stroke into different elements. Use plain strokes without dashes and avoid nonuniform stroke transforms. Flatten masks, clipping and gradients before import. Curves are sampled more finely where they bend. If an inset reverses an edge, Studio reduces the bevel on that component. This check cannot catch every self-intersection. Keep the bevel smaller than half the narrowest detail. Opaque paths follow SVG paint order. The importer subtracts covered areas from earlier paths before extrusion to keep the visible faces from competing for depth.
 
 | Setting | Range or default |
 | --- | --- |
@@ -87,7 +97,7 @@ Use trusted SVG artwork with opaque hex colors. Paths, polygons, circles, ellips
 | particles, seed | 0–100000 particles, integer seed from 0 to 2147483647 |
 | iridescence, mist | 0–1. Prism adds a pearl finish over the original pigment. Monolith uses a procedural fog overlay |
 
-The particle seed fixes triangle sampling, and in the editor the same seed gives the same six gallery shots. Everything else in the scene comes from the settings and the frame number, so the same settings and logo ask Godot for the same frames. Byte-identical movies are not promised: GPU shading may vary across machines, and identical frames on one machine are not tested. The clip uses an animated logo transform and a moving camera. Audio timing uses a fixed offset.
+The particle seed fixes triangle sampling, and in the editor the same seed gives the same ten gallery shots. Everything else in the scene comes from the settings and the frame number, so the same settings and logo ask Godot for the same frames. Byte-identical movies are not promised: GPU shading may vary across machines, and identical frames on one machine are not tested. The clip uses an animated logo transform and a moving camera. Audio timing uses a fixed offset.
 
 ## Batch and checks
 

@@ -14,6 +14,7 @@ const {
   allowPositionals: true,
   options: {
     fps: { type: 'string' },
+    renderer: { type: 'string', default: 'mobile' },
     edit: { type: 'boolean' },
     smoke: { type: 'boolean' },
     uhd: { type: 'boolean' },
@@ -22,6 +23,8 @@ const {
     delay: { type: 'string' },
   },
 });
+const renderer = values.renderer;
+if (!['mobile', 'forward_plus'].includes(renderer)) throw new Error('Expected renderer mobile or forward_plus');
 const edit = !!(values.edit || values.smoke);
 const delay = Number(values.delay ?? 0);
 if (
@@ -86,7 +89,7 @@ window/size/mode=${edit && !values.smoke ? 0 : 1}
 window/size/viewport_width=${width}
 window/size/viewport_height=${height}
 [rendering]
-renderer/rendering_method="mobile"
+renderer/rendering_method="${renderer}"
 `,
   );
   fs.writeFileSync(
@@ -98,9 +101,9 @@ script = ExtResource("1")
 `,
   );
   const godot = process.env.BLAZON_GODOT || '/Applications/Godot.app/Contents/MacOS/Godot';
-  const base = ['--rendering-method', 'mobile', '--rendering-driver', 'metal', '--audio-driver', 'Dummy'];
+  const base = ['--rendering-method', renderer, '--rendering-driver', 'metal', '--audio-driver', 'Dummy'];
   if (edit) {
-    const studio = session({ cwd, out, shot, input, settings });
+    const studio = session({ cwd, out, shot, input, settings, renderer });
     try {
       await run(godot, base, values.smoke ? (process.env.BLAZON_SMOKE_IMPORT ? 600000 : 20000) : 0);
     } finally {

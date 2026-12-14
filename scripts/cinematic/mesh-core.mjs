@@ -1,5 +1,5 @@
 import clip from 'clipper-lib';
-import { ShapePath, Box3, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Shape, Path, Box2, Vector2, ShapePath, Box3, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
@@ -32,6 +32,44 @@ export function pathsFrom(svg, Parser) {
   }
 }
 
+// Use one scale for the outer contour and its holes. Evaluate actual points on
+// the curve so rotated ellipses, wrapped arcs and cubic inflections work alike.
+function tolerance(path) {
+  const size = new Box2().setFromPoints(path.getPoints(8)).getSize(new Vector2());
+  return Math.max(size.x, size.y) / 8192;
+}
+
+function sample(path, error) {
+  const points = [];
+  for (const curve of path.curves) {
+    const start = curve.getPoint(0);
+    if (!points.length || !points.at(-1).equals(start)) points.push(start);
+    const end = curve.getPoint(1);
+    if (curve.isLineCurve) {
+      points.push(end);
+      continue;
+    }
+    // A midpoint alone misses S-curves. Bound the work to 256 chords per curve.
+    function split(t, span, a, b, depth) {
+      const mid = curve.getPoint(t + span / 2);
+      const deviates = (f, point) => a.clone().lerp(b, f).distanceToSquared(point) > error * error;
+      if (depth < 8 && (deviates(0.5, mid) || deviates(0.25, curve.getPoint(t + span / 4)) || deviates(0.75, curve.getPoint(t + 0.75 * span)))) {
+        split(t, span / 2, a, mid, depth + 1);
+        split(t + span / 2, span / 2, mid, b, depth + 1);
+      } else points.push(b);
+    }
+    split(0, 1, start, end, 0);
+  }
+  return points;
+}
+
+function flatten(shape) {
+  const error = tolerance(shape);
+  const polygon = new Shape(sample(shape, error));
+  polygon.holes = shape.holes.map((hole) => new Path(sample(hole, error)));
+  return polygon;
+}
+
 // Offset all subpaths together so crossing strokes become one solid.
 function outline(path) {
   const { style } = path.userData;
@@ -40,7 +78,7 @@ function outline(path) {
   const cap = { round: clip.EndType.etOpenRound, square: clip.EndType.etOpenSquare, butt: clip.EndType.etOpenButt }[style.strokeLineCap];
   const offset = new clip.ClipperOffset(style.strokeMiterLimit, units * 0.01);
   for (const line of path.subPaths) {
-    const points = line.getPoints(24).map((p) => ({ X: Math.round(p.x * units), Y: Math.round(p.y * units) }));
+    const points = sample(line, tolerance(line)).map((p) => ({ X: Math.round(p.x * units), Y: Math.round(p.y * units) }));
     offset.AddPath(points, join, line.autoClose ? clip.EndType.etClosedLine : cap);
   }
   const result = [];
@@ -66,7 +104,7 @@ function visibleShapes(layers) {
   for (const layer of layers.slice().reverse()) {
     const paths = [];
     for (const shape of layer.shapes) {
-      const { shape: outer, holes } = shape.extractPoints(12);
+      const { shape: outer, holes } = shape.extractPoints();
       for (const [index, ring] of [outer, ...holes].entries()) {
         const points = ring.map(({ x, y }) => ({ X: Math.round(x * units), Y: Math.round(y * units) }));
         if (clip.Clipper.Orientation(points) !== (index === 0)) points.reverse();
@@ -100,6 +138,75 @@ export function checkMesh({ depth = MESH_DEFAULTS.depth, bevel = MESH_DEFAULTS.b
 }
 
 /** The centered, extruded group for the paths SVGLoader read. */
+// ExtrudeGeometry duplicates each triangle corner. Share lighting across gentle bends
+// within one solid, leaving the cap triangles and sharp changes in direction alone.
+function smoothSides({ attributes: { position, normal }, groups }) {
+  const corners = new Map();
+  const threshold = Math.cos(Math.PI / 6);
+  const a = new Vector3(),
+    b = new Vector3(),
+    c = new Vector3();
+  for (const { start, count, materialIndex } of groups) {
+    if (materialIndex !== 1) continue;
+    for (let i = start; i < start + count; i += 3) {
+      const face = new Vector3().fromBufferAttribute(normal, i);
+      if (!face.lengthSq()) continue;
+      for (let j = 0; j < 3; j++) {
+        const index = i + j;
+        a.fromBufferAttribute(position, index);
+        b.fromBufferAttribute(position, i + ((j + 1) % 3)).sub(a);
+        c.fromBufferAttribute(position, i + ((j + 2) % 3)).sub(a);
+        // Corner angles give both halves of a split quad the same combined influence.
+        const key = [a.x, a.y, a.z].join(',');
+        if (!corners.has(key)) corners.set(key, []);
+        corners.get(key).push({ index, face, weight: b.angleTo(c) });
+      }
+    }
+  }
+  for (const shared of corners.values()) {
+    for (const { index, face } of shared) {
+      a.set(0, 0, 0);
+      for (const other of shared) {
+        if (face.dot(other.face) > threshold) a.addScaledVector(other.face, other.weight);
+      }
+      if (a.lengthSq()) {
+        a.normalize();
+        normal.setXYZ(index, a.x, a.y, a.z);
+      }
+    }
+  }
+}
+
+// ExtrudeGeometry emits one strip of quads per outline edge, from the
+// inset cap to the wall and back. A reversed cap edge means the bevel folded.
+function folded(geo, segments) {
+  const wall = geo.groups.find((group) => group.materialIndex === 1);
+  if (!wall || !geo.groups[0].count) return true;
+  const p = geo.attributes.position;
+  const edge = (i) => new Vector2(p.getX(i + 1) - p.getX(i), p.getY(i + 1) - p.getY(i));
+  for (let i = wall.start; i < wall.start + wall.count; i += 6 * (2 * segments + 1)) {
+    if (edge(i).dot(edge(i + 6 * segments)) <= 0) return true;
+  }
+  return false;
+}
+
+function extrudeShape(shape, depth, bevel) {
+  const bevelSegments = 6;
+  for (let attempt = 0; ; attempt++) {
+    const inset = attempt < 4 ? bevel / 2 ** attempt : 0;
+    const geo = new ExtrudeGeometry(shape, {
+      depth: depth - 2 * inset,
+      bevelEnabled: inset > 0,
+      bevelSegments,
+      bevelThickness: inset,
+      bevelSize: inset,
+      bevelOffset: -inset,
+    });
+    if (!inset || !folded(geo, bevelSegments)) return { geo, inset };
+    geo.dispose();
+  }
+}
+
 export function build(paths, { depth = MESH_DEFAULTS.depth, bevel = MESH_DEFAULTS.bevel, metalness = 0.72, roughness = 0.25 } = {}) {
   checkMesh({ depth, bevel, metalness, roughness });
   const group = new Group();
@@ -114,25 +221,19 @@ export function build(paths, { depth = MESH_DEFAULTS.depth, bevel = MESH_DEFAULT
     if (color === 'none' || opacity === 0) continue;
     if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) || opacity !== 1 || Number(style.opacity ?? 1) !== 1) throw new Error('Use opaque hex fills');
     const material = new MeshStandardMaterial({ color, metalness, roughness });
-    layers.push({ material, shapes: stroke ? outline(path) : path.toShapes() });
+    layers.push({ material, shapes: stroke ? outline(path) : path.toShapes().map(flatten) });
   }
   for (const { material, shapes } of visibleShapes(layers)) {
     for (const shape of shapes) {
-      const geo = new ExtrudeGeometry(shape, {
-        depth: depth - 2 * bevel,
-        bevelEnabled: bevel > 0,
-        bevelSegments: 3,
-        bevelThickness: bevel,
-        bevelSize: bevel,
-        bevelOffset: -bevel,
-        curveSegments: 12,
-      });
+      const { geo, inset } = extrudeShape(shape, depth, bevel);
+      smoothSides(geo);
       // Rotate instead of reflecting Y so outward normals and triangle winding agree.
-      geo.translate(0, 0, bevel - depth / 2);
+      geo.translate(0, 0, inset - depth / 2);
       geo.rotateX(Math.PI);
       if (!geo.attributes.position.count || !geo.attributes.position.array.every(Number.isFinite) || !geo.attributes.normal.array.every(Number.isFinite))
         throw new Error('Invalid contour');
       const mesh = new Mesh(geo, material);
+      mesh.userData.bevel = inset;
       mesh.userData.holes = shape.holes.length;
       group.add(mesh);
     }

@@ -1,3 +1,4 @@
+import { roleTimeout } from '../../../src/plugins/roles/roles.js';
 import { describe, it, expect } from 'vitest';
 import { isPluginName, pluginEntry, pluginNameOfEntry, shippedLayoutProblem, PLUGIN_EXTENSION } from '../../../src/core/plugin-name.js';
 import { ManifestError, decodeManifest, manifestTimeout, type Profile } from '../../../src/plugins/wire/manifest.js';
@@ -165,4 +166,13 @@ describe('the layout of a shipped plugin (3.6)', () => {
   it('reads Windows separators too', () => {
     expect(shippedLayoutProblem('C:\\p\\acme.first\\bin\\blazon-acme.first.js')).toContain('should be blazon-acme.first.🔌');
   });
+});
+
+it('allows a longer build only for the bundled 3D renderer', () => {
+  const manifest = decodeManifest('{"v":2,"roles":["build"],"timeout_ms":900000}', BLAZON_CORE_PROFILE);
+  expect(roleTimeout(manifest, 'build', 'blazon.motion-3d')).toBe(360);
+  expect(roleTimeout(manifest, 'build')).toBe(60);
+  expect(roleTimeout(manifest, 'build', 'blazon.motion')).toBe(60);
+  expect(roleTimeout(manifest, 'check', 'blazon.motion-3d')).toBe(60);
+  expect(roleTimeout({ ...manifest, timeoutMs: 12000 }, 'build', 'blazon.motion-3d')).toBe(12);
 });

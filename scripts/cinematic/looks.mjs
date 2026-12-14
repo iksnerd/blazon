@@ -11,6 +11,15 @@ const preset = (name) => {
 export const LOOKS = Object.freeze({ turntable: Object.freeze({}), genesis: preset('genesis'), prism: preset('prism'), monolith: preset('monolith') });
 export const LOOK_NAMES = Object.keys(LOOKS);
 
+// Only editable controls cross back from the Godot project. Keep the original HDR path.
+export function studioEdits(base, edited) {
+  const values = { ...base };
+  for (const key of ['enabled', 'exposure', 'yaw', 'drift', 'floor', 'floorY', 'shadow', 'reflection', 'focus']) {
+    if (edited?.[key] !== undefined) values[key] = edited[key];
+  }
+  return values;
+}
+
 /** What a switch keeps from the settings the session was opened with: the palette, the theme, the particle seed and the environment. */
 const KEPT = ['accent', 'background', 'theme', 'seed', 'studio'];
 
@@ -24,8 +33,8 @@ export function lookSettings(base, name, edited = {}) {
   const result = {};
   for (const key of KEPT) if (base[key] !== undefined) result[key] = structuredClone(base[key]);
   Object.assign(result, LOOKS[name]);
-  for (const key of ['fps', 'resolution', 'accent', 'background']) if (edited[key] !== undefined) result[key] = edited[key];
-  if (edited.studio?.enabled !== undefined) result.studio = { ...result.studio, enabled: edited.studio.enabled };
+  for (const key of ['fps', 'resolution', 'quality', 'lightYaw', 'lightPitch', 'softboxWidth', 'accent', 'background']) if (edited[key] !== undefined) result[key] = edited[key];
+  if (edited.studio) result.studio = studioEdits(result.studio, edited.studio);
   return result;
 }
 

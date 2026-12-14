@@ -3,14 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fork } from 'node:child_process';
 import { prepare, prepareSvg, writeAssets } from './prepare.mjs';
-import { lookSettings, lookOf, LOOK_NAMES } from './looks.mjs';
+import { studioEdits, lookSettings, lookOf, LOOK_NAMES } from './looks.mjs';
 import { createImportSource } from './import-source.mjs';
 import { createExportJob } from './export-job.mjs';
 import { MESH_DEFAULTS } from './mesh-core.mjs';
 
 const fields = ['fps', 'angle', 'dolly', 'keyEnergy', 'rimEnergy', 'material', 'lighting', 'polish', 'intensity'];
 // Newer editor fields. An editor that does not send one leaves the base as it was.
-const optional = ['iridescence', 'mist'];
+const optional = ['iridescence', 'mist', 'quality', 'lightYaw', 'lightPitch', 'softboxWidth'];
 const colors = ['accent', 'background'];
 /** The mesh settings the editor's sliders start from. */
 const meshValues = ({ config }) => ({ depth: config.depth ?? MESH_DEFAULTS.depth, bevel: config.bevel ?? MESH_DEFAULTS.bevel });
@@ -25,7 +25,7 @@ export function recipe(base, edited, opened) {
   if (edited.resolution) result.resolution = edited.resolution;
   for (const field of fields) result[field] = edited[field];
   for (const field of optional) if (edited[field] !== undefined) result[field] = edited[field];
-  if (edited.studio?.enabled !== undefined) result.studio = { ...base.studio, enabled: edited.studio.enabled };
+  if (edited.studio) result.studio = studioEdits(base.studio, edited.studio);
   return result;
 }
 function render(snapshot, { workDir, signal, onProgress }) {
@@ -36,9 +36,13 @@ function render(snapshot, { workDir, signal, onProgress }) {
   fs.writeFileSync(source, snapshot.svg);
   fs.writeFileSync(options, JSON.stringify(snapshot.config));
   return new Promise((resolve, reject) => {
-    const child = fork(new URL('./render.mjs', import.meta.url), [source, target, options, ...({ uhd: ['--uhd'], '1080p': ['--hd'] }[snapshot.exportOptions.resolution] ?? [])], {
-      silent: true,
-    });
+    const child = fork(
+      new URL('./render.mjs', import.meta.url),
+      [source, target, options, '--renderer', snapshot.exportOptions.renderer, ...({ uhd: ['--uhd'], '1080p': ['--hd'] }[snapshot.exportOptions.resolution] ?? [])],
+      {
+        silent: true,
+      },
+    );
     let error = '';
     child.stdout.resume();
     child.stderr.on('data', (data) => {
@@ -57,7 +61,7 @@ function render(snapshot, { workDir, signal, onProgress }) {
 }
 
 // A single editor sends one operation at a time. Cancel can interrupt an export.
-export function session({ cwd, out, shot, input, settings }) {
+export function session({ cwd, out, shot, input, settings, renderer = 'mobile' }) {
   const walkthrough = shot.settings.smoke ? process.env.BLAZON_SMOKE_IMPORT : undefined;
   // A smoke run can name the window it lays out, in points, and the display scale: 1440x900 or 868x1389@2.
   const smokeWindow = shot.settings.smoke && /^\d{3,4}x\d{3,4}(@[123])?$/.test(process.env.BLAZON_SMOKE_WINDOW ?? '') ? process.env.BLAZON_SMOKE_WINDOW : undefined;
@@ -147,8 +151,8 @@ export function session({ cwd, out, shot, input, settings }) {
       const current = sources.get(request.edited.revision ?? 0);
       if (!current) throw new Error('Unknown artwork revision');
       const opened = current.shot.settings;
-      const { fps, resolution, studio } = request.edited;
-      const base = lookSettings(current.settings, request.name, { fps, resolution, studio, ...colorEdits(opened, request.edited) });
+      const { fps, resolution, quality, lightYaw, lightPitch, softboxWidth, studio } = request.edited;
+      const base = lookSettings(current.settings, request.name, { fps, resolution, quality, lightYaw, lightPitch, softboxWidth, studio, ...colorEdits(opened, request.edited) });
       const { theme: _theme, ...config } = base;
       if (hdr && config.studio?.hdr) config.studio = { ...config.studio, hdr };
       const next = await prepareSvg(current.shot.svg, { accent: opened.accent, background: opened.background, ...config }, true);
@@ -188,7 +192,7 @@ export function session({ cwd, out, shot, input, settings }) {
       const result = await job.start({
         ...snapshot(request.edited),
         revision,
-        exportOptions: { resolution: request.resolution, destination: out, name: 'Blazon-' + Date.now() + '-' + request.edited.fps + 'fps' },
+        exportOptions: { renderer, resolution: request.resolution, destination: out, name: 'Blazon-' + Date.now() + '-' + request.edited.fps + 'fps' },
       });
       publish('response.json', result.ok ? { type: 'done', file: result.file } : { type: result.code === 'cancelled' ? 'cancelled' : 'error', message: result.message });
     } else throw new Error('Unknown Studio operation');

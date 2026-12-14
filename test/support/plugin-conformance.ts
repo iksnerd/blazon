@@ -158,7 +158,10 @@ export function holdsEachShippedPlugin(shard: Shard): void {
         expect(manifest.roles.length).toBeGreaterThan(0);
         expect(new Set(manifest.roles).size).toBe(manifest.roles.length);
         expect(manifest.roles.every((role: string) => role === 'check' || role === 'build')).toBe(true);
-        expect(Number.isInteger(manifest.timeout_ms) && manifest.timeout_ms > 0 && manifest.timeout_ms <= 60000, `timeout_ms ${manifest.timeout_ms}`).toBe(true);
+        expect(
+          Number.isInteger(manifest.timeout_ms) && manifest.timeout_ms > 0 && manifest.timeout_ms <= (name === 'blazon.motion-3d' ? 360_000 : 60_000),
+          `timeout_ms ${manifest.timeout_ms}`,
+        ).toBe(true);
         expect(manifest.env.every((variable: string) => /^[A-Z0-9_]+$/.test(variable))).toBe(true);
       });
 

@@ -76,8 +76,8 @@ describe('motion-3d: the 3D looks of the Studio', () => {
     expect(plan.shot!.material).toBe(finish);
     expect(plan.video.name).toBe(finish);
   });
-  it('offers the six finishes of the Studio', () => {
-    expect(FINISH_NAMES).toEqual(['chrome', 'brushed', 'gold', 'glass', 'neon', 'brand']);
+  it('offers the ten finishes of the Studio', () => {
+    expect(FINISH_NAMES).toEqual(['chrome', 'brushed', 'gold', 'glass', 'neon', 'brand', 'porcelain', 'obsidian', 'pearl', 'titanium']);
   });
   it('lays a finish over a 3D preset, and lighting, polish and intensity over the finish', () => {
     const plan = settings({ preset: 'monolith', finish: 'gold', lighting: 'split', polish: 0, intensity: 2, accent: '#44CFFF', background: '#061024' });
@@ -92,9 +92,9 @@ describe('motion-3d: the 3D looks of the Studio', () => {
     expect(refusal({ preset: 'prism', duration: 3 })).toBe('A 3D look is 4 seconds long. Remove duration, or set it to 4');
   });
   it.each([
-    [{ finish: 'mirror' }, 'finish must be chrome, brushed, gold, glass, neon or brand'],
-    [{ finish: 'constructor' }, 'finish must be chrome, brushed, gold, glass, neon or brand'],
-    [{ finish: 7 }, 'finish must be chrome, brushed, gold, glass, neon or brand'],
+    [{ finish: 'mirror' }, 'finish must be chrome, brushed, gold, glass, neon, brand, porcelain, obsidian, pearl or titanium'],
+    [{ finish: 'constructor' }, 'finish must be chrome, brushed, gold, glass, neon, brand, porcelain, obsidian, pearl or titanium'],
+    [{ finish: 7 }, 'finish must be chrome, brushed, gold, glass, neon, brand, porcelain, obsidian, pearl or titanium'],
     [{ preset: 'prism', lighting: 'disco' }, 'lighting must be classic, softbox, split or halo'],
     [{ finish: 'chrome', polish: 1.5 }, 'polish must be between 0 and 1'],
     [{ finish: 'chrome', intensity: -1 }, 'intensity must be between 0 and 2'],
@@ -218,7 +218,7 @@ describe('motion-3d: a settings file saved by the Studio', () => {
     ['a number', () => 7, /^settings must be the absolute path of a settings\.json saved by the Cinematic Studio, or its content as an object$/],
     ['a key the Studio does not know', () => write('unknown.json', { ...saved, sparkle: 1 }), /^settings: Unknown option sparkle$/],
     ['a value out of range', () => write('range.json', { ...saved, mist: 2 }), /^settings: Invalid mist$/],
-    ['a finish the Studio does not have', () => ({ material: 'mirror' }), /^settings: material must be one of brand, chrome, brushed, gold, glass, neon$/],
+    ['a finish the Studio does not have', () => ({ material: 'mirror' }), /^settings: material must be one of brand, chrome, brushed, gold, glass, neon, porcelain, obsidian, pearl, titanium$/],
     ['a bevel the depth cannot hold', () => ({ depth: 1, bevel: 0.6 }), /^settings: Depth must exceed twice the bevel/],
     ['a 4K recipe with no size in the options', () => ({ ...saved, resolution: 'uhd' }), /^settings\.resolution uhd is 3840 x 2160, more than the 2073600 pixels/],
     ['a file over 1 MB', () => write('big.json', JSON.stringify({ pad: 'x'.repeat(1_000_001) })), /cannot be read: it is not a file of at most 1 MB/],
@@ -250,7 +250,7 @@ describe('motion-3d: the frames Godot wrote', () => {
     expect(script).not.toMatch(/window_set_mode|WINDOW_MODE_MINIMIZED/);
   });
   it('names the time limit in the message', () => {
-    expect(timeoutMessage(120, 1920, 1080)).toContain('within 40 seconds');
+    expect(timeoutMessage(120, 1920, 1080)).toContain('within 300 seconds');
   });
 });
 
@@ -265,5 +265,29 @@ describe('motion-3d: the logo of a 3D look', () => {
   it('says a raster logo cannot be extruded', () => {
     expect(() => svgOf('data:image/png;base64,iVBORw0KGgo=')).toThrow(LogoError);
     expect(() => svgOf('data:image/png;base64,iVBORw0KGgo=')).toThrow(/needs an SVG logo/);
+  });
+});
+
+describe('3D export quality', () => {
+  it('defaults to studio and keeps quality separate from a saved shot', () => {
+    expect(settings({ preset: 'prism' }).quality).toBe('studio');
+    const plan = settings({ settings: preset('prism'), quality: 'ultra' });
+    expect(plan.quality).toBe('ultra');
+    expect(plan.shot).not.toHaveProperty('quality');
+    expect(timeoutMessage(120, 1280, 720, true)).toContain('Lower quality or resolution');
+  });
+  it('uses Studio quality unless the plugin overrides it', () => {
+    const shot = { ...preset('prism'), quality: 'ultra' };
+    expect(settings({ settings: shot }).quality).toBe('ultra');
+    expect(settings({ settings: shot, quality: 'draft' }).quality).toBe('draft');
+    expect(() => settings({ settings: { ...shot, quality: null } })).toThrow(/quality must be/);
+  });
+  it.each(['draft', 'studio', 'ultra'])('keeps output dimensions and timing for %s', (quality) => {
+    const plan = settings({ preset: 'prism', quality, resolution: '1080p' });
+    expect(plan).toMatchObject({ quality, frames: 120, video: { width: 1920, height: 1080 } });
+    expect(() => settings({ preset: 'studio', quality })).toThrow(/quality requires a 3D look/);
+  });
+  it.each(['high', null, 0, false])('rejects invalid quality %j', (quality) => {
+    expect(() => settings({ preset: 'prism', quality })).toThrow(/quality must be/);
   });
 });

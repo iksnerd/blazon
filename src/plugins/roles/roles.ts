@@ -7,7 +7,7 @@ import type { Finding, BlazonConfig } from '../../types/index.js';
 import { admit, LABEL_NOT_ACCEPTED, LONG_RUNNING, ONE_SHOT_NAMED, UNPINNED_MUST_PIN } from '../host/admit.js';
 import { run, type Call, type Result } from '../host/call.js';
 import { RunBreakers, type Gate } from './gate.js';
-import { MANIFEST_TIMEOUT } from '../wire/limits.js';
+import { MANIFEST_TIMEOUT, TIMEOUT_CAP } from '../wire/limits.js';
 import { LOCK_FILE, pinFor, readLock, type Lock } from '../pins/lock.js';
 import { ManifestError, decodeManifest, manifestTimeout, type Manifest } from '../wire/manifest.js';
 import { instanceIdTooLong, isPluginName, isTokenOutputName, pluginNameOfEntry } from '../../core/plugin-name.js';
@@ -74,6 +74,10 @@ interface Target {
 }
 
 const NOT_A_PROGRAM = '--plugin must name a program called blazon-<plugin name>, such as blazon-acme.house-style';
+
+export function roleTimeout(manifest: Manifest, role: Role, shippedName?: string): number {
+  return manifestTimeout(manifest, role === 'build' && shippedName === 'blazon.motion-3d' ? 360 : BLAZON_CORE_PROFILE);
+}
 
 type Located = { pin: ReturnType<typeof pinFor>; path: string } | { shipped: Shipped } | { program: string } | { problem: string; fix: string };
 
@@ -360,9 +364,11 @@ export class PluginRun {
     }
     const env = Object.fromEntries(present.map((variable) => [variable, this.env[variable]!]));
     const secrets = labelled.flatMap((variable) => (env[variable] ? [env[variable]] : []));
-    const result = await run(this.callFor(located, { stdin: body, env, timeout: manifestTimeout(manifest, BLAZON_CORE_PROFILE), stdoutLimit: runtime.stdoutLimit, answers: runtime.answers }));
+    // Only the distribution's own renderer gets the longer call. A project pin can shadow its name.
+    const timeout = roleTimeout(manifest, role, 'shipped' in located ? name : undefined);
+    const result = await run(this.callFor(located, { stdin: body, env, timeout, stdoutLimit: runtime.stdoutLimit, answers: runtime.answers }));
 
-    const outcome = this.outcome(target, role, result, secrets, pinPath);
+    const outcome = this.outcome(target, role, result, secrets, pinPath, timeout);
     if (runtime.breaker) this.gate.record(id, 'failure' in outcome ? outcome.ended : 'answer');
     return 'failure' in outcome ? [outcome.failure] : outcome.findings;
   }
@@ -381,10 +387,13 @@ export class PluginRun {
   }
 
   /** What a call that ended means: the findings it answered with, or one finding about the plugin. */
-  private outcome(target: Target, role: Role, result: Result, secrets: readonly string[], pinPath?: string): { findings: Finding[] } | { failure: Finding; ended: 'break' | 'exit-2' } {
+  private outcome(target: Target, role: Role, result: Result, secrets: readonly string[], pinPath: string | undefined, timeout: number): { findings: Finding[] } | { failure: Finding; ended: 'break' | 'exit-2' } {
     const { name } = target;
     const failed = (reason: string, fix?: string): Finding => failedFor(target, reason, fix);
-    if (!result.answered) return { failure: failed(brokeWith(result, secrets), fixOf(result, name, pinPath)), ended: 'break' };
+    if (!result.answered) {
+      const fix = result.cause === 'timeout' && timeout > TIMEOUT_CAP ? 'Lower the render resolution or quality in the motion-3d options.' : fixOf(result, name, pinPath);
+      return { failure: failed(brokeWith(result, secrets), fix), ended: 'break' };
+    }
     if (result.code === 2) {
       const reason = message(result.stdout, `plugin ${name} could not answer`, secrets);
       return { failure: failed(`could not answer: ${reason}`, COULD_NOT_FIX), ended: 'exit-2' };

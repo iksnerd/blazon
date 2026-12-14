@@ -18,12 +18,39 @@ export const RESOLUTIONS = { '720p': [1280, 720], '1080p': [1920, 1080], uhd: [3
  */
 export function planShot(all) {
   if (!all || typeof all !== 'object' || Array.isArray(all)) throw new Error('Expected a settings object');
-  const { studio = {}, fps = 60, resolution = '720p', ...config } = all;
+  const { studio = {}, fps = 60, resolution = '720p', quality = 'studio', ...config } = all;
   validateStudio(studio);
+  if (!['draft', 'studio', 'ultra'].includes(quality)) throw new Error('Expected quality draft, studio or ultra');
   if (!Object.hasOwn(RESOLUTIONS, resolution)) throw new Error('Expected resolution 720p, 1080p or uhd');
   if (![30, 60].includes(fps)) throw new Error('Expected fps 30 or 60');
-  const limits = { iridescence: [0, 1], mist: [0, 1], particles: [0, 100000], seed: [0, 2147483647], angle: [-80, 80], dolly: [0, 2], keyEnergy: [0, 8], rimEnergy: [0, 8] };
-  const stage = { iridescence: 0, mist: 0, particles: 0, seed: 42, angle: -70, dolly: 0, keyEnergy: 1.65, rimEnergy: 3.2, accent: '#ff9753', background: '#10141e' };
+  const limits = {
+    lightYaw: [-90, 90],
+    lightPitch: [-60, 60],
+    softboxWidth: [0.25, 4],
+    iridescence: [0, 1],
+    mist: [0, 1],
+    particles: [0, 100000],
+    seed: [0, 2147483647],
+    angle: [-80, 80],
+    dolly: [0, 2],
+    keyEnergy: [0, 8],
+    rimEnergy: [0, 8],
+  };
+  const stage = {
+    lightYaw: 0,
+    lightPitch: 0,
+    softboxWidth: 1,
+    iridescence: 0,
+    mist: 0,
+    particles: 0,
+    seed: 42,
+    angle: -70,
+    dolly: 0,
+    keyEnergy: 1.65,
+    rimEnergy: 3.2,
+    accent: '#ff9753',
+    background: '#10141e',
+  };
   const finish = finishOptions(config);
   for (const [key, value] of Object.entries(config)) {
     if (Object.hasOwn(finish, key)) continue;
@@ -38,7 +65,7 @@ export function planShot(all) {
     stage[key] = value;
   }
   checkMesh(config);
-  return { studio, fps, resolution, config, stage, finish };
+  return { studio, fps, resolution, quality, config, stage, finish };
 }
 
 /**
@@ -46,7 +73,7 @@ export function planShot(all) {
  * `extrude(svg, config)` and `binary(group)`, so the caller chooses the DOM (mesh.mjs for the Studio, tree.mjs for the plugin).
  */
 export async function shoot({ svg, config: all }, mesher, edit = false, smoke = false) {
-  const { studio, fps, resolution, config, stage, finish } = planShot(all);
+  const { studio, fps, resolution, quality, config, stage, finish } = planShot(all);
   const logo = mesher.extrude(svg, config);
   const size = new Box3().setFromObject(logo).getSize(new Vector3());
   const scale = Math.min(5.9 / size.x, 2.9 / size.y, 1.8 / size.z);
@@ -54,12 +81,13 @@ export async function shoot({ svg, config: all }, mesher, edit = false, smoke = 
   const data = await mesher.binary(logo);
   return {
     svg,
-    config: { ...config, studio, fps },
+    config: { ...config, studio, fps, quality },
     data,
     cloud: stage.particles ? points(logo, stage.particles, stage.seed) : null,
     settings: {
       ...stage,
       resolution,
+      quality,
       fps,
       ...finish,
       materials,

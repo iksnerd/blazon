@@ -72,7 +72,7 @@ func setup(root: Node3D, cam: Camera3D, environment: Environment, logo: Node3D, 
     _setup_sky()
     if opts.floor:
         _setup_floor(root, logo)
-    if opts.focus > 0.0:
+    if opts.focus > 0.0 or root.cfg.edit:
         attrs = CameraAttributesPractical.new()
         attrs.dof_blur_far_enabled = true
         attrs.dof_blur_far_transition = 5.0
@@ -115,9 +115,26 @@ func _setup_floor(root: Node3D, logo: Node3D) -> void:
     floor_node.position.y = opts.floorY
     floor_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     root.add_child(floor_node)
-    if opts.reflection > 0.0:
+    if opts.reflection > 0.0 or root.cfg.edit:
         mirror = logo.duplicate()  # shares finish materials, so reveal and polish stay in sync
         root.add_child(mirror)
+        mirror.visible = opts.reflection > 0.0
+
+# Numeric edits reuse the existing environment, floor and uploaded panorama.
+func tune(raw) -> void:
+    if not active:
+        return
+    opts = normalize(raw)
+    if sky_on:
+        env.sky.sky_material.energy_multiplier = opts.exposure
+    if floor_node:
+        floor_node.position.y = opts.floorY
+        floor_node.material_override.set_shader_parameter("shadow",opts.shadow)
+        floor_node.material_override.set_shader_parameter("mirror",opts.reflection)
+    if mirror:
+        mirror.visible = opts.reflection > 0.0
+    if attrs:
+        attrs.dof_blur_amount = 0.04 * opts.focus
 
 func update(t: float, logo: Node3D) -> void:
     if not active:

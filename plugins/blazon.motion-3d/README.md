@@ -1,6 +1,6 @@
 # blazon.motion-3d
 
-Turn a brand’s logo into a short animated reveal during `blazon build`. The plugin renders one shot per build with the selected theme’s logo and colors. It has two kinds of look. The flat presets (`eclipse`, `studio`, `minimal`) add perspective, simulated depth and moving light to a picture of the logo. The 3D looks (`prism`, `monolith`, `genesis` and the six finishes) extrude the SVG into a solid and light it on the stage of the [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md).
+Turn a brand’s logo into a short animated reveal during `blazon build`. The plugin renders one shot per build with the selected theme’s logo and colors. It has two kinds of look. The flat presets (`eclipse`, `studio`, `minimal`) add perspective, simulated depth and moving light to a picture of the logo. The 3D looks (`prism`, `monolith`, `genesis` and the ten finishes) extrude the SVG into a solid and light it on the stage of the [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md).
 
 Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A flat preset's WebM has an alpha channel. A 3D look has a lit backdrop, so its WebM is opaque and is not an overlay unless you set `transparent` to `true`.
 
@@ -74,6 +74,10 @@ A `finish` changes the material and the light of a 3D look. Use it with a 3D pre
 | `gold` | Liquid gold | `halo` |
 | `glass` | Glass | `halo` |
 | `neon` | Neon | `split` |
+| `porcelain` | Warm glazed ceramic | `softbox` |
+| `obsidian` | Dark polished stone | `split` |
+| `pearl` | Iridescent nacre | `halo` |
+| `titanium` | Fine brushed metal | `softbox` |
 
 ```json
 {
@@ -84,7 +88,7 @@ A `finish` changes the material and the light of a 3D look. Use it with a 3D pre
 }
 ```
 
-`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass` and `neon` ignore the SVG's fill. `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
+`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill. `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
 
 ## Use a look you tuned in the Studio
 
@@ -125,9 +129,10 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `theme` | `dark` (default) or `light` |
 | `formats` | An array containing `mp4`, `webm` or both |
 | `preset` | `eclipse` (default), `studio`, `minimal`, `prism`, `monolith` or `genesis` |
-| `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass` or `neon`. 3D looks only |
+| `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. 3D looks only |
 | `lighting` | `classic`, `softbox`, `split` or `halo`. 3D looks only |
 | `polish`, `intensity` | 0 to 1 and 0 to 2. 3D looks only |
+| `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | `true` draws a 3D look on nothing: no backdrop, mist or floor, and the WebM has an alpha channel. Needs a 3D look and `webm` in `formats`. The MP4, if asked for, is drawn on the background color. Default `false`. 3D looks only |
 | `settings` | The absolute path of a Studio `settings.json` of at most 1 MB, or its content as an object |
 | `resolution` | `720p` (1280 × 720) or `1080p` (1920 × 1080). An explicit `width` or `height` wins. A 3D look is 720p when no size is set |
@@ -138,7 +143,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `angle`, `depth` (flat presets) | Starting yaw from −65° to 65°. Depth from 0 to 0.12 of the shorter frame dimension. |
 | `glow`, `orbit`, `sparks`, `reflection`, `sweep` (flat presets) | Independent strengths from 0 to 1. Set an effect to 0 to turn it off. |
 
-**The plugin accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: a build plugin has 60 seconds and 2,073,600 pixels per frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) in the repository.
+**The plugin accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: the plugin allows up to 2,073,600 pixels per output frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) in the repository.
 
 ## Troubleshooting
 
@@ -148,7 +153,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `logo-unsupported` | A 3D look needs an SVG logo the Studio can extrude. The message says what to change, for example to expand text or strokes into filled paths. |
 | `missing-logo`, `missing-token` or `logo-contrast` | Check the logo and color roles for the selected theme, then check contrast against the intended background. |
 | `godot-missing` (a warning) or `ffmpeg-missing` | Run `blazon doctor`, then check the executable paths and the plugin’s approved environment variables. Point Godot at the executable inside the app bundle. Without Godot the plugin writes no clip and the rest of the build is unaffected; `blazon.motion` needs no Godot. |
-| `render-timeout` | Godot did not finish within its 40 seconds, inside the plugin’s 60-second budget. When the whole plugin passes 60 seconds, Blazon reports `plugin-failed` with “timed out after 60s”: `genesis` at 1080p took 49 to 63 seconds on the development Mac, so render it at 720p or in the Studio. Lower `duration` or `fps` to reduce the frame count, or lower `width` and `height`. The plugin does not estimate render time beforehand. |
+| `render-timeout` | Godot exceeded five minutes. Lower the resolution or choose a lighter quality setting. For flat presets you can also lower the duration or frame rate. Blazon reports `plugin-failed` if the entire bundled plugin takes over six minutes. |
 | `render-failed` | Check Chrome, the source artwork and the Metal desktop session. The message holds what Godot or FFmpeg reported. When Godot wrote the same picture for every frame, the plugin reports it here and writes no video: run the build again. |
 
 Chrome rasterizes the logo offline. Godot receives a PNG and shot parameters in a temporary project and runs outside Chrome’s network policy. For a 3D look Chrome only parses the SVG, the plugin builds the mesh, and Godot receives a GLB with the Studio’s stage scripts. FFmpeg encodes the resulting frames. The plugin pin covers the bundled plugin code. External executables are installed independently.

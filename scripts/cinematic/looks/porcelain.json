@@ -1,0 +1,14 @@
+{
+  "material": "porcelain",
+  "lighting": "softbox",
+  "polish": 0.62,
+  "intensity": 1,
+  "angle": -35,
+  "dolly": 0.75,
+  "keyEnergy": 1.05,
+  "rimEnergy": 1.8,
+  "depth": 5,
+  "bevel": 0.32,
+  "accent": "#78b7ff",
+  "background": "#101522"
+}

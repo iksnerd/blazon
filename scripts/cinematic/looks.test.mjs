@@ -72,3 +72,17 @@ test('every finish has one recipe that is a valid shot', () => {
     assert.equal(planShot(values).finish.material, material);
   }
 });
+
+test('light controls carry between looks and reject values beyond the editor ranges', () => {
+  const light = { lightYaw: -36, lightPitch: 18, softboxWidth: 1.75 };
+  const studio = { enabled: true, exposure: 0, shadow: 0, reflection: 0.4, focus: 0.35, floorY: -2.2, yaw: 15, drift: 0 };
+  const edited = { ...light, studio: { ...studio, hdr: 'studio.hdr', unrelated: true } };
+  const base = { studio: { hdr: '/original/stage.hdr' } };
+  for (const result of [recipe(base, edited), lookSettings(base, 'prism', edited)]) {
+    assert.deepEqual(result.studio, { ...studio, hdr: base.studio.hdr });
+    for (const [field, value] of Object.entries(light)) assert.equal(result[field], value);
+  }
+  assert.equal(planShot({}).stage.softboxWidth, 1);
+  assert.equal(planShot(light).stage.lightYaw, -36);
+  for (const bad of [{ lightYaw: 91 }, { lightPitch: -61 }, { softboxWidth: 0 }, { softboxWidth: 4.01 }]) assert.throws(() => planShot(bad), /Invalid/);
+});

@@ -1,0 +1,14 @@
+{
+  "material": "pearl",
+  "lighting": "halo",
+  "polish": 0.72,
+  "intensity": 1.15,
+  "angle": -46,
+  "dolly": 1.25,
+  "keyEnergy": 1.65,
+  "rimEnergy": 2.1,
+  "depth": 5,
+  "bevel": 0.32,
+  "accent": "#78b7ff",
+  "background": "#101522"
+}

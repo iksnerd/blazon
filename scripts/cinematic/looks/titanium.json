@@ -1,0 +1,14 @@
+{
+  "material": "titanium",
+  "lighting": "softbox",
+  "polish": 0.8,
+  "intensity": 1.15,
+  "angle": 32,
+  "dolly": 0.95,
+  "keyEnergy": 1.4,
+  "rimEnergy": 2.7,
+  "depth": 5,
+  "bevel": 0.32,
+  "accent": "#78b7ff",
+  "background": "#101522"
+}

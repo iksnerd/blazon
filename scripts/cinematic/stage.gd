@@ -3,6 +3,7 @@ extends Node3D
 var logo: Node3D
 var key := DirectionalLight3D.new()
 var frame := 0
+var compare_svg := false
 var still := false
 var studio = preload("res://studio_lighting.gd").new()
 var rim := DirectionalLight3D.new()
@@ -65,11 +66,12 @@ func setup_finish():
             var source = part.get_active_material(index)
             var finish := ShaderMaterial.new()
             finish.shader=shader
+            finish.set_shader_parameter("filter_highlights",cfg.quality!="draft")
             finish.set_shader_parameter("pigment",source.albedo_color)
             finish.set_shader_parameter("metal",source.metallic)
             finish.set_shader_parameter("rough",source.roughness)
             finish.set_shader_parameter("accent",Color(cfg.accent))
-            finish.set_shader_parameter("amount",cfg.iridescence)
+            finish.set_shader_parameter("amount",0.0 if compare_svg else cfg.iridescence)
             finish.set_shader_parameter("assembling",cfg.particles>0)
             finishes.append(finish)
             part.set_surface_override_material(index,finish)
@@ -158,6 +160,15 @@ void fragment(){
     add_child(cloud)
 
 
+func apply_quality():
+    # Keep gallery thumbnails cheap even when the preview and export are supersampled.
+    var quality = "draft" if still else cfg.quality
+    get_viewport().msaa_3d=Viewport.MSAA_2X if quality=="draft" else Viewport.MSAA_4X
+    get_viewport().scaling_3d_mode=Viewport.SCALING_3D_MODE_BILINEAR
+    get_viewport().scaling_3d_scale=2.0 if quality=="ultra" else 1.0
+    for finish in finishes:
+        finish.set_shader_parameter("filter_highlights",quality!="draft")
+
 func _ready():
     if cfg==null:
         cfg=JSON.parse_string(FileAccess.get_file_as_string("res://settings.json"))
@@ -177,7 +188,8 @@ func _ready():
         setup_mist()
     if cfg.particles > 0 and not still:
         setup_cloud()
-    get_viewport().msaa_3d=Viewport.MSAA_4X
+    # Supersample only the 3D buffer. Movie frames keep their requested size and alpha.
+    apply_quality()
     camera.position.z = 8.0
     camera.fov = 34.0
     add_child(camera)
@@ -233,7 +245,7 @@ func _process(_delta):
         dust.set_shader_parameter("progress",t)
         cloud.visible=t<0.76
     var rig: int=cfg.rigs.find(cfg.lighting)
-    var surface: int=cfg.materials.find(cfg.material)
+    var surface: int=cfg.materials.find("brand" if compare_svg else cfg.material)
     key.light_color=Color.WHITE
     if rig!=0:
         var sweep := smoothstep(.05,.92,t)
@@ -265,13 +277,15 @@ func _process(_delta):
     camera.environment.glow_enabled=surface==5
     camera.environment.glow_intensity=.85
     for finish in finishes:
+        finish.set_shader_parameter("light_offset",Vector2(cfg.lightYaw/90.,cfg.lightPitch/90.))
+        finish.set_shader_parameter("panel_width",cfg.softboxWidth)
         finish.set_shader_parameter("surface",surface)
         finish.set_shader_parameter("rig",rig)
         finish.set_shader_parameter("polish",cfg.polish)
         finish.set_shader_parameter("strength",cfg.intensity)
         finish.set_shader_parameter("base",base)
         finish.set_shader_parameter("accent",accent)
-        finish.set_shader_parameter("amount",cfg.iridescence)
+        finish.set_shader_parameter("amount",0.0 if compare_svg else cfg.iridescence)
         finish.set_shader_parameter("progress",t)
     if cfg.mist > 0:
         mist.set_shader_parameter("progress",t)
@@ -279,6 +293,8 @@ func _process(_delta):
         mist.set_shader_parameter("tint",accent)
         key.light_energy=cfg.keyEnergy*cfg.intensity*(.78+.22*smoothstep(.0,.65,t))
         key.rotation_degrees.y=lerpf(24.,-32.,smoothstep(.0,.85,t))
+    # Apply offsets after all animated rigs, including the mist override.
+    key.rotation_degrees+=Vector3(cfg.lightPitch,cfg.lightYaw,0.)
     studio.update(t,logo)
     if not cfg.edit:
         RenderingServer.force_draw(false)

@@ -1,3 +1,4 @@
+import type { Plan } from './options.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launchChrome, closeChrome } from '../shared/chrome.js';
@@ -45,6 +46,7 @@ export async function writeStage(
   config: Record<string, unknown>,
   size: { width: number; height: number },
   isTransparent: boolean,
+  quality: Plan['quality'],
 ): Promise<void> {
   const tree = await parse(svg, name);
   let shot;
@@ -55,7 +57,7 @@ export async function writeStage(
   }
   const file = (leaf: string) => path.join(folder, leaf);
   writeAssets(folder, shot);
-  fs.writeFileSync(file('settings.json'), JSON.stringify(isTransparent ? { ...shot.settings, transparent: true } : shot.settings));
+  fs.writeFileSync(file('settings.json'), JSON.stringify({ ...shot.settings, transparent: isTransparent, quality }));
   fs.writeFileSync(file('studio_lighting.gd'), lightingScript);
   fs.writeFileSync(file('finish.gdshader'), finishShader);
   fs.writeFileSync(file('stage.gd'), stageScript);

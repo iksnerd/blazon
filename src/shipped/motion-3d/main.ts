@@ -20,7 +20,7 @@ const manifest = {
   title: 'Motion 3D',
   description: 'Render layered logo animations with Godot and Metal on macOS.',
   version: '1.0.0',
-  timeout_ms: 60000,
+  timeout_ms: 360_000,
   env: ['BLAZON_CHROME', 'BLAZON_FFMPEG', 'BLAZON_GODOT', 'HOME', 'TMPDIR'],
 };
 const finding = findingFor(name);
@@ -120,7 +120,7 @@ async function build(text: string) {
     if (config.engine === 'stage') {
       // Explicit options first, then the look's own colors (a Studio save that named them), then the brand's.
       const colors = { accent: accent ?? config.shot!.accent ?? look.accent, background: background ?? config.shot!.background ?? look.surface };
-      await writeStage(folder, name, svgOf(look.logo), { ...config.shot, ...colors }, video, config.transparent);
+      await writeStage(folder, name, svgOf(look.logo), { ...config.shot, ...colors }, video, config.transparent, config.quality);
     } else {
       await raster(look.logo, Math.round(video.width * scale), Math.round(video.height * scale * 0.72), file('logo.png'));
       fs.writeFileSync(
@@ -163,7 +163,7 @@ async function build(text: string) {
       video.formats.map((format) => [video.name + '.' + format, fs.readFileSync(files[format])]),
     );
   } catch (error) {
-    if (error instanceof CaptureTimeout) findings.push(finding('render-timeout', 'error', 'render', timeoutMessage(frames, video.width, video.height)));
+    if (error instanceof CaptureTimeout) findings.push(finding('render-timeout', 'error', 'render', timeoutMessage(frames, video.width, video.height, config.engine === 'stage')));
     else if (error instanceof LogoError)
       findings.push(
         finding(
