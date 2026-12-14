@@ -1,1 +1,0 @@
-The Cinematic Studio inspector has Depth, Bevel and Particles sliders in a new Shape group. A change rebuilds the mesh about 0.4 s after the last move and swaps it into the preview without a restart; Particles shows only in looks that have them, and Save writes the values to `settings.json`.

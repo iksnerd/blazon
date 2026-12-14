@@ -1,1 +1,0 @@
-- Document the `blazon.motion-3d` repeatability limits, the logged-in desktop requirement and Godot's license text, and report a Godot timeout as the `render-timeout` finding.

@@ -1,1 +1,0 @@
-The starter brand book shows specimens on its type, form and motion, icons, diagrams, social and applications pages: the type scale at actual size, shadow and key states, an icon grid, a build-flow diagram, social card previews and application mockups.

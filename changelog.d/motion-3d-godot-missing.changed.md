@@ -1,1 +1,0 @@
-Without Godot, the blazon.motion-3d plugin now answers with a `godot-missing` warning that names the fix and writes no clip, so the rest of the build still succeeds. It was an error that failed the build.

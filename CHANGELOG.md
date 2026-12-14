@@ -6,6 +6,63 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.0 (2026-12-14)
+
+### Added
+
+- Add a `logo-glint` template to `blazon.motion` with an accent edge and a moving highlight.
+- `blazon.motion-3d` has 3D looks beside its three flat presets. `preset` takes
+  `prism`, `monolith` and `genesis`, `finish` takes `brand`, `chrome`, `brushed`,
+  `gold`, `glass` and `neon`, and `lighting`, `polish` and `intensity` adjust
+  them. `settings` takes a `settings.json` saved by the Cinematic Studio, as an
+  absolute path or an object, and renders the same stage. `resolution` takes
+  `720p` or `1080p`. A logo a 3D look cannot extrude gets the new finding
+  `logo-unsupported`. The Studio gains a Look selector, 1080p export (`--hd` on
+  the command line), color, mist and iridescence controls, and a grouped
+  inspector that follows the window size and the display scale.
+- `blazon.motion-3d` takes `transparent: true` for a 3D look (`prism`, `monolith`,
+  `genesis`, a finish or a Studio settings file). The stage draws no backdrop,
+  mist or floor, and the WebM has an alpha channel. It needs `webm` in `formats`;
+  the MP4 stays opaque on the background color.
+- Add the opt-in `blazon.motion-3d` build plugin for customizable logo animations on macOS with Godot and Metal.
+- New shipped plugin `blazon.motion`: renders brand motion video from the
+  brand's tokens, logo and fonts as MP4 and as WebM with an alpha channel. It has
+  five templates, a logo sting, a title card, a lower third, a logo glint and a
+  social video, chosen with `videos`. Every template reveals in a staggered sequence, drifts slowly while
+  it holds, and leaves in the reverse order. It needs Chrome and ffmpeg (`BLAZON_FFMPEG`, else `ffmpeg` on `PATH`).
+- An Agent Skill, `skills/blazon-motion/SKILL.md`, teaches an agent to produce brand motion:
+  the options and findings of `blazon.motion` and `blazon.motion-3d`, the 60 second plugin
+  limit, the Cinematic Studio and its saved `settings.json`, and the programs the plugins need.
+- `blazon.motion` has a fourth template, `social-video`, for feeds: a kinetic
+  headline whose words rise one after another through masks, an accent rule, a
+  subtitle, and the logo as a closing lockup. It is 1080 by 1080 and 6 s by
+  default; `width` and `height` make it vertical (1080 by 1920) or landscape
+  (1920 by 1080), and the text keeps out of the areas the apps of the feeds cover.
+- The Cinematic Studio inspector has Depth, Bevel and Particles sliders in a new Shape group. A change rebuilds the mesh about 0.4 s after the last move and swaps it into the preview without a restart; Particles shows only in looks that have them, and Save writes the values to `settings.json`.
+
+### Changed
+
+- The generated brand book is more polished and carries more of the brand: a larger header lockup with an accent rule, a sidebar head with indexed group labels and a search button on small screens, display-font section headings with part indexes, one page-opener system with a rule, ruler ticks and a page number, a shorter cover on phones, styled code, tables and links with a solid focus ring, and a footer with the logo.
+- The starter brand book shows specimens on its type, form and motion, icons, diagrams, social and applications pages: the type scale at actual size, shadow and key states, an icon grid, a build-flow diagram, social card previews and application mockups.
+- - Document the `blazon.motion-3d` repeatability limits, the logged-in desktop requirement and Godot's license text, and report a Godot timeout as the `render-timeout` finding.
+- Without Godot, the blazon.motion-3d plugin now answers with a `godot-missing` warning that names the fix and writes no clip, so the rest of the build still succeeds. It was an error that failed the build.
+
+### Fixed
+
+- `blazon.motion-3d` no longer writes a blank video in about one build of three:
+  the Godot script minimised a window that was already minimised, which could
+  stop drawing. A clip whose frames are all the same picture is now refused with
+  `render-failed`. The reflection of the `studio` preset and the extruded sides
+  at steep angles are smooth, and the glow of a transparent WebM fades before
+  the left and right frame edges.
+- The flat `eclipse`, `studio` and `minimal` clips of `blazon.motion-3d` no
+  longer keep an accent rim on thin wordmarks once the pose settles, start on a
+  visible logo instead of a fully transparent first frame, and dither the glow so
+  the 8-bit WebM alpha shows no contour bands.
+- The Studio keeps a large preview in a narrow window. Below 900 points wide the
+  inspector sits behind an Inspector button, and a short window with the
+  inspector closed also hides the gallery, so the preview takes the width.
+
 ## 0.15.2 (2026-12-11)
 
 ### Changed
