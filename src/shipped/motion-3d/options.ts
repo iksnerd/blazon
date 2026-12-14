@@ -32,7 +32,7 @@ export const MAX_PIXELS = 1920 * 1080;
 export const STAGE_SECONDS = 4;
 
 const FLAT_ONLY = ['scale', 'angle', 'depth', 'glow', 'orbit', 'sparks', 'reflection', 'sweep'];
-const STAGE_ONLY = ['finish', 'lighting', 'polish', 'intensity'];
+const STAGE_ONLY = ['finish', 'lighting', 'polish', 'intensity', 'keepLogoColor'];
 const MAX_SETTINGS_BYTES = 1_000_000;
 
 export interface Fx {
@@ -114,7 +114,7 @@ function readSettings(value: unknown): { content: Record<string, unknown>; folde
 
 /** The Studio settings of a 3D look, checked as the Studio checks them, with what the plugin's own options take from them. */
 function stageShot(raw: Record<string, unknown>, preset: unknown) {
-  const { finish, lighting, polish, intensity, settings: file } = raw;
+  const { finish, lighting, polish, intensity, keepLogoColor, settings: file } = raw;
   let shot: Record<string, unknown> = {};
   let name = 'turntable';
   const carried: { theme?: unknown; fps?: unknown; resolution?: unknown; quality?: unknown } = {};
@@ -152,6 +152,13 @@ function stageShot(raw: Record<string, unknown>, preset: unknown) {
     }
     if (polish !== undefined) shot.polish = number('polish', polish);
     if (intensity !== undefined) shot.intensity = number('intensity', intensity, 0, 2);
+    if (keepLogoColor !== undefined) {
+      if (typeof keepLogoColor !== 'boolean') throw new OptionError('keepLogoColor must be true or false');
+      // Only the brand finish draws the SVG's own colours, and the prism look lays an iridescent film over them: keeping them means no film.
+      if (keepLogoColor && finish !== undefined && finish !== 'brand')
+        throw new OptionError(`keepLogoColor keeps the colors of the SVG, and the ${String(finish)} finish sets its own. Remove one of them, or use finish brand`);
+      if (keepLogoColor) shot.iridescence = 0;
+    }
   }
   return { shot, name, carried };
 }
@@ -188,6 +195,7 @@ export function settings(raw: unknown): Plan {
     lighting: _l,
     polish: _p,
     intensity: _i,
+    keepLogoColor: _k,
     settings: _s,
     quality: requestedQuality,
     transparent,

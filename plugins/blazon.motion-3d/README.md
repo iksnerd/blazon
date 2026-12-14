@@ -96,7 +96,7 @@ A `finish` changes the material and the light of a 3D look. Use it with a 3D pre
 }
 ```
 
-`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill. `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
+`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill. `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Set `keepLogoColor: true` to take that film off, with `finish: "brand"` or no finish. Check a clip before you ship it when the logo's colour is part of the brand.
 
 ## Use a look you tuned in the Studio
 
@@ -140,6 +140,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. 3D looks only |
 | `lighting` | `classic`, `softbox`, `split` or `halo`. 3D looks only |
 | `polish`, `intensity` | 0 to 1 and 0 to 2. 3D looks only |
+| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Default `false` |
 | `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | `true` draws a 3D look on nothing: no backdrop, mist or floor, and the WebM has an alpha channel. Needs a 3D look and `webm` in `formats`. The MP4, if asked for, is drawn on the background color. Default `false`. 3D looks only |
 | `settings` | The absolute path of a Studio `settings.json` of at most 1 MB, or its content as an object |

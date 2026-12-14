@@ -86,6 +86,17 @@ describe('motion-3d: the 3D looks of the Studio', () => {
     expect([plan.accent, plan.background]).toEqual(['#44CFFF', '#061024']);
     expect(settings({ lighting: 'halo' })).toMatchObject({ engine: 'stage', shot: { lighting: 'halo' }, video: { name: 'turntable' } });
   });
+  it('keepLogoColor takes the iridescent film off prism so the SVG colors stay', () => {
+    expect(settings({ preset: 'prism' }).shot).toMatchObject({ iridescence: 0.85 });
+    expect(settings({ preset: 'prism', keepLogoColor: true }).shot).toMatchObject({ iridescence: 0 });
+    expect(settings({ preset: 'prism', finish: 'brand', keepLogoColor: true }).shot).toMatchObject({ iridescence: 0 });
+    expect(settings({ preset: 'prism', keepLogoColor: false }).shot).toMatchObject({ iridescence: 0.85 });
+  });
+  it('keepLogoColor is refused where it cannot mean anything', () => {
+    expect(refusal({ preset: 'prism', keepLogoColor: 'yes' })).toBe('keepLogoColor must be true or false');
+    expect(refusal({ preset: 'prism', finish: 'gold', keepLogoColor: true })).toMatch(/gold finish sets its own/);
+    expect(refusal({ preset: 'eclipse', keepLogoColor: true })).toMatch(/needs a 3D look/);
+  });
   it('runs at 30 fps for four seconds', () => {
     expect(settings({ preset: 'prism', fps: 30 })).toMatchObject({ frames: 120, shot: { fps: 30 }, video: { fps: 30 } });
     for (const fps of [24, 60]) expect(refusal({ preset: 'prism', fps })).toBe('A 3D look runs at 30 fps here. Remove fps, or render 60 fps in the Cinematic Studio');

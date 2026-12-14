@@ -502,7 +502,7 @@ For a 3D look set `preset` to `prism` (iridescent extrusion), `monolith` (a bloc
 { "preset": "monolith", "finish": "gold", "lighting": "halo", "resolution": "720p" }
 ```
 
-The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill, and `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
+The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` and `titanium` ignore the SVG's fill, and `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Set `keepLogoColor: true` to take that film off, with `finish: "brand"` or no finish. Check a clip before you ship it when the logo's colour is part of the brand.
 
 To tune a look by eye, open the Cinematic Studio, press Save settings, and give the plugin the file: `{ "settings": "/srv/acme/brand/looks/settings.json" }`. The Studio is not in the npm package: it is `scripts/cinematic/` in the [blazon repository](https://github.com/iksnerd/blazon), at the tag of the blazon you run. Clone it, run `npm ci` there, and start it with `node scripts/cinematic/render.mjs <logo.svg> <output-folder> [preset.json] --edit`. Its README has the options. The plugin runs the same stage with the same settings, at 30 fps.
 
@@ -512,6 +512,7 @@ To tune a look by eye, open the Cinematic Studio, press Save settings, and give 
 | `preset` | `eclipse` (default), `studio`, `minimal`, `prism`, `monolith` or `genesis` |
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. With a 3D preset, or alone for a plain turntable. Refused beside a flat preset |
 | `lighting`, `polish`, `intensity` | 3D looks only. `classic`, `softbox`, `split` or `halo`, then 0 to 1 and 0 to 2. They override what the finish sets |
+| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Default `false` |
 | `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | 3D looks only. `true` gives a WebM with an alpha channel. Refused without `webm` in `formats`, and refused beside a flat preset, whose WebM is transparent already. Default `false` |
 | `settings` | The absolute path of a `settings.json` the Studio saved (at most 1 MB), or its content as an object. It holds the whole look, so `preset`, `finish`, `lighting`, `polish` and `intensity` are refused beside it |
