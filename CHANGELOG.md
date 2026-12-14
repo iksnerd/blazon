@@ -6,6 +6,12 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.1 (2026-12-14)
+
+### Fixed
+
+- The release workflow no longer needs ffmpeg: the motion plugins' video tests skip on a runner without it, and BLAZON_REQUIRE_CHROME fails only a missing Chrome.
+
 ## 0.16.0 (2026-12-14)
 
 ### Added
