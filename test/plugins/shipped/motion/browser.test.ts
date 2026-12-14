@@ -6,6 +6,10 @@ import { tempDir } from '../../../support/project';
 import { loadConfig } from '../../../../src/core/config/index.js';
 import { compileBlazonData } from '../../../../src/core/index.js';
 import { buildBrandExport } from '../../../../src/core/brand/export.js';
+import { closeBrowser, launchBrowser } from '../../../support/chrome';
+import { planLook } from '../../../../src/shipped/motion/brand.js';
+import { parseOptions } from '../../../../src/shipped/motion/options.js';
+import { pageHtml } from '../../../../src/shipped/motion/page.js';
 import { NAME } from '../../../../src/shipped/motion/request.js';
 import { exampleProject } from '../../../support/examples';
 import { CHROME, FFMPEG, FFPROBE, plugin, world } from './helpers.js';
@@ -51,6 +55,50 @@ const SMALL = { width: 320, height: 180, fps: 12, duration: 1 };
 const same = (a: string, b: string) => fs.readFileSync(a).equals(fs.readFileSync(b));
 
 describe.skipIf(Boolean(missing))('the motion plugin, in a real browser and a real ffmpeg', () => {
+  it('keeps translucent artwork translucent through the sweep and centers the sting throughout the hold', async () => {
+    const browser = await launchBrowser(CHROME);
+    try {
+      const w = world({ roles: { accent: '#FFFFFF' } });
+      // A white sweep over white must never darken. The opening is wider than the extrusion.
+      fs.writeFileSync(path.join(w.siteDir, w.brand.logo.onDark!), '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><path fill="#fff" fill-opacity=".5" fill-rule="evenodd" d="M0 0H100V100H0Z M35 35H65V65H35Z"/></svg>');
+      const { videos } = parseOptions({ width: 640, height: 360, fps: 30, duration: 4, videos: [{template:'logo-glint'},{template:'logo-sting'}] });
+      for (const video of videos) {
+        const {look}=planLook(w.brand,video,w.siteDir);
+        const page=await browser.newPage({ viewport: {width:video.width,height:video.height} });
+        await page.addInitScript('globalThis.__name = (fn) => fn;');
+        await page.goto('about:blank');
+        await page.setContent(pageHtml(look!,video));
+        const samples=await page.evaluate(async () => {
+          const motion=window as unknown as {__ready: Promise<unknown>; __seek:(seconds:number)=>void};
+          await motion.__ready;
+          const canvas=document.querySelector('canvas')!;
+          const ctx=canvas.getContext('2d')!;
+          return Array.from({length:41},(_,i)=>{
+            motion.__seek((40+i)/30);
+            const row=ctx.getImageData(0,180,640,1).data;
+            let mass=0, moment=0, darkest=255, peak=0;
+            for(let x=0;x<640;x++){
+              const alpha=row[4*x+3]!;
+              mass+=alpha;
+              moment+=(x+.5)*alpha;
+              peak=Math.max(peak,alpha);
+              if(alpha>110) darkest=Math.min(darkest,row[4*x]!);
+            }
+            return { centre:moment/mass, hole:row[320*4+3], darkest, peak };
+          });
+        });
+        for(const sample of samples){
+          expect(sample.hole).toBe(0);
+          expect(sample.peak).toBeGreaterThanOrEqual(126);
+          expect(sample.peak).toBeLessThanOrEqual(130);
+          expect(sample.darkest).toBeGreaterThanOrEqual(250);
+          if(video.template==='logo-sting') expect(Math.abs(sample.centre-320)).toBeLessThan(.1);
+        }
+        await page.close();
+      }
+    } finally { await closeBrowser(browser); }
+  },60_000);
+
   it('renders the logo sting as an MP4 and a WebM with alpha, and the same bytes every time', async () => {
     const w = await exampleWorld();
     const first = render(w, { ...SMALL, videos: [{ template: 'logo-sting' }] });

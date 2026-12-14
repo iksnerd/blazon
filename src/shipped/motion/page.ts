@@ -4,8 +4,8 @@ import { SOCIAL_BODY, SOCIAL_LAYOUT, socialStyle } from './social.js';
 import { timelines } from './timeline.js';
 
 // A video as one page that is a pure function of time: `window.__seek(seconds)` sets every style from the template's pose and nothing else moves.
-// There are no CSS animations or transitions, no requestAnimationFrame and no clock, so the frame at a time is the same on every run. Everything
-// that moves is a size or an offset in whole pixels, never a transform: Chrome rasterizes a transformed layer at a scale that depends on timing,
+// There are no CSS animations or transitions, no requestAnimationFrame and no clock, so the frame at a time is the same on every run. The logos
+// use canvas coordinates and the text uses whole pixel offsets. Both avoid CSS transforms: Chrome rasterizes a transformed layer at a scale that depends on timing,
 // and two runs then differ in a few pixels. Text is set once, before the first frame, by `window.__ready`: it waits for the fonts, checks that the
 // brand's font is the one drawn, and steps the text down in size until it fits its box. A line that slides in does so inside a mask, a box that
 // clips it, so it comes from nowhere rather than from the side of the picture.
@@ -150,78 +150,100 @@ const SCRIPT = String.raw`
     return { title: t, subtitle: s, subMin, titleMin };
   };
 
-  // Stamp the logo silhouette along a short diagonal for depth. Composite the sweep
-  // on the face alone so the holes in the artwork stay transparent.
-  const layoutGlint = () => {
-    const logo = el('logo'), canvas = el('glint');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
+  // Rasterize the small logo region once at double resolution. The output
+  // canvas stays at video size, including for large portrait exports.
+  const layer = (width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas.getContext('2d', { willReadFrequently: true });
+  };
+
+  // Sweep coverage, not paint. Overlapping copies of a translucent logo must
+  // not turn opaque. Leave only the extra coverage needed behind the face.
+  const sideLayer = (source, depth) => {
+    const { width, height } = source.canvas;
+    const edge = layer(width, height);
+    const pixels = source.getImageData(0, 0, width, height);
+    const data = pixels.data;
+    // Scan bottom-up so samples above this row still have their original alpha.
+    for (let y = height - 1; y >= 0; y--) {
+      for (let x = 0; x < width; x++) {
+        const at = (y * width + x) * 4 + 3;
+        const face = data[at];
+        let peak = face;
+        const steps = Math.min(depth, y, width - x - 1);
+        for (let i = 1; i <= steps && peak < 255; i++)
+          peak = Math.max(peak, data[at - i * (width - 1) * 4]);
+        data[at] = face === 255 ? 0 : (peak - face) * 255 / (255 - face);
+      }
+    }
+    edge.putImageData(pixels, 0, 0);
+    edge.globalCompositeOperation = 'source-in';
+    edge.fillStyle = cfg.accent;
+    edge.fillRect(0, 0, width, height);
+    return edge.canvas;
+  };
+
+  const layoutGlint = (logo, ctx) => {
     const scale = Math.min(W * 0.48 / logo.naturalWidth, H * 0.36 / logo.naturalHeight);
     const w = Math.max(1, Math.round(logo.naturalWidth * scale));
     const h = Math.max(1, Math.round(logo.naturalHeight * scale));
     const depth = Math.max(1, Math.round(Math.min(w * 0.06, h * 0.065)));
-    const face = document.createElement('canvas');
-    face.width = w;
-    face.height = h;
-    const f = face.getContext('2d');
-    const edge = document.createElement('canvas');
-    edge.width = w;
-    edge.height = h;
-    const e = edge.getContext('2d');
-    e.drawImage(logo, 0, 0, w, h);
-    e.globalCompositeOperation = 'source-in';
-    e.fillStyle = cfg.accent;
-    e.fillRect(0, 0, w, h);
+    const width = 2 * (w + depth), height = 2 * (h + depth);
+    const source = layer(width, height);
+    source.drawImage(logo, 2 * depth, 0, 2 * w, 2 * h);
+    const edge = sideLayer(source, 2 * depth);
+    const face = layer(width, height);
+    const span = 2 * Math.max(w, h);
     seek = (seconds) => {
       const pose = T['logo-sting'](seconds, cfg.length, cfg.motion);
-      canvas.style.opacity = String(pose.logoOpacity);
       ctx.clearRect(0, 0, W, H);
-      const x = Math.round((W - w + depth) / 2);
-      const y = Math.round((H - h - depth) / 2 + pose.logoDrop * H * 0.04);
-      for (let i = depth; i > 0; i--) ctx.drawImage(edge, x - i, y + i);
-      f.globalCompositeOperation = 'copy';
-      f.drawImage(logo, 0, 0, w, h);
-      f.globalCompositeOperation = 'source-atop';
-      const p = (pose.drift - 0.5) * 3;
-      const span = Math.max(w, h);
-      const mid = w / 2 + p * span;
-      const light = f.createLinearGradient(mid - span * 0.16, h / 2 - span * 0.04, mid + span * 0.16, h / 2 + span * 0.04);
-      light.addColorStop(0, 'transparent');
+      if (!pose.logoOpacity) return;
+      face.globalCompositeOperation = 'copy';
+      face.drawImage(source.canvas, 0, 0);
+      face.globalCompositeOperation = 'source-atop';
+      const mid = 2 * depth + w + (pose.drift - 0.5) * 3 * span;
+      const light = face.createLinearGradient(mid - span * 0.16, h - span * 0.04, mid + span * 0.16, h + span * 0.04);
+      // Fade to the accent at zero alpha so the sweep never mixes in black.
+      light.addColorStop(0, cfg.accent + '00');
       light.addColorStop(0.38, cfg.accent + '99');
       light.addColorStop(0.5, 'white');
       light.addColorStop(0.68, cfg.accent + '55');
-      light.addColorStop(1, 'transparent');
-      f.fillStyle = light;
-      f.fillRect(0, 0, w, h);
-      ctx.drawImage(face, x, y);
+      light.addColorStop(1, cfg.accent + '00');
+      face.fillStyle = light;
+      face.fillRect(0, 0, width, height);
+      face.globalCompositeOperation = 'destination-over';
+      face.drawImage(edge, 0, 0);
+      ctx.globalAlpha = pose.logoOpacity;
+      ctx.drawImage(face.canvas, (W - width / 2) / 2, (H - height / 2) / 2 + pose.logoDrop * H * 0.04, width / 2, height / 2);
     };
   };
 
-  const layoutSting = () => {
+  const layoutSting = (logo, ctx) => {
     const box = { width: Math.round(W * 0.44), height: Math.round(H * 0.3) };
     const gap = Math.round(H * 0.05);
-    // The line is as wide as three fifths of the logo as drawn (the logo is contained in its box), and never narrower than a tenth of the picture
-    const shown = el('logo');
-    const logoWidth = shown.naturalHeight > 0 ? Math.min(box.width, box.height * (shown.naturalWidth / shown.naturalHeight)) : box.width;
-    const line = { width: Math.round(Math.max(W * 0.1, logoWidth * 0.6)), height: Math.max(3, Math.round(H * 0.007)) };
+    const fit = Math.min(box.width / logo.naturalWidth, box.height / logo.naturalHeight);
+    const w = logo.naturalWidth * fit, h = logo.naturalHeight * fit;
+    const source = layer(Math.ceil(2 * w), Math.ceil(2 * h));
+    source.drawImage(logo, 0, 0, source.canvas.width, source.canvas.height);
+    const line = { width: Math.round(Math.max(W * 0.1, w * 0.6)), height: Math.max(3, Math.round(H * 0.007)) };
     const top = Math.round((H - (box.height + gap + line.height)) / 2);
-    const centre = { x: Math.round(W / 2), y: top + Math.round(box.height / 2) };
     const lift = Math.round(H * 0.03);
-    el('line').style.top = px(top + box.height + gap);
-    el('line').style.height = px(line.height);
     seek = (seconds) => {
       const pose = T['logo-sting'](seconds, cfg.length, cfg.motion);
-      const mark = el('mark');
-      // While it holds, the logo slowly grows by 1.5%
+      ctx.clearRect(0, 0, W, H);
+      // Keep fractional dimensions until rasterization. Rounding the width
+      // and the origin independently makes the center jump on odd widths.
       const scale = pose.logoScale * (1 + 0.015 * pose.drift);
-      const width = Math.round(box.width * scale), height = Math.round(box.height * scale);
-      mark.style.opacity = String(pose.logoOpacity);
-      Object.assign(mark.style, { width: px(width), height: px(height), left: px(centre.x - Math.round(width / 2)), top: px(centre.y - Math.round(height / 2) + pose.logoDrop * lift) });
-      const drawn = Math.round(line.width * pose.lineProgress);
-      Object.assign(el('line').style, { opacity: '1', width: px(drawn), left: px(centre.x - Math.round(drawn / 2)) });
+      const width = w * scale, height = h * scale;
+      ctx.globalAlpha = pose.logoOpacity;
+      ctx.drawImage(source.canvas, (W - width) / 2, top + (box.height - height) / 2 + pose.logoDrop * lift, width, height);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = cfg.ink;
+      const drawn = line.width * pose.lineProgress;
+      ctx.fillRect((W - drawn) / 2, top + box.height + gap, drawn, line.height);
     };
-    return undefined;
   };
 
 __SOCIAL__
@@ -230,8 +252,13 @@ __SOCIAL__
     await document.fonts.ready;
     if (cfg.logoOnly) {
       await el('logo').decode();
-      if (cfg.template === 'logo-glint') layoutGlint();
-      else layoutSting();
+      const canvas = el('motion');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingQuality = 'high';
+      const layout = cfg.template === 'logo-glint' ? layoutGlint : layoutSting;
+      layout(el('logo'), ctx);
       seek(0);
       return { fonts: { display: true, body: true }, fits: { title: true, subtitle: true }, sizes: { title: 0, titleMin: 0, subtitle: 0, subtitleMin: 0 } };
     }
@@ -252,6 +279,7 @@ export function pageHtml(look: Look, video: Video): string {
   const cfg = {
     template: video.template,
     accent: look.accent,
+    ink: look.ink ?? look.accent,
     logoOnly: isLogoOnly(video.template),
     width: video.width,
     height: video.height,
@@ -265,8 +293,8 @@ export function pageHtml(look: Look, video: Video): string {
   const ink = look.ink ?? look.accent;
   const logo = look.logo ? `<img id="logo" alt="" src="${html(look.logo)}">` : '';
   const body: Record<Video['template'], string> = {
-    'logo-sting': `<div id="mark"><img id="logo" alt="" src="${html(look.logo ?? '')}"></div><div id="line"></div>`,
-    'logo-glint': `<div hidden>${logo}</div><canvas id="glint"></canvas>`,
+    'logo-sting': `<div hidden>${logo}</div><canvas id="motion"></canvas>`,
+    'logo-glint': `<div hidden>${logo}</div><canvas id="motion"></canvas>`,
     'title-card': `<div id="logoBox">${logo}</div><div id="rule"></div><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div>`,
     'social-video': SOCIAL_BODY.replace('__LOGO__', () => html(look.logo ?? '')),
     'lower-third': `<div id="plate"><div id="titleMask" class="mask"><div id="title" class="line display"></div></div><div id="subMask" class="mask"><div id="subtitle" class="line"></div></div></div>`,
@@ -279,11 +307,10 @@ ${isLogoOnly(video.template) ? '' : look.fonts.map((href) => `<link rel="stylesh
   * { box-sizing: border-box }
   .mask { position: absolute; overflow: hidden }
   .line { position: absolute; left: 0; top: 0; color: ${html(ink)}; margin: 0; padding: 0; font-kerning: normal }
-  #mark { position: absolute; opacity: 0 }
-  #mark img, #logoBox img { display: block; width: 100%; height: 100%; object-fit: contain }
+  #motion { display: block }
+  #logoBox img { display: block; width: 100%; height: 100%; object-fit: contain }
   #logoBox { position: absolute; opacity: 0 }
   #logoBox img { object-position: left center }
-  #line { position: absolute; background: ${html(ink)}; opacity: 0; width: 0 }
   #rule { position: absolute; background: ${html(look.accent)}; width: 0 }
   #plate { position: absolute; overflow: hidden; background: ${html(look.accent)} }${video.template === 'social-video' ? socialStyle(html(ink)) : ''}
 </style></head>
