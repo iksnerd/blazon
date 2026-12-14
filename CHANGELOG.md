@@ -6,6 +6,17 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.3 (2026-12-14)
+
+### Added
+
+- `blazon.motion-3d` and Cinematic Studio smooth curved logos and offer Draft, Studio and Ultra quality with four new finishes.
+  Studio adds interactive lighting, preview zoom and SVG color comparison. The bundled plugin now allows five minutes for rendering and six minutes overall.
+
+### Fixed
+
+- `blazon.motion` keeps translucent logo artwork translucent through the logo glint's sweep, with no dark fringe at the edges, and the logo sting stays centred as it grows and through its hold.
+
 ## 0.16.2 (2026-12-14)
 
 ### Added
