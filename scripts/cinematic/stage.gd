@@ -112,7 +112,8 @@ func setup_cloud():
     var batch := MultiMesh.new()
     batch.transform_format = MultiMesh.TRANSFORM_3D
     batch.mesh = QuadMesh.new()
-    batch.instance_count = int(cfg.particles)
+    # The file is the truth: the editor can move the slider while a new cloud is being made.
+    batch.instance_count = int(points.get_length()/12)
     for i in range(batch.instance_count):
         var target := Vector3(points.get_float(),points.get_float(),points.get_float())
         batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,target))
@@ -275,6 +276,28 @@ func _process(_delta):
     if not cfg.edit:
         RenderingServer.force_draw(false)
         frame += 1
+
+# Put the logo and the cloud of the folder in cfg in place of the ones on stage, keeping the camera, lights and every setting.
+func swap_mesh():
+    var doc := GLTFDocument.new()
+    var state := GLTFState.new()
+    if doc.append_from_file(cfg.get("folder","res://")+"logo.glb", state) != OK:
+        push_error("Could not import logo.glb")
+        return false
+    var next = doc.generate_scene(state)
+    remove_child(logo)
+    logo.queue_free()
+    logo = next
+    add_child(logo)
+    finishes.clear()
+    setup_finish()
+    if cloud != null:
+        cloud.queue_free()
+        cloud = null
+    if cfg.particles > 0 and not still:
+        setup_cloud()
+    refresh_environment()
+    return true
 
 func refresh_environment():
     studio.restore()

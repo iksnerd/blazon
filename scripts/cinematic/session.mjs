@@ -6,11 +6,14 @@ import { prepare, prepareSvg, writeAssets } from './prepare.mjs';
 import { lookSettings, lookOf, LOOK_NAMES } from './looks.mjs';
 import { createImportSource } from './import-source.mjs';
 import { createExportJob } from './export-job.mjs';
+import { MESH_DEFAULTS } from './mesh-core.mjs';
 
 const fields = ['fps', 'angle', 'dolly', 'keyEnergy', 'rimEnergy', 'material', 'lighting', 'polish', 'intensity'];
 // Newer editor fields. An editor that does not send one leaves the base as it was.
 const optional = ['iridescence', 'mist'];
 const colors = ['accent', 'background'];
+/** The mesh settings the editor's sliders start from. */
+const meshValues = ({ config }) => ({ depth: config.depth ?? MESH_DEFAULTS.depth, bevel: config.bevel ?? MESH_DEFAULTS.bevel });
 /** The colors the editor changed from the ones the artwork opened with. An untouched color stays out of the recipe, so a brand keeps supplying it. */
 export function colorEdits(opened, edited) {
   const result = {};
@@ -117,6 +120,7 @@ export function session({ cwd, out, shot, input, settings }) {
       ...next.settings,
       look: lookOf(next.settings),
       lookNames: LOOK_NAMES,
+      ...meshValues(next),
       window: smokeWindow,
       walkthrough,
       uhdTest: !!walkthrough && process.env.BLAZON_SMOKE_UHD === '1',
@@ -128,10 +132,13 @@ export function session({ cwd, out, shot, input, settings }) {
     });
     publish('response.json', { type: 'loaded' });
   }
-  function stageAssets(next, base, name) {
+  function keepAssets(next, base, name) {
     fs.mkdirSync(local('asset-' + revision));
     writeAssets(local('asset-' + revision), next);
     sources.set(revision, { shot: next, settings: base, name });
+  }
+  function stageAssets(next, base, name) {
+    keepAssets(next, base, name);
     publishShot(next, name);
   }
   async function handle(request) {
@@ -148,6 +155,24 @@ export function session({ cwd, out, shot, input, settings }) {
       pruneAssets(request.edited.revision ?? 0);
       revision++;
       stageAssets(next, base, current.name);
+    } else if (request.action === 'remesh') {
+      // The same artwork and look with another depth, bevel or particle count. The editor swaps the mesh in place, so no
+      // settings are published and nothing reloads. The request's own revision stays until the next operation, because the
+      // editor may save before it has read the answer.
+      const opened = request.edited.revision ?? 0;
+      const current = sources.get(opened);
+      if (!current) throw new Error('Unknown artwork revision');
+      const { depth, bevel, particles } = request.edited;
+      const mesh = { depth, bevel, ...(current.shot.config.particles ? { particles } : {}) };
+      const base = { ...current.settings, ...mesh };
+      const { accent, background } = current.shot.settings;
+      const config = { accent, background, ...current.shot.config, ...mesh };
+      if (hdr && config.studio?.hdr) config.studio = { ...config.studio, hdr };
+      const next = await prepareSvg(current.shot.svg, config, true);
+      pruneAssets(opened);
+      revision++;
+      keepAssets(next, base, current.name);
+      publish('response.json', { type: 'remeshed', revision, folder: 'res://asset-' + revision + '/', ...mesh });
     } else if (request.action === 'import') {
       pruneAssets(request.edited.revision ?? 0);
       const overrides = recipe(settings, request.edited, sources.get(request.edited.revision ?? 0)?.shot.settings);
@@ -172,6 +197,7 @@ export function session({ cwd, out, shot, input, settings }) {
     ...shot.settings,
     look: lookOf(shot.settings),
     lookNames: LOOK_NAMES,
+    ...meshValues(shot),
     narrow: shot.settings.smoke && process.env.BLAZON_NARROW === '1',
     window: smokeWindow,
     walkthrough,

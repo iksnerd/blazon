@@ -134,3 +134,53 @@ test('a look switch prepares the artwork in hand again, keeps the palette and a 
   assert.deepEqual([saved.particles, saved.mist, saved.depth, saved.accent, saved.background, saved.resolution], [50000, 0.3, 5, '#112233', '#0a0a0a', '1080p']);
   assert.equal(fs.readFileSync(path.join(out, 'logo.svg'), 'utf8'), shot.svg);
 });
+
+test('a remesh builds the same artwork again with the new depth, bevel and particles, and a save carries them', async (t) => {
+  const { cwd, input, out } = fixture(t);
+  const settings = { particles: 2000, accent: '#112233' };
+  const shot = await prepare(input, settings, true);
+  writeAssets(cwd, shot);
+  const studio = session({ cwd, out, input, shot, settings });
+  t.after(() => studio.close());
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(cwd, name), 'utf8'));
+  async function send(request) {
+    const response = path.join(cwd, 'response.json');
+    fs.writeFileSync(path.join(cwd, 'request.json'), JSON.stringify(request));
+    for (let i = 0; i < 400 && !fs.existsSync(response); i++) await wait(10);
+    const result = read('response.json');
+    fs.unlinkSync(response);
+    return result;
+  }
+  const opened = read('settings.json');
+  assert.deepEqual([opened.depth, opened.bevel], [5, 0.18]);
+  const before = fs.readFileSync(path.join(cwd, 'logo.glb'));
+  const reply = await send({ action: 'remesh', edited: { ...opened, depth: 9, bevel: 0.3, particles: 3000 } });
+  assert.deepEqual(reply, { type: 'remeshed', revision: 1, folder: 'res://asset-1/', depth: 9, bevel: 0.3, particles: 3000 });
+  assert.notDeepEqual(fs.readFileSync(path.join(cwd, 'asset-1', 'logo.glb')), before);
+  assert.equal(fs.statSync(path.join(cwd, 'asset-1', 'points.bin')).size, 3000 * 12);
+  assert.equal(read('settings.json').revision, undefined);
+  const refused = await send({ action: 'remesh', edited: { ...opened, revision: 1, depth: 1, bevel: 0.6, particles: 3000 } });
+  assert.equal(refused.type, 'error');
+  assert.match(refused.message, /Depth must exceed twice the bevel/);
+  assert.equal((await send({ action: 'remesh', edited: { ...opened, revision: 1, depth: 6, bevel: 0.2, particles: 3000 } })).revision, 2);
+  assert.equal(fs.existsSync(path.join(cwd, 'asset-1')), true);
+  studio.save({ ...opened, revision: 2, fps: 30 });
+  const saved = read('out/settings.json');
+  assert.deepEqual([saved.depth, saved.bevel, saved.particles], [6, 0.2, 3000]);
+});
+
+test('a remesh of a look without particles leaves particles out', async (t) => {
+  const { cwd, input, out } = fixture(t);
+  const shot = await prepare(input, {}, true);
+  writeAssets(cwd, shot);
+  const studio = session({ cwd, out, input, shot, settings: {} });
+  t.after(() => studio.close());
+  const response = path.join(cwd, 'response.json');
+  fs.writeFileSync(
+    path.join(cwd, 'request.json'),
+    JSON.stringify({ action: 'remesh', edited: { ...JSON.parse(fs.readFileSync(path.join(cwd, 'settings.json'), 'utf8')), depth: 8, particles: 9000 } }),
+  );
+  for (let i = 0; i < 400 && !fs.existsSync(response); i++) await wait(10);
+  assert.deepEqual(JSON.parse(fs.readFileSync(response, 'utf8')), { type: 'remeshed', revision: 1, folder: 'res://asset-1/', depth: 8, bevel: 0.18 });
+  assert.equal(fs.existsSync(path.join(cwd, 'asset-1', 'points.bin')), false);
+});

@@ -88,8 +88,11 @@ function visibleShapes(layers) {
   return layers;
 }
 
+/** What a shot's depth and bevel are when its settings leave them out. */
+export const MESH_DEFAULTS = Object.freeze({ depth: 5, bevel: 0.18 });
+
 /** Throws when the mesh settings cannot give a solid. Runs before the artwork is parsed. */
-export function checkMesh({ depth = 5, bevel = 0.18, metalness = 0.72, roughness = 0.25 } = {}) {
+export function checkMesh({ depth = MESH_DEFAULTS.depth, bevel = MESH_DEFAULTS.bevel, metalness = 0.72, roughness = 0.25 } = {}) {
   for (const [key, value] of Object.entries({ depth, bevel, metalness, roughness })) {
     if (!Number.isFinite(value) || value < 0) throw new Error('Invalid ' + key);
   }
@@ -97,7 +100,7 @@ export function checkMesh({ depth = 5, bevel = 0.18, metalness = 0.72, roughness
 }
 
 /** The centered, extruded group for the paths SVGLoader read. */
-export function build(paths, { depth = 5, bevel = 0.18, metalness = 0.72, roughness = 0.25 } = {}) {
+export function build(paths, { depth = MESH_DEFAULTS.depth, bevel = MESH_DEFAULTS.bevel, metalness = 0.72, roughness = 0.25 } = {}) {
   checkMesh({ depth, bevel, metalness, roughness });
   const group = new Group();
   const layers = [];

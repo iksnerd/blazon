@@ -380,6 +380,16 @@ func _ready():
     var camera=section("Camera")
     for spec in [["angle","Turn (°)",-80,80,1],["dolly","Dolly",0,2,.05]]:
         parameter(camera,spec)
+    var shape=section("Shape")
+    for spec in [["depth","Depth",1,12,.1],["bevel","Bevel",0,.4,.01],["particles","Particles",1000,100000,1000]]:
+        parameter(shape,spec)
+        sliders[spec[0]].value_changed.connect(func(_value):remesh_timer.start())
+        meshed[spec[0]]=cfg[spec[0]]
+    # Particles exist only in the looks that draw them; switching look reloads the scene, which runs this again.
+    sliders.particles.get_parent().visible=cfg.particles>0
+    add_child(remesh_timer)
+    remesh_timer.one_shot=true
+    remesh_timer.timeout.connect(remesh)
     var effects=section("Effects")
     for spec in [["iridescence","Iridescence",0,1,.01],["mist","Mist",0,1,.01]]:
         parameter(effects,spec)
@@ -588,7 +598,7 @@ var row:=HBoxContainer.new()
 var groups := {}
 var lanes := 0
 # Which groups share a column of the inspector, for one, two and three columns of about the same height.
-const LANES := {1:[["Look","Finish and light","Camera","Effects","Colours","Output"]],2:[["Look","Camera","Effects","Output"],["Finish and light","Colours"]],3:[["Look","Camera","Colours"],["Finish and light"],["Effects","Output"]]}
+const LANES := {1:[["Look","Finish and light","Camera","Shape","Effects","Colours","Output"]],2:[["Look","Camera","Shape","Effects","Output"],["Finish and light","Colours"]],3:[["Look","Camera","Shape","Colours"],["Finish and light"],["Effects","Output"]]}
 var gallery:=HBoxContainer.new()
 var actions:=HBoxContainer.new()
 var title_label:Label
@@ -605,6 +615,9 @@ var environment_toggle:=CheckButton.new()
 var inspector_toggle:=Button.new()
 var operation:=""
 var progress:=0.
+var remesh_timer:=Timer.new()
+# The depth, bevel and particle count of the mesh on screen: what the sliders go back to when a rebuild fails.
+var meshed := {}
 
 # The tile size and the preview height that fit a column `width` wide when `reserve` points below stay free.
 func fit(width, tall, reserve, has_strip):
@@ -748,6 +761,16 @@ func drop_files(files):
     else:
         notify("Drop one SVG or brand.json")
 
+func remesh():
+    if operation!="":
+        remesh_timer.start()
+        return
+    var changed=false
+    for field in meshed:
+        changed=changed or not is_equal_approx(cfg[field],meshed[field])
+    if changed:
+        submit({"action":"remesh","edited":cfg})
+
 func import_path(path):
     if operation!="":
         return
@@ -773,10 +796,11 @@ func submit(request):
         notify("Could not send request")
         return
     operation=request.action
+    set_shape_busy(operation=="remesh")
     browse.disabled=true
     export_button.disabled=operation!="export"
     show_export()
-    notify({"import":"Preparing artwork…","look":"Preparing the %s look…" % request.get("name",""),"export":"Rendering %s at %d fps…" % [segments.resolution[picked("resolution")].text,cfg.fps],"cancel":"Cancelling…"}[operation])
+    notify({"import":"Preparing artwork…","look":"Preparing the %s look…" % request.get("name",""),"export":"Rendering %s at %d fps…" % [segments.resolution[picked("resolution")].text,cfg.fps],"remesh":"Rebuilding the mesh…","cancel":"Cancelling…"}[operation])
 
 func receive():
     if operation=="" or FileAccess.file_exists("res://request.json") or not FileAccess.file_exists("res://response.json"):
@@ -790,18 +814,43 @@ func receive():
             notify("Rendering %s at %d fps   %d%%" % [segments.resolution[picked("resolution")].text,cfg.fps,int(progress*100)])
             show_export()
         return
+    var was=operation
     operation=""
+    set_shape_busy(false)
     browse.disabled=false
     export_button.disabled=false
     show_export()
     match reply.type:
+        "remeshed":
+            cfg.revision=reply.revision
+            cfg.folder=reply.folder
+            if preview.swap_mesh():
+                for field in meshed:
+                    meshed[field]=reply[field] if reply.has(field) else meshed[field]
+                notify("Mesh rebuilt")
+            else:
+                notify("Could not load the new mesh")
+                restore_mesh()
+            remesh()
         "loaded": get_tree().call_deferred("reload_current_scene")
         "done": notify("Saved %s in %s" % [reply.file.get_file(),reply.file.get_base_dir()])
         "cancelled": notify("Export cancelled")
         "error":
             notify(reply.message)
+            if was=="remesh":
+                restore_mesh()
             if cfg.has("lookNames"):
                 mark("look",cfg.lookNames.find(cfg.look))
+
+# A dim group and a heading that says why, while the Node side builds the mesh.
+func set_shape_busy(busy):
+    groups["Shape"].modulate=Color(1,1,1,.5) if busy else Color.WHITE
+    groups["Shape"].get_child(0).text="SHAPE   REBUILDING…" if busy else "SHAPE"
+
+func restore_mesh():
+    for field in meshed:
+        cfg[field]=meshed[field]
+        sliders[field].set_value_no_signal(meshed[field])
 
 func capture():
     get_viewport().get_texture().get_image().save_png("res://editor.png")
