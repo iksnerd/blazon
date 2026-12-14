@@ -4,6 +4,14 @@ Turn a brand’s logo into a short animated reveal during `blazon build`. The pl
 
 Choose **MP4** for a finished video with a solid background or **WebM** for a transparent overlay. By default, you get both. A flat preset's WebM has an alpha channel. A 3D look has a lit backdrop, so its WebM is opaque and is not an overlay unless you set `transparent` to `true`.
 
+## Install and first run
+
+Install blazon in the project, not globally: `npm install --save-dev @iksnerd/blazon`. Run it as `npx blazon <command>`. Without a local install, `npx blazon` fetches an unrelated package of that name.
+
+1. Add the plugin to `plugins` in `blazon.json`, with the variables it may read in `env`.
+2. Run `npx blazon doctor`. It reports whether Chrome, Godot (the release this plugin is written for) and ffmpeg are found, with a fix line for each one that is missing. A missing Chrome or ffmpeg fails the check (exit 1); a missing Godot is a warning, because the build still passes and writes no 3D clip.
+3. Run `npx blazon build`. The files are written to `<tokensOutDir>/blazon.motion-3d/` (`dist/tokens/blazon.motion-3d/` by default), and the build prints a line naming them.
+
 ## Before you start
 
 - Use a logged-in macOS desktop with Metal, Godot 4.7.2, Google Chrome and FFmpeg. The plugin needs a logged-in desktop with Metal. A locked screen, a session with no logged-in desktop and an SSH session have not been tested.
@@ -160,8 +168,11 @@ Chrome rasterizes the logo offline. Godot receives a PNG and shot parameters in 
 
 **What is and is not repeatable.** The flat presets have no random seed, and the particles of `genesis` come from a fixed seed. Sparks and light come from the frame position, so the same options and artwork ask Godot for the same frames: a fixed frame count at a fixed frame rate, drawn on a transparent background and saved as a PNG sequence that FFmpeg encodes. Byte-identical files are not promised. GPU and driver differences can change pixels. Whether two runs on one machine decode to identical frames is not tested.
 
-## Development
+## Development (a blazon source checkout only)
 
-Edit [the plugin source](../../src/shipped/motion-3d/) and run `npm run build:plugins` from the repository root to regenerate the bundle and its lock entry. Run `npm run test:files -- test/plugins/shipped/motion-3d.test.ts test/plugins/shipped/motion-3d-looks.test.ts` to check preset defaults, the 3D looks and option validation. The 3D looks bundle the Studio’s stage from `scripts/cinematic/`, so a change there changes this plugin.
+This section is for people changing blazon. An installed package has no `src/` or `scripts/` folder, so none of it applies there.
+
+
+Edit the plugin source (`src/shipped/motion-3d/` in the [blazon repository](https://github.com/iksnerd/blazon)) and run `npm run build:plugins` from the repository root to regenerate the bundle and its lock entry. Run `npm run test:files -- test/plugins/shipped/motion-3d.test.ts test/plugins/shipped/motion-3d-looks.test.ts` to check preset defaults, the 3D looks and option validation. The 3D looks bundle the Studio’s stage from `scripts/cinematic/`, so a change there changes this plugin.
 
 See the [shipped plugins manual](../../docs/manual/14-shipped-plugins.md#blazonmotion-3d) for project configuration.

@@ -1,5 +1,7 @@
 # Working on blazon.motion-3d
 
+**Installed from npm? Stop here: nothing in this file applies to you.** It is for changing blazon itself in a source checkout, where `src/` and `scripts/` exist. The npm package has neither. To use the plugin, read [README.md](README.md).
+
 This directory contains the shipped plugin package. Read [README.md](README.md) for user-facing examples. Run commands from the repository root.
 
 ## Where to make changes
