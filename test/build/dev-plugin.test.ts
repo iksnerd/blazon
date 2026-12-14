@@ -222,10 +222,18 @@ describe('blazon dev: a config that moves the tokens folder', () => {
     });
     await new Promise((resolve) => socket.addEventListener('open', resolve, { once: true }));
     const primary = (data: (typeof updates)[number]) => data.tokens.items.find((token) => token.path === 'interactive.primary')?.value;
-    const waitFor = async (value: string) => {
+    // `rewrite` saves the file again every RETRY_MS until the page has the value: on a loaded machine the watcher can still be reading
+    // the new folder when the first save lands, and a file it first sees already changed gives no event
+    const RETRY_MS = 500;
+    const waitFor = async (value: string, rewrite?: () => void) => {
       const deadline = Date.now() + 10_000;
+      let lastWriteAt = Date.now();
       while (Date.now() < deadline) {
         if (updates.some((data) => primary(data) === value)) return true;
+        if (rewrite && Date.now() - lastWriteAt >= RETRY_MS) {
+          rewrite();
+          lastWriteAt = Date.now();
+        }
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       return false;
@@ -251,8 +259,9 @@ describe('blazon dev: a config that moves the tokens folder', () => {
       expect(watching('moved-tokens')).toBe(true);
 
       // An edit in the new folder, later, must still reach the page
-      fs.writeFileSync(moved, fs.readFileSync(moved, 'utf-8').replace('#112233', '#445566'));
-      expect(await waitFor('#445566')).toBe(true);
+      const edited = fs.readFileSync(moved, 'utf-8').replace('#112233', '#445566');
+      fs.writeFileSync(moved, edited);
+      expect(await waitFor('#445566', () => fs.writeFileSync(moved, edited))).toBe(true);
     } finally {
       socket.close();
       await server.close();

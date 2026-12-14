@@ -84,7 +84,7 @@ A `finish` changes the material and the light of a 3D look. Use it with a 3D pre
 }
 ```
 
-`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material: only `finish: "brand"` keeps the colours of the SVG. A look such as `prism` adds an iridescent sheen, and a white logo can end up off-white. Check a clip before you ship it when the logo's colour is part of the brand.
+`lighting`, `polish` and `intensity` override what the finish sets. The brand’s accent and background colors apply to every look, and `accent` and `background` override them. The logo is lit, so its colour on screen depends on the material. Only `finish: "brand"` used without a 3D preset keeps the colours of the SVG. `chrome`, `brushed`, `gold`, `glass` and `neon` ignore the SVG's fill. `prism` sets an iridescent film that tints the logo even beside `finish: "brand"`, so a white logo can end up pale lilac or grey-teal. Check a clip before you ship it when the logo's colour is part of the brand.
 
 ## Use a look you tuned in the Studio
 
