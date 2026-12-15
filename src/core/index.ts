@@ -84,7 +84,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
   const compiled = refused('resolver')
     ? { tokens: resolveTokenTree(emptyTree, config.cssPrefix), resolved: [] }
     : resolverExists
-      ? compileWithResolver(resolverPath, cwd, config.cssPrefix, config.contextSelectors)
+      ? compileWithResolver(resolverPath, cwd, config.cssPrefix, config.contextSelectors, config.combinations)
       : { tokens: resolveTokenTree(refused('tokensDir') ? emptyTree : loadTokenTree(tokensDirPath, cwd), config.cssPrefix), resolved: [] };
   const resolvedTokens = compiled.tokens;
   const missingResolver: Finding[] =

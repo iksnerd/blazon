@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { blazon } from '../support/blazon-src';
+import { combinationsProject } from '../support/combinations-project';
 import { surfaceProject } from '../support/surface-project';
 
 // `can`, `get`, `list` and `contrast` with --context <modifier>=<name>: any context of any resolver modifier, one at a time.
@@ -68,8 +69,12 @@ describe('--context refusals', () => {
     refused(['--theme', 'dark', '--context', 'surface=landing'], /--theme and --context/);
   }, 120_000);
 
-  it('refuses a repeated --context: combinations are not compiled', () => {
-    refused(['--context', 'surface=landing', '--context', 'theme=dark'], /combinations of contexts are not compiled; ask about one context at a time/);
+  it('refuses a combination the brand does not declare', () => {
+    refused(['--context', 'surface=landing', '--context', 'theme=dark'], /no combination "surface=landing,theme=dark".*This brand declares none/);
+  }, 120_000);
+
+  it('refuses two values for one modifier', () => {
+    refused(['--context', 'theme=dark', '--context', 'theme=light'], /names modifier "theme" more than once/);
   }, 120_000);
 
   it('refuses an unknown modifier and lists the valid pairs', () => {
@@ -90,5 +95,37 @@ describe('--context refusals', () => {
       expect(ran.status, args.join(' ')).toBe(2);
       expect(ran.stderr).toContain('"surface=app", "surface=landing"');
     }
+  }, 120_000);
+});
+
+describe('--context repeated, one per modifier', () => {
+  const combos = combinationsProject();
+  const both = ['--context', 'theme=dark', '--context', 'product=mobile'];
+  const cta = (token: { value: string; context: string }) => [token.value, token.context];
+
+  it('get resolves the declared combination, not the mobile block alone', () => {
+    expect(cta(json('get', 'color.cta', combos, ...both).token)).toEqual(['#66aaff', 'theme=dark,product=mobile']);
+    expect(cta(json('get', 'color.cta', combos, '--context', 'product=mobile').token)[0]).toBe('#0055ff');
+  }, 120_000);
+
+  it('the order of the flags does not matter', () => {
+    expect(json('get', 'color.cta', combos, '--context', 'product=mobile', '--context', 'theme=dark').token.value).toBe('#66aaff');
+  }, 120_000);
+
+  it('can, list and contrast take the combination too', () => {
+    expect(json('can', 'color.ink', 'color.paper', combos, ...both)).toMatchObject({ allowed: true, context: 'theme=dark,product=mobile' });
+    const list = json('list', 'color', combos, ...both);
+    expect(list.context).toBe('theme=dark,product=mobile');
+    expect(list.tokens.find((t: { path: string }) => t.path === 'color.cta')).toMatchObject({ value: '#66aaff' });
+    expect(json('contrast', 'color.ink', 'color.paper', combos, ...both).context).toBe('theme=dark,product=mobile');
+  }, 120_000);
+
+  it('refuses a combination the brand did not declare, and says which it has', () => {
+    const ran = blazon('get', 'color.cta', combinationsProject({}), ...both);
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toMatch(/no combination "theme=dark,product=mobile".*This brand declares none/);
+    const other = blazon('get', 'color.cta', combos, '--context', 'theme=dark', '--context', 'product=kiosk');
+    expect(other.status).toBe(2);
+    expect(other.stderr).toContain('no context "product=kiosk"');
   }, 120_000);
 });

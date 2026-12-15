@@ -23,17 +23,25 @@ export async function readBrand(dir: string): Promise<{ config: BlazonConfig; da
 }
 
 /**
- * The one context a read command was asked about, from `--theme <name>` (which is `--context theme=<name>`) and `--context <modifier>=<name>`; undefined when
- * neither was typed. Both together, a repeated `--context` and a value that is not `modifier=name` are wrong uses of the command line. Whether the context
+ * The context a read command was asked about, from `--theme <name>` (which is `--context theme=<name>`) and `--context <modifier>=<name>`; undefined when
+ * neither was typed, and a list when `--context` was repeated, one per modifier. Both together, two values for one modifier and a value that is not `modifier=name`
+ * are wrong uses of the command line. Whether the context
  * exists is for the read to say, with the same refusal for a theme and any other context.
  */
-export function readContext(theme: unknown, context: unknown): ReadContext | undefined {
+export function readContext(theme: unknown, context: unknown): ReadContext | ReadContext[] | undefined {
   if (theme !== undefined && context !== undefined)
     throw new UsageError('--theme and --context both name a context; give one. --theme dark is --context theme=dark.', undefined, 'conflicting-options');
   if (theme !== undefined) return { modifier: THEME_MODIFIER, name: String(theme) };
   if (context === undefined) return undefined;
-  if (Array.isArray(context))
-    throw new UsageError('combinations of contexts are not compiled; ask about one context at a time, with one --context.', undefined, 'invalid-option-value');
+  if (!Array.isArray(context)) return oneContext(context);
+  const contexts = context.map(oneContext);
+  const repeated = contexts.find((one, i) => contexts.findIndex((other) => other.modifier === one.modifier) !== i);
+  if (repeated)
+    throw new UsageError(`--context names modifier "${repeated.modifier}" more than once; a combination takes one context of each modifier.`, undefined, 'invalid-option-value');
+  return contexts;
+}
+
+function oneContext(context: unknown): ReadContext {
   const text = String(context);
   const at = text.indexOf('=');
   const [modifier, name] = at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];

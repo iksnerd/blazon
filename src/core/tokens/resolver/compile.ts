@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Finding, ParsedTokens, TokenContext, TokenItem } from '../../../types/index.js';
+import type { Finding, ParsedTokens, TokenCombination, TokenContext, TokenItem } from '../../../types/index.js';
 import { stripBom } from '../key-lines.js';
 import { loadTokenDocuments } from '../merge.js';
 import { resolveTokenTree } from '../resolve.js';
-import { parseResolver, ResolverError, type Resolver } from './parse.js';
+import { parseResolver, ResolverError, type ModifierDef, type Resolver } from './parse.js';
 import { SourceReader, type Selection } from './sources.js';
 import { finding } from '../../checker/catalogue.js';
 import { contextRemovals } from '../contexts.js';
@@ -37,6 +37,62 @@ function metadataOnly(a: TokenItem | undefined, b: TokenItem): boolean {
   return a !== undefined && !differs(a, b) && metadata(a) !== metadata(b);
 }
 
+/** Every way to pick one non-default context from each modifier, as modifier and context pairs. */
+function choices(modifiers: readonly ModifierDef[]): { modifier: string; context: string }[][] {
+  return modifiers.reduce<{ modifier: string; context: string }[][]>(
+    (picked, modifier) =>
+      picked.flatMap((chosen) =>
+        Object.keys(modifier.contexts)
+          .filter((context) => context !== modifier.default)
+          .map((context) => [...chosen, { modifier: modifier.name, context }]),
+      ),
+    [[]],
+  );
+}
+
+/**
+ * The combinations `blazon.json` declares, each resolved together for every choice of one non-default context per modifier (a default context adds
+ * nothing to the defaults, so a choice with one is the other contexts' own block). A block only lists the tokens that differ from what the single-context
+ * blocks give when they all apply, in the order `theme.css` writes them, so the combination's block repeats nothing and still wins on specificity.
+ * A list that names no modifier of the resolver is a `config-invalid` finding on its index and compiles to nothing.
+ */
+function compileCombinations(
+  declared: readonly (readonly string[])[],
+  resolver: Resolver,
+  base: ParsedTokens,
+  singles: readonly TokenContext[],
+  compile: (selection: Selection) => ParsedTokens,
+  defaults: Selection,
+  selectors: Record<string, string> | undefined,
+  problems: Finding[],
+): TokenCombination[] {
+  const seen = new Set<string>();
+  return declared.flatMap((names, index) => {
+    if (names.length === 0) return [];
+    const unknown = names.find((name) => !resolver.modifiers.some((m) => m.name === name));
+    if (unknown !== undefined) {
+      const known = resolver.modifiers.map((m) => `"${m.name}"`).join(', ');
+      problems.push(
+        finding('config-invalid', {
+          path: `combinations[${index}]`,
+          message: `combinations[${index}] names "${unknown}", which is not a modifier of the resolver. The modifiers are ${known || 'none: the brand has no resolver modifiers'}`,
+        }),
+      );
+      return [];
+    }
+    return choices(resolver.modifiers.filter((m) => names.includes(m.name))).flatMap((pick): TokenCombination[] => {
+      const selector = pick.map((p) => selectorFor(p.modifier, p.context, selectors)).join('');
+      if (seen.has(selector)) return [];
+      seen.add(selector);
+      const cascade = new Map(base.byPath);
+      for (const single of singles.filter((s) => pick.some((p) => p.modifier === s.modifier && p.context === s.context)))
+        for (const token of single.tokens) cascade.set(token.path, token);
+      const together = compile({ ...defaults, ...Object.fromEntries(pick.map((p) => [p.modifier, p.context])) });
+      return [{ contexts: pick, selector, tokens: together.items.filter((t) => differs(cascade.get(t.path), t)) }];
+    });
+  });
+}
+
 /** `collected` is what the reader already found in token files before the resolver failed: those findings are still true. */
 function invalid(file: string, message: string, collected: Finding[] = []): ContextCompilation {
   const problems: Finding[] = [finding('resolver-invalid', { path: path.basename(file), message }), ...collected];
@@ -48,7 +104,13 @@ function invalid(file: string, message: string, collected: Finding[] = []): Cont
  * token set, and each other context is resolved with one modifier changed at a time. Spec violations
  * become `resolver-invalid` errors rather than exceptions, like every other token problem.
  */
-export function compileWithResolver(file: string, root: string, cssPrefix: string, selectors?: Record<string, string>): ContextCompilation {
+export function compileWithResolver(
+  file: string,
+  root: string,
+  cssPrefix: string,
+  selectors?: Record<string, string>,
+  combinations: readonly (readonly string[])[] = [],
+): ContextCompilation {
   let resolver: Resolver;
   let reader: SourceReader;
   try {
@@ -91,7 +153,17 @@ export function compileWithResolver(file: string, root: string, cssPrefix: strin
       contexts: Object.keys(m.contexts),
       ...(m.description && { description: m.description }),
     }));
-    return { tokens: { ...base, contexts: resolved.map((r) => r.context), modifiers }, resolved };
+    const joined = compileCombinations(
+      combinations,
+      resolver,
+      base,
+      resolved.map((r) => r.context),
+      compile,
+      defaults,
+      selectors,
+      base.problems,
+    );
+    return { tokens: { ...base, contexts: resolved.map((r) => r.context), ...(joined.length > 0 && { combinations: joined }), modifiers }, resolved };
   } catch (err) {
     if (err instanceof ResolverError) return invalid(file, err.message, reader.problems);
     throw err;

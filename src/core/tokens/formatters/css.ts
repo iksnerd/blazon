@@ -46,6 +46,12 @@ export function formatCssTokens(parsed: ParsedTokens, options: CssFormatterOptio
     if (context.tokens.length === 0) continue;
     lines.push(`/* ${comment(context.modifier)}: ${comment(context.context)} */`, `${context.selector} {`, ...context.tokens.flatMap((t) => declarations(t, false)), '}', '');
   }
+  // One block per declared combination, selected by all its attributes at once, so it outranks each block alone
+  for (const combination of parsed.combinations ?? []) {
+    if (combination.tokens.length === 0) continue;
+    const label = combination.contexts.map((c) => `${comment(c.modifier)}: ${comment(c.context)}`).join(' + ');
+    lines.push(`/* ${label} */`, `${combination.selector} {`, ...combination.tokens.flatMap((t) => declarations(t, false)), '}', '');
+  }
   return lines.join('\n');
 }
 

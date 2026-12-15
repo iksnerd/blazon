@@ -30,8 +30,23 @@ By default it is `blazon.resolver.json` in the project folder. Set `resolver` in
 - **To change only what a token says, write the token again with its `$value`.** A fragment with no `$value` is a group, not a token, and replaces the token. Restating a token with the same value and another `$description`, `$deprecated`, extension or alias (pointing at another token that holds the same value) is a change to how it is described or written, not to its value: the context's `tokens.<modifier>.<context>.json` carries it, the brand book shows it with the context chosen, `brand.json` lists it under `metadataChanges`, and the CSS block is unchanged.
 - **You write only what changes.** A file such as `tokens/locale/ja.json` can hold just `{ "font": { "family": { "body": { "$value": "Kinto" } } } }`. Every text style that uses that family differs in `ja` too, and blazon finds them for you.
 - **A context can leave a token out.** A context that replaces the default's set instead of adding to it, such as a locale with only its own tokens, does not have the default's other tokens. They are in the context's `removed` list in `brand.json`, left out of its `tokens.<modifier>.<context>.json`, and `blazon get`, `can` and `list` with `--theme` treat them as not there. CSS cannot take a custom property away, so the context's CSS block writes nothing for a removed token and the default's value still applies under its selector; `tokens.ts` has no entry for it either. Put a value in the context if the CSS must differ. `blazon check` says so once for each context that removes tokens, as the info finding `context-css-unchanged`: it lists the first five paths and never fails the check.
-- **Combinations are not compiled.** Japanese and dark at once is not a context of its own. Both blocks apply in the browser, and where they set the same variable the CSS cascade decides. The brand book with two contexts chosen shows each token with every change either makes, a value from one and a description from the other.
+- **Combinations are compiled only when you declare them.** Japanese and dark at once is not a context of its own unless `combinations` in `blazon.json` lists the two modifiers ([Combinations](#combinations)). Without it, both blocks apply in the browser, and where they set the same variable the CSS cascade decides. The brand book with two contexts chosen shows each token with every change either makes, a value from one and a description from the other.
 - **The check runs in every context.** A finding that only occurs in one is tagged with it.
+
+## Combinations
+
+A `product` context cannot carry values that differ between light and dark if blazon only resolves one modifier at a time. To compile a pair, list the modifiers in `blazon.json`:
+
+```json
+{ "combinations": [["theme", "product"]] }
+```
+
+- **Each list names at least two different modifiers of the resolver.** A list with fewer than two, a repeated name, or a name that is not a modifier is a `config-invalid` error on `combinations[n]`.
+- **blazon resolves every choice of one non-default context from each listed modifier together**, in the resolver's own order. With `theme` (`light`, `dark`) and `product` (`web`, `mobile`, `landing`), where `web` is the default, that is `dark` with `mobile` and `dark` with `landing`. A default context adds nothing to the defaults, so a choice that includes one is just the other contexts' own block.
+- **Each choice gets one extra block in `theme.css`**, after every single-context block, selected by all the attributes at once: `[data-theme="dark"][data-product="mobile"]`. Each part comes from that modifier's own `contextSelectors` entry. The block has more specificity than either block alone, so the order of blocks does not decide.
+- **The block holds only the tokens whose value differs from what the single-context blocks give when they all apply.** A combination that changes nothing writes no block.
+- **Only the CSS block is new.** `tokens.ts`, `tokens.json`, the per-context DTCG files, `brand.json`, `blazon check` and the brand book do not know about combinations.
+- **The read commands do.** Repeat `--context`, once per modifier: `blazon get color.cta --context theme=dark --context product=mobile`. The combination must be declared; otherwise the command exits 2 and says so. Two values for one modifier exit 2.
 
 ## Reading a context
 
@@ -42,7 +57,7 @@ blazon get surface.canvas --context surface=landing
 blazon list color --context locale=ja --json
 ```
 
-- **One context per call.** Combinations are not compiled, so a repeated `--context` is refused. Ask about one context at a time.
+- **One context per modifier.** Repeat `--context` to ask about a [combination](#combinations) the brand declares, such as `--context theme=dark --context product=mobile`; the answer's `context` is `theme=dark,product=mobile`. Two values for the same modifier, or a combination the brand did not declare, exit 2.
 - **An unknown modifier or context exits 2.** The message lists every valid `modifier=name` pair. A value with no `=`, or with nothing on one side of it, exits 2 too.
 - **The answer names the context.** `--json` carries `context` (`surface=landing`), and also `theme` when the context is one of the `theme` modifier. `blazon list` adds `contexts`: every `modifier=name` pair the brand has, defaults included, like `themes`.
 - **The MCP tools take it as `context`.** `can_use`, `get_token`, `list_tokens` and `measure_contrast` accept `context` as the same string, not together with `theme`.
@@ -58,7 +73,7 @@ blazon list color --context locale=ja --json
 
 The selector of each context block comes from `contextSelectors` in `blazon.json` ([every option](07-theme-and-config.md#every-option)): a selector per modifier, with `{context}` as the placeholder. The defaults are `:lang({context})` for a modifier named `locale`, and `[data-<modifier>="{context}"]` for any other. A `theme` modifier with a `dark` context therefore writes `[data-theme="dark"] { ... }`.
 
-`theme.css` writes the blocks in the order `resolutionOrder` names the modifiers, each modifier's contexts in the order it lists them. Two blocks of the same specificity that set one variable are decided by the CSS cascade, so the later block wins when both apply to a page. Combinations are not compiled, and this order is what decides one.
+`theme.css` writes the blocks in the order `resolutionOrder` names the modifiers, each modifier's contexts in the order it lists them. Two blocks of the same specificity that set one variable are decided by the CSS cascade, so the later block wins when both apply to a page. A combination that is not declared in `combinations` is decided by this order.
 
 ## Surfaces
 
@@ -79,7 +94,7 @@ A product whose landing page looks different from its app is one brand with two 
 - **Where `surface` goes in `resolutionOrder` depends on what it changes.** A surface that changes only form (type, scale, spacing, radius) goes before `theme`, so it follows the visitor's light or dark choice. A surface that sets its own colors goes after `theme`, so its block comes later in `theme.css` and its colors hold whichever theme is chosen.
 - **A page selects it with an attribute.** `<html data-surface="landing">` with `theme.css` loaded gives the landing values. `blazon can` and `get` judge it with `--context surface=landing`.
 
-`blazon check` runs every rule in each context. It does not check a surface and a theme together, so a surface whose colors must follow light and dark both is better kept to form, with its colors in the base and the `theme` context.
+`blazon check` runs every rule in each context. It does not check a surface and a theme together, even a declared combination, so a surface whose colors must follow light and dark both is better kept to form, with its colors in the base and the `theme` context.
 
 ## When the resolver document is wrong
 

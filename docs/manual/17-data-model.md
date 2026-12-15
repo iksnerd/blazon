@@ -63,6 +63,7 @@ tokens/  docs/  assets/  blazon.json   →   BlazonData   →   dist/tokens/  di
 | `problems` | The problems found while loading and resolving; `blazon check` adds its rule findings |
 | `unresolved` | The paths of tokens whose alias, or an alias down its chain, names no token, so the checks that need a value skip them; `alias-unresolved` is the one finding for that cause. Absent when there are none |
 | `contexts` | With a resolver document, every non-default context, one modifier at a time (`TokenContext`) |
+| `combinations` | With `combinations` in `blazon.json`, each declared combination of non-default contexts resolved together: its selector and the tokens its CSS block holds (`TokenCombination`). Not in `brand.json` |
 | `modifiers` | With a resolver document, each modifier with its default context and all its contexts |
 
 ### A token: `TokenItem`

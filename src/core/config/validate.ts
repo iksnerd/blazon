@@ -37,6 +37,7 @@ export const CONFIG_KEYS = [
   'fonts',
   'resolver',
   'contextSelectors',
+  'combinations',
   'emailSignature',
 ] as const satisfies readonly (keyof BlazonConfig)[];
 
@@ -320,6 +321,18 @@ function emailSignature(value: unknown): Mistake[] {
   return mistakes;
 }
 
+/** Each entry of `combinations` is a list of at least two different modifier names; whether a modifier exists is for the compile, which reads the resolver. */
+function combinations(value: unknown): Mistake[] {
+  if (!Array.isArray(value)) return [{ message: 'combinations must be a list of lists of modifier names, such as [["theme", "product"]]' }];
+  return value.flatMap((entry, index): Mistake[] => {
+    const path = `combinations[${index}]`;
+    if (!Array.isArray(entry) || !entry.every(isText)) return [{ path, message: `${path} must be a list of modifier names: non-empty strings` }];
+    if (entry.length < 2) return [{ path, message: `${path} names ${entry.length === 0 ? 'no modifier' : 'one modifier'}; a combination needs at least two` }];
+    const repeated = entry.find((name, i) => entry.indexOf(name) !== i);
+    return repeated === undefined ? [] : [{ path, message: `${path} names modifier "${repeated}" twice` }];
+  });
+}
+
 const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake[]> = {
   title: (v) => when(typeof v === 'string', 'title must be a string'),
   description: (v) => when(typeof v === 'string', 'description must be a string'),
@@ -344,6 +357,7 @@ const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake
   fonts,
   contextSelectors: (v) =>
     when(isObject(v) && Object.values(v).every((entry) => typeof entry === 'string'), 'contextSelectors must be an object of selector strings, one per modifier'),
+  combinations: (v) => combinations(v),
   emailSignature,
 };
 
@@ -411,6 +425,8 @@ export function resolveConfig(input: Record<string, unknown>): ResolvedConfig {
         else if (key === 'site') config.site = site(value).kept;
         else if (key === 'vocabulary') config.vocabulary = vocabulary(value).kept;
         else if (key === 'plugins') config.plugins = plugins(value).kept;
+        else if (key === 'combinations' && Array.isArray(value))
+          config.combinations = value.map((entry, index) => (mistakes.some((m) => m.path === `combinations[${index}]`) ? [] : entry)); // an empty list keeps the later entries' indexes
         else if (key === 'fonts' && Array.isArray(value)) config.fonts = value.filter((entry) => fonts([entry]).length === 0);
         else fallback(key);
       }

@@ -1,6 +1,6 @@
 import { TOKEN_TYPES, type BlazonData, type Tier, type TokenType } from '../../types/index.js';
 import { LookupError, cleanPath, didYouMean, groupPaths } from './lookup.js';
-import { contextFields, contextLabels, inContext, themeNames, type ContextRef, type ReadContext } from './theme.js';
+import { contextFields, contextLabels, inContext, themeNames, type ContextRef } from './theme.js';
 
 /** The tiers a token can have, as `$extensions["dev.blazon"].tier` writes them. */
 export const TIERS = ['primitive', 'semantic', 'component'] as const satisfies readonly Tier[];
@@ -47,7 +47,7 @@ export function isGroupPath(data: BlazonData, typed: string): boolean {
  * The tokens of the brand, or of one group, in the order the token files write them, optionally only one `$type`.
  * Throws a LookupError for a group that is not there, or a type blazon does not know. Lets an agent find a path to give `describeToken`.
  */
-export function listTokens(data: BlazonData, options: { group?: string; type?: string; tier?: string; theme?: string; context?: ReadContext } = {}): TokenList {
+export function listTokens(data: BlazonData, options: { group?: string; type?: string; tier?: string; theme?: string; context?: ContextRef } = {}): TokenList {
   let type: TokenType | undefined;
   if (options.type !== undefined) {
     type = TOKEN_TYPES.find((known) => known === options.type);

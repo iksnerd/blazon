@@ -44,9 +44,16 @@ describe('readContext', () => {
     expect(readContext(undefined, 'surface=a=b')).toEqual({ modifier: 'surface', name: 'a=b' });
   });
 
+  it('reads a repeated --context as one context per modifier', () => {
+    expect(readContext(undefined, ['theme=dark', 'product=mobile'])).toEqual([
+      { modifier: 'theme', name: 'dark' },
+      { modifier: 'product', name: 'mobile' },
+    ]);
+  });
+
   it('refuses both together, a repeat, and a value that is not modifier=name', () => {
     expect(codeOf(() => readContext('dark', 'surface=x'))).toBe('conflicting-options');
-    expect(codeOf(() => readContext(undefined, ['a=b', 'c=d']))).toBe('invalid-option-value');
+    expect(codeOf(() => readContext(undefined, ['a=b', 'a=d']))).toBe('invalid-option-value');
     expect(codeOf(() => readContext(undefined, 'surface'))).toBe('invalid-option-value');
     expect(codeOf(() => readContext(undefined, '=landing'))).toBe('invalid-option-value');
     expect(codeOf(() => readContext(undefined, 'surface='))).toBe('invalid-option-value');

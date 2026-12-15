@@ -59,6 +59,8 @@ export interface BlazonConfig {
   resolver?: string;
   /** CSS selector per resolver modifier, with {context} as the placeholder. Default: ":lang({context})" for locale, '[data-<modifier>="{context}"]' otherwise */
   contextSelectors?: Record<string, string>;
+  /** Lists of resolver modifier names whose contexts are also compiled together, e.g. [["theme", "product"]]: one extra CSS block per combination of their non-default contexts (RFC 0001 §3) */
+  combinations?: string[][];
   /** The email signature the `<!-- blazon:email-signature -->` directive generates: the hosted logo, the accepted domains and the fixed lines */
   emailSignature?: EmailSignatureConfig;
 }

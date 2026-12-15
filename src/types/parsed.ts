@@ -74,6 +74,19 @@ export interface TokenContext {
   removedGroups?: string[];
 }
 
+/**
+ * Two or more non-default contexts of different modifiers resolved together (`combinations` in blazon.json): what the CSS block selected by
+ * all of their attributes holds.
+ */
+export interface TokenCombination {
+  /** The context of each modifier, in the order the resolver lists the modifiers */
+  contexts: { modifier: string; context: string }[];
+  /** The selectors of the contexts joined, e.g. `[data-theme="dark"][data-product="mobile"]` */
+  selector: string;
+  /** The tokens whose CSS value differs from what the single-context blocks give when they all apply: what the combination's CSS block holds */
+  tokens: TokenItem[];
+}
+
 export interface ParsedTokens {
   /** All tokens, in file then document order */
   items: TokenItem[];
@@ -91,6 +104,8 @@ export interface ParsedTokens {
   unresolved?: string[];
   /** With a resolver document: every non-default context, one modifier at a time */
   contexts?: TokenContext[];
+  /** With `combinations` in blazon.json: each combination of non-default contexts, resolved together. Absent when none is declared */
+  combinations?: TokenCombination[];
   /** With a resolver document: each modifier, its default context and all its contexts, and its `description` when it has one */
   modifiers?: { name: string; default: string; contexts: string[]; description?: string }[];
 }

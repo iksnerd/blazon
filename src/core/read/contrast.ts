@@ -4,7 +4,7 @@ import { alphaOf, blendOver, contrastBetween, matchingPairs, parseColor } from '
 import { levelOf, NON_TEXT_MINIMUM } from './can.js';
 import { findToken, LookupError } from './lookup.js';
 import { allPairs, type PairRule } from './rules.js';
-import { contextFields, inContext, type ContextRef, type ReadContext } from './theme.js';
+import { contextFields, inContext, type ContextRef } from './theme.js';
 
 /** What every answer says, word for word: the operation measures, and only `can_use` says whether the brand allows a pair. */
 export const MEASURE_NOTE = 'a measurement, not a brand approval';
@@ -76,7 +76,7 @@ function colorOf(item: TokenItem, label: string): Color {
  */
 export function measureContrast(
   data: BlazonData,
-  input: { fg: string; bg: string; with?: string; withAlpha?: number; alpha?: number; theme?: string; context?: ReadContext },
+  input: { fg: string; bg: string; with?: string; withAlpha?: number; alpha?: number; theme?: string; context?: ContextRef },
   inContextNamed?: ContextRef,
 ): ContrastMeasure {
   const context = input.context ?? input.theme;

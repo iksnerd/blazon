@@ -79,6 +79,7 @@
     "keys": [
       "assets",
       "assetsDir",
+      "combinations",
       "contextSelectors",
       "cssPrefix",
       "cssSelector",
