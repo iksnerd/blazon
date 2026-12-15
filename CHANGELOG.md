@@ -6,6 +6,31 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.4 (2026-12-15)
+
+### Added
+
+- `blazon.motion-3d` takes `keepLogoColor: true`, which takes the iridescent film off `prism` so the logo keeps the colors of its SVG.
+
+### Changed
+
+- `blazon.motion-3d` gives clearer refusals: a misspelt `preset` beside a
+  `finish` now reports the preset, `quality` on a flat preset says how to get a 3D
+  look, and a bad `quality` in a settings file is prefixed with `settings: `. A 3D
+  look with a finish other than `brand` no longer reports `logo-contrast`, because
+  it ignores the SVG's fill. The README, manual and skill now give the 3D defaults
+  (1280 x 720, 120 frames, `background` as the stage backdrop), the time limits,
+  and say that `keepLogoColor` only changes `prism`.
+- A plugin that ships with blazon may now declare a `timeout_ms` of up to 600
+  seconds, and the call lasts what its manifest declares. The host no longer
+  knows any plugin by name. `blazon.motion-3d` keeps its 360 seconds, now for the
+  check role too. Every other plugin, and a project pin that shadows a shipped
+  name, stays capped at 60 seconds.
+
+### Fixed
+
+- `blazon doctor` no longer asks for Chrome when `blazon.press-kit` is configured with `pdf: false`, because only its PDF needs a browser.
+
 ## 0.16.3 (2026-12-14)
 
 ### Added
