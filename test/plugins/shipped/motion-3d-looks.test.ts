@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { OptionError } from '../../../src/shipped/shared/plugin.js';
-import { settings, FINISH_NAMES, PRESETS, timeoutMessage } from '../../../src/shipped/motion-3d/options.js';
+import { settings, showsLogoColor, FINISH_NAMES, PRESETS, timeoutMessage } from '../../../src/shipped/motion-3d/options.js';
 import { isFrozen, sampleFrames } from '../../../src/shipped/motion-3d/frames.js';
 import { LogoError, svgOf } from '../../../src/shipped/motion-3d/stage.js';
 import { script } from '../../../src/shipped/motion-3d/scene.js';
@@ -97,6 +97,10 @@ describe('motion-3d: the 3D looks of the Studio', () => {
     expect(refusal({ preset: 'prism', finish: 'gold', keepLogoColor: true })).toMatch(/gold finish sets its own/);
     expect(refusal({ preset: 'eclipse', keepLogoColor: true })).toMatch(/needs a 3D look/);
   });
+  it('accepts keepLogoColor on monolith and genesis, where there is no film to take off', () => {
+    expect(refusal({ preset: 'monolith', keepLogoColor: true })).toBe('accepted');
+    expect(refusal({ preset: 'genesis', keepLogoColor: true })).toBe('accepted');
+  });
   it('runs at 30 fps for four seconds', () => {
     expect(settings({ preset: 'prism', fps: 30 })).toMatchObject({ frames: 120, shot: { fps: 30 }, video: { fps: 30 } });
     for (const fps of [24, 60]) expect(refusal({ preset: 'prism', fps })).toBe('A 3D look runs at 30 fps here. Remove fps, or render 60 fps in the Cinematic Studio');
@@ -110,10 +114,29 @@ describe('motion-3d: the 3D looks of the Studio', () => {
     [{ finish: 'chrome', polish: 1.5 }, 'polish must be between 0 and 1'],
     [{ finish: 'chrome', intensity: -1 }, 'intensity must be between 0 and 2'],
     [{ preset: 'studio', finish: 'chrome' }, 'finish needs a 3D look: set preset to prism, monolith or genesis, or leave preset out. eclipse, studio or minimal are drawn flat'],
+    [{ preset: 'prsim', finish: 'gold' }, 'preset must be eclipse, studio, minimal, prism, monolith or genesis'],
+    [{ preset: 'eclipse', transparent: true }, 'transparent belongs to the 3D looks (prism, monolith or genesis, a finish or settings). The WebM of eclipse, studio or minimal is transparent already'],
+    [{ preset: 'prism', accent: '#fff' }, 'accent needs #RRGGBB'],
+    [{ preset: 'prism', polish: NaN }, 'polish must be between 0 and 1'],
+    [{ preset: 'prism', polish: Infinity }, 'polish must be between 0 and 1'],
+    [{ preset: 'prism', resolution: 720 }, 'resolution must be 720p or 1080p'],
     [{ preset: 'prism', glow: 0.5 }, 'glow belongs to the flat presets (eclipse, studio or minimal). A 3D look takes preset, finish, lighting, polish, intensity or settings'],
     [{ finish: 'neon', scale: 0.4 }, 'scale belongs to the flat presets (eclipse, studio or minimal). A 3D look takes preset, finish, lighting, polish, intensity or settings'],
   ])('refuses %j', (options, message) => {
     expect(refusal(options)).toBe(message);
+  });
+});
+
+describe('motion-3d: the logo-contrast finding', () => {
+  it.each([
+    [{ preset: 'prism' }, true],
+    [{ preset: 'genesis' }, true],
+    [{ finish: 'brand' }, true],
+    [{ preset: 'eclipse' }, true],
+    [{ finish: 'gold' }, false],
+    [{ preset: 'monolith', finish: 'chrome' }, false],
+  ])('%j keeps it: %s', (options, isKept) => {
+    expect(showsLogoColor(settings(options))).toBe(isKept);
   });
 });
 
@@ -291,7 +314,7 @@ describe('3D export quality', () => {
     const shot = { ...preset('prism'), quality: 'ultra' };
     expect(settings({ settings: shot }).quality).toBe('ultra');
     expect(settings({ settings: shot, quality: 'draft' }).quality).toBe('draft');
-    expect(() => settings({ settings: { ...shot, quality: null } })).toThrow(/quality must be/);
+    expect(() => settings({ settings: { ...shot, quality: null } })).toThrow(/^settings: quality must be/);
   });
   it.each(['draft', 'studio', 'ultra'])('keeps output dimensions and timing for %s', (quality) => {
     const plan = settings({ preset: 'prism', quality, resolution: '1080p' });
@@ -299,6 +322,6 @@ describe('3D export quality', () => {
     expect(() => settings({ preset: 'studio', quality })).toThrow(/quality requires a 3D look/);
   });
   it.each(['high', null, 0, false])('rejects invalid quality %j', (quality) => {
-    expect(() => settings({ preset: 'prism', quality })).toThrow(/quality must be/);
+    expect(() => settings({ preset: 'prism', quality })).toThrow(/^quality must be/);
   });
 });

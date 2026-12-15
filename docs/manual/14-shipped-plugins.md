@@ -479,7 +479,7 @@ Use a logged-in Mac with Metal, Godot 4.7.2, Chrome and FFmpeg. Run `blazon doct
 
 **Same frames?** The plugin has no random seed. Sparks and light come from the frame position, so the same options and artwork ask Godot for the same frames: a fixed frame count at a fixed frame rate, on a transparent background, saved as a PNG sequence that ffmpeg encodes in the bit-exact mode of motion above. Byte-identical files are not promised, because GPU and driver differences can change pixels. Two runs on one machine decoding to identical frames is not tested.
 
-**Time.** Godot has five minutes to capture the frames. The bundled plugin has six minutes overall, including setup and encoding. If you see `render-timeout`, lower the resolution or quality. Flat presets can also use a shorter duration or lower frame rate.
+**Time.** Godot has five minutes to capture the frames. The bundled plugin declares six minutes overall, including setup and encoding, for the build and the check role alike. A shipped plugin may declare up to ten minutes; a pinned plugin of the same name is limited to 60 seconds. If you see `render-timeout`, lower the resolution or quality. Flat presets can also use a shorter duration or lower frame rate.
 
 ```json
 {
@@ -512,13 +512,13 @@ To tune a look by eye, open the Cinematic Studio, press Save settings, and give 
 | `preset` | `eclipse` (default), `studio`, `minimal`, `prism`, `monolith` or `genesis` |
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. With a 3D preset, or alone for a plain turntable. Refused beside a flat preset |
 | `lighting`, `polish`, `intensity` | 3D looks only. `classic`, `softbox`, `split` or `halo`, then 0 to 1 and 0 to 2. They override what the finish sets |
-| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Default `false` |
+| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Only `prism` has a film, so it changes nothing on `monolith` or `genesis`, which accept it. Default `false` |
 | `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | 3D looks only. `true` gives a WebM with an alpha channel. Refused without `webm` in `formats`, and refused beside a flat preset, whose WebM is transparent already. Default `false` |
 | `settings` | The absolute path of a `settings.json` the Studio saved (at most 1 MB), or its content as an object. It holds the whole look, so `preset`, `finish`, `lighting`, `polish` and `intensity` are refused beside it |
 | `resolution` | `720p` or `1080p`. An explicit `width` or `height` wins. A 3D look is 720p when no size is set. `4k` is refused: render 4K in the Studio |
-| `width`, `height`, `duration`, `fps` | Default 1920 × 1080, 4 seconds at 30 fps. Motion limits apply with at most 2,073,600 pixels per frame, at least 2 fps and 2–150 frames |
-| `accent`, `background` | Optional #RRGGBB colors. Background applies only to MP4 |
+| `width`, `height`, `duration`, `fps` | A flat preset defaults to 1920 × 1080, 4 seconds at 30 fps, with at most 2,073,600 pixels per frame, at least 2 fps and 2–150 frames. A 3D look defaults to 1280 × 720 and is always 120 frames (4 seconds at 30 fps) |
+| `accent`, `background` | Optional #RRGGBB colors. On a flat preset the background applies only to MP4. On a 3D look it is the color of the stage backdrop |
 | `scale` | Flat presets only. Logo box width as a fraction of the frame, 0.1–0.8, default 0.55. Height is capped at 0.72 times that fraction of the frame height |
 | `angle`, `depth` | Flat presets only. Starting yaw from −65 to 65 degrees and simulated depth from 0 to 0.12 of the shorter frame dimension |
 | `orbit`, `glow`, `sparks`, `reflection`, `sweep` | Flat presets only. Each ranges from 0 (off) to 1 (full effect) |

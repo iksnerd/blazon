@@ -8,7 +8,7 @@ import { buildJob, runPlugin, findingFor, isObject, OptionError, optionFinding }
 import { writeFolder } from '../shared/folder.js';
 import { planLook } from '../motion/brand.js';
 import { ffmpegProgram, ffmpegProblem, startEncoder } from '../motion/ffmpeg.js';
-import { settings, captureTimeoutMs, timeoutMessage } from './options.js';
+import { settings, showsLogoColor, captureTimeoutMs, timeoutMessage } from './options.js';
 import { script, scene } from './scene.js';
 import { LogoError, svgOf, writeStage } from './stage.js';
 import { frozenMessage, isFrozen, sampleFrames } from './frames.js';
@@ -96,8 +96,9 @@ async function build(text: string) {
     if (accent) roles.accent = accent;
     if (background) roles[video.theme === 'dark' ? 'inverse' : 'background'] = background;
   }
-  const { look, findings } = planLook(brand, video, job.siteDir);
-  for (const item of findings) item.code = item.code.replace('blazon.motion/', name + '/');
+  const { look, findings: lookFindings } = planLook(brand, video, job.siteDir);
+  for (const item of lookFindings) item.code = item.code.replace('blazon.motion/', name + '/');
+  const findings = showsLogoColor(config) ? lookFindings : lookFindings.filter((item) => item.code !== `${name}/logo-contrast`);
   if (!look?.logo) return { findings };
   const godot = process.env.BLAZON_GODOT || '/Applications/Godot.app/Contents/MacOS/Godot';
   const ffmpeg = ffmpegProgram(process.env);

@@ -203,7 +203,8 @@ export function settings(raw: unknown): Plan {
   } = raw;
   if ('videos' in common) throw new OptionError('Configure one render per build');
   const isStage = raw.settings !== undefined || STAGE_ONLY.some((key) => raw[key] !== undefined) || (typeof preset === 'string' && Object.hasOwn(stagePresets, preset));
-  if (!isStage && preset !== undefined && (typeof preset !== 'string' || !Object.hasOwn(presets, preset))) throw new OptionError(`preset must be ${list(PRESETS)}`);
+  if (preset !== undefined && (typeof preset !== 'string' || !(Object.hasOwn(presets, preset) || Object.hasOwn(stagePresets, preset))))
+    throw new OptionError(`preset must be ${list(PRESETS)}`);
 
   let stage: ReturnType<typeof stageShot> | undefined;
   if (isStage) {
@@ -238,9 +239,11 @@ export function settings(raw: unknown): Plan {
   const isTransparent = isTransparentLook(transparent, Boolean(stage), video.formats);
 
   const quality = requestedQuality === undefined ? stage?.carried.quality : requestedQuality;
-  if (quality !== undefined && !stage) throw new OptionError('quality requires a 3D look');
+  if (quality !== undefined && !stage)
+    throw new OptionError(`quality requires a 3D look: set preset to ${list(Object.keys(stagePresets))}, or set a finish. ${list(Object.keys(presets))} are drawn flat`);
   if (stage) {
-    if (quality !== undefined && quality !== 'draft' && quality !== 'studio' && quality !== 'ultra') throw new OptionError('quality must be draft, studio or ultra');
+    if (quality !== undefined && quality !== 'draft' && quality !== 'studio' && quality !== 'ultra')
+      throw new OptionError(`${requestedQuality === undefined ? 'settings: ' : ''}quality must be draft, studio or ultra`);
     if (video.durationSeconds !== STAGE_SECONDS) throw new OptionError(`A 3D look is ${STAGE_SECONDS} seconds long. Remove duration, or set it to ${STAGE_SECONDS}`);
     if (video.fps !== 30) throw new OptionError('A 3D look runs at 30 fps here. Remove fps, or render 60 fps in the Cinematic Studio');
     try {
@@ -273,6 +276,11 @@ export function settings(raw: unknown): Plan {
       sweep: number('sweep', sweep === undefined ? defaults.sweep : sweep),
     },
   };
+}
+
+/** Whether the SVG's ink reaches the screen. Only the brand material draws it, which is what a 3D look without a finish uses, so `logo-contrast` means nothing for a gold or chrome look. */
+export function showsLogoColor(plan: Pick<Plan, 'engine' | 'shot'>): boolean {
+  return plan.engine === 'flat' || (plan.shot?.material ?? 'brand') === 'brand';
 }
 
 /** Reserve a minute of the six-minute build call for setup and both encodes. */

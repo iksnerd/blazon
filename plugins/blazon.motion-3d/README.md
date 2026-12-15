@@ -140,19 +140,19 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | `finish` | `brand`, `chrome`, `brushed`, `gold`, `glass`, `neon`, `porcelain`, `obsidian`, `pearl` or `titanium`. 3D looks only |
 | `lighting` | `classic`, `softbox`, `split` or `halo`. 3D looks only |
 | `polish`, `intensity` | 0 to 1 and 0 to 2. 3D looks only |
-| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Default `false` |
+| `keepLogoColor` | 3D looks only. `true` keeps the colors of the SVG by taking the iridescent film off `prism`. Refused beside a finish other than `brand`, which set their own colour. Only `prism` has a film, so it changes nothing on `monolith` or `genesis`, which accept it. Default `false` |
 | `quality` | 3D looks only. Use `draft` for 2× MSAA, `studio` (default) for 4× MSAA and filtered highlights, or `ultra` to also render at twice the width and height internally. Ultra takes longer and uses more GPU memory. Output dimensions stay the same. A saved Studio shot supplies the quality unless you override it here. |
 | `transparent` | `true` draws a 3D look on nothing: no backdrop, mist or floor, and the WebM has an alpha channel. Needs a 3D look and `webm` in `formats`. The MP4, if asked for, is drawn on the background color. Default `false`. 3D looks only |
 | `settings` | The absolute path of a Studio `settings.json` of at most 1 MB, or its content as an object |
 | `resolution` | `720p` (1280 × 720) or `1080p` (1920 × 1080). An explicit `width` or `height` wins. A 3D look is 720p when no size is set |
-| `width`, `height` | Even integers from 64 to 3840. Default 1920 × 1080. The product must be at most 2,073,600 pixels. |
+| `width`, `height` | Even integers from 64 to 3840. A flat preset defaults to 1920 × 1080 and a 3D look to 1280 × 720. The product must be at most 2,073,600 pixels. |
 | `duration`, `fps` | 1–30 seconds and 2–60 whole frames per second. Default 4 seconds at 30 fps. A 3D look is always 4 seconds at 30 fps. |
 | `scale` (flat presets) | 0.1–0.8, default 0.55. The logo fits a box of this fraction of the frame width and 0.72 times this fraction of the frame height. |
-| `accent`, `background` | Optional `#RRGGBB` colors. For a flat preset only MP4 uses the background. |
+| `accent`, `background` | Optional `#RRGGBB` colors. For a flat preset only MP4 uses the background. For a 3D look it is the color of the stage backdrop. |
 | `angle`, `depth` (flat presets) | Starting yaw from −65° to 65°. Depth from 0 to 0.12 of the shorter frame dimension. |
 | `glow`, `orbit`, `sparks`, `reflection`, `sweep` (flat presets) | Independent strengths from 0 to 1. Set an effect to 0 to turn it off. |
 
-**The plugin accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: the plugin allows up to 2,073,600 pixels per output frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) in the repository.
+**A flat preset accepts 2–150 frames** after rounding duration × fps. Four seconds at 60 fps requires 240 frames. A 3D look is always 120 frames (4 seconds at 30 fps). An option of the flat presets set beside a 3D look is refused, and so is a `finish` beside a flat preset. `resolution` set to `4k` is refused with the reason: the plugin allows up to 2,073,600 pixels per output frame. For 4K, 60 fps 3D looks, sound or interactive editing, use the separate [Cinematic Studio](https://github.com/iksnerd/blazon/blob/main/scripts/cinematic/README.md) in the repository.
 
 ## Troubleshooting
 
@@ -160,7 +160,7 @@ For a two-second, 60 fps overlay, replace the example’s `options` object with 
 | --- | --- |
 | `option-invalid` | The message names the option and the accepted values. Check the pixel and frame budgets. Put options directly under `options`. The plugin accepts one render and rejects a `videos` array. A `settings` file that is missing, is not JSON or holds a value the Studio refuses is reported here with the file and the reason. |
 | `logo-unsupported` | A 3D look needs an SVG logo the Studio can extrude. The message says what to change, for example to expand text or strokes into filled paths. |
-| `missing-logo`, `missing-token` or `logo-contrast` | Check the logo and color roles for the selected theme, then check contrast against the intended background. |
+| `missing-logo`, `missing-token` or `logo-contrast` | Check the logo and color roles for the selected theme, then check contrast against the intended background. A 3D look with a finish other than `brand` does not report `logo-contrast`, because it ignores the SVG's fill. |
 | `godot-missing` (a warning) or `ffmpeg-missing` | Run `blazon doctor`, then check the executable paths and the plugin’s approved environment variables. Point Godot at the executable inside the app bundle. Without Godot the plugin writes no clip and the rest of the build is unaffected; `blazon.motion` needs no Godot. |
 | `render-timeout` | Godot exceeded five minutes. Lower the resolution or choose a lighter quality setting. For flat presets you can also lower the duration or frame rate. Blazon reports `plugin-failed` if the entire bundled plugin takes over six minutes. |
 | `render-failed` | Check Chrome, the source artwork and the Metal desktop session. The message holds what Godot or FFmpeg reported. When Godot wrote the same picture for every frame, the plugin reports it here and writes no video: run the build again. |
