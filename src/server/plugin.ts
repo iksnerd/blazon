@@ -114,6 +114,7 @@ export function createBlazonVitePlugin(initialConfig: BlazonConfig, cwd: string 
       // An edit made as soon as the page has its update must reach the watcher, so the update waits for the new folders to be watched. The
       // wait ends at the bound, so a folder that cannot be watched does not hold the page back.
       const WATCH_WAIT_MS = 3000;
+      // This narrows the window for a folder outside the project root and does not close it; a save of any file in that folder recovers.
       const untilWatching = async () => {
         const waiting = started;
         started = [];

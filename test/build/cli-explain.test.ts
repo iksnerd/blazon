@@ -84,4 +84,11 @@ describe('blazon explain <code>', () => {
     expect(report).toMatchObject({ command: 'explain', passed: true });
     expect(report.codes.map((c: { code: string }) => c.code)).toEqual(Object.keys(CHECKS).sort());
   });
+
+  it('points a shipped plugin finding code at the plugin manual section, and still exits 2 for an unknown plugin', () => {
+    const ran = blazon('explain', 'blazon.favicons/adaptive-safe-zone');
+    expect(ran.status).toBe(0);
+    expect(ran.stdout).toContain('docs/manual/14-shipped-plugins.md#blazonfavicons');
+    expect(blazon('explain', 'blazon.nothing/adaptive-safe-zone').status).toBe(2);
+  });
 });

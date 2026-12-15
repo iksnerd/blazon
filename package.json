@@ -26,6 +26,7 @@
     "bin",
     "mcp/dist/index.js",
     "plugins",
+    "skills",
     "docs/manual",
     "template",
     "THIRD-PARTY-NOTICES.md",

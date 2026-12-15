@@ -241,7 +241,7 @@ Findings carry a path: a token path, or a file name for page, asset and resolver
 
 ### Looking up a code
 
-`blazon explain <code>` prints what one finding code means, from the same catalogue as the table above: its severity, the summary, the fix when there is one, and the manual chapter and RFC section to read. `blazon explain` with no code lists every code with its severity and summary. `--json` prints the same as an object: `{ command, passed, code, severity, summary, fix, appliesTo, rfc, manual }`, or `{ command, passed, codes: [...] }` for the list. A code that does not exist prints the closest ones and exits 2, with the error code `unknown-finding-code`.
+`blazon explain <code>` prints what one finding code means, from the same catalogue as the table above: its severity, the summary, the fix when there is one, and the manual chapter and RFC section to read. `blazon explain` with no code lists every code with its severity and summary. `--json` prints the same as an object: `{ command, passed, code, severity, summary, fix, appliesTo, rfc, manual }`, or `{ command, passed, codes: [...] }` for the list. A code of a shipped plugin, written `blazon.<plugin>/<code>` as a build prints it, is not in the catalogue: `explain` prints a pointer to that plugin's section in [Shipped plugins](14-shipped-plugins.md) and exits 0. A code that does not exist prints the closest ones and exits 2, with the error code `unknown-finding-code`.
 
 ```sh
 blazon explain contrast-insufficient

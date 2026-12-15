@@ -2,7 +2,9 @@
 
 Brand as code: design tokens, guidelines and brand assets in one repo, compiled into CSS, TypeScript and a brand book that looks like your brand.
 
-[Website](https://blazon-dev.vercel.app) · [Manual](docs/manual/index.md) · [Blazon's own brand book, as source](examples/blazon/) · [Plugins](#plugins) · [Architecture](ARCHITECTURE.md) · [RFCs](docs/rfc)
+After `npm install @iksnerd/blazon`, run `npx blazon init <folder>` and give that folder to every later command (`npx blazon build <folder>`, `npx blazon doctor <folder>`); `npx blazon` without the install runs an unrelated package.
+
+[Website](https://blazon-dev.vercel.app) · [Manual](docs/manual/index.md) · [Blazon's own brand book, as source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/) · [Plugins](#plugins) · [Architecture](https://github.com/iksnerd/blazon/blob/main/ARCHITECTURE.md) · [RFCs](https://github.com/iksnerd/blazon/tree/main/docs/rfc)
 
 [![npm](https://img.shields.io/npm/v/@iksnerd/blazon.svg)](https://www.npmjs.com/package/@iksnerd/blazon) [![Release CI](https://github.com/iksnerd/blazon/actions/workflows/ci.yml/badge.svg)](https://github.com/iksnerd/blazon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 24 or later](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
 
@@ -22,9 +24,9 @@ npx blazon init my-brand
 npx blazon dev my-brand   # the book, with live reload, at http://localhost:3000
 ```
 
-`blazon init` copies blazon's own brand book, [`examples/blazon/`](examples/blazon/), into the folder: tokens, twelve pages, assets, fonts and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). It asks a few short questions in a terminal; Enter accepts each default and `--yes` skips them. `npx blazon check my-brand` lists what is still the starter's, and `npx blazon build my-brand` writes `my-brand/dist/`.
+`blazon init` copies blazon's own brand book, [`examples/blazon/`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/), into the folder: tokens, twelve pages, assets, fonts and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). Its `blazon.json` lists three plugins, `blazon.copy`, `blazon.tailwind` and `blazon.shadcn`; delete an entry to drop one, and add others such as `blazon.favicons` from the [shipped plugins](docs/manual/14-shipped-plugins.md). It asks a few short questions in a terminal; Enter accepts each default and `--yes` skips them. `npx blazon check my-brand` lists what is still the starter's, and `npx blazon build my-brand` writes `my-brand/dist/`. `npx blazon doctor my-brand` checks the machine and the folder when something does not work.
 
-Other starts: `blazon init acme-brand --from https://acme.com` reads a site's colors, fonts and logo ([how](docs/manual/01-getting-started.md#starting-from-a-live-site)), and `--minimal` writes the smallest brand that passes `check` and `build` ([what it holds](docs/manual/01-getting-started.md#a-minimal-brand)). To look at a finished book first, clone the repository and run `npm run dev:blazon` ([CONTRIBUTING](CONTRIBUTING.md#local-setup)).
+Other starts: `blazon init acme-brand --from https://acme.com` reads a site's colors, fonts and logo ([how](docs/manual/01-getting-started.md#starting-from-a-live-site)), and `--minimal` writes the smallest brand that passes `check` and `build` ([what it holds](docs/manual/01-getting-started.md#a-minimal-brand)). To look at a finished book first, clone the repository and run `npm run dev:blazon` ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#local-setup)).
 
 After the install, `npx blazon` runs the installed program. Without an install, write `npx @iksnerd/blazon`, because `npx blazon` alone runs an unrelated package. The rest of this README writes `blazon` for either.
 
@@ -98,17 +100,17 @@ A plugin is a program, in any language, that blazon runs for a check or a build 
 ## Documentation
 
 - [Manual](docs/manual/index.md): how to use blazon, chapter by chapter. Start with [getting started](docs/manual/01-getting-started.md), which also lists every [command](docs/manual/01-getting-started.md#commands). Then [tokens](docs/manual/02-tokens.md), [checks](docs/manual/03-checks.md), [theme and configuration](docs/manual/07-theme-and-config.md) (`blazon.json`) and [using the outputs](docs/manual/08-using-the-outputs.md) (CSS, TypeScript, Tailwind, native apps). The [glossary](docs/manual/16-glossary.md) defines every word, and [troubleshooting](docs/manual/10-troubleshooting.md) covers the errors.
-- [Examples](examples/): [`blazon`](examples/blazon/) is blazon's own brand book and the starter `blazon init` copies, [`lantern-notes`](examples/lantern-notes/) is a made-up app's finished brand, and [`conformance`](examples/conformance/) is the test fixture. Other companies' guidelines are not shipped ([CONTRIBUTING](CONTRIBUTING.md#reference-material-maintainers-only)).
-- [Architecture](ARCHITECTURE.md): the layers of `src/`, a code map and the invariants, for someone about to change blazon. The functions the CLI uses are exported for scripts (see `src/index.ts`).
+- [Examples](https://github.com/iksnerd/blazon/tree/main/examples/): [`blazon`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/) is blazon's own brand book and the starter `blazon init` copies, [`lantern-notes`](https://github.com/iksnerd/blazon/tree/main/examples/lantern-notes/) is a made-up app's finished brand, and [`conformance`](https://github.com/iksnerd/blazon/tree/main/examples/conformance/) is the test fixture. Other companies' guidelines are not shipped ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#reference-material-maintainers-only)).
+- [Architecture](https://github.com/iksnerd/blazon/blob/main/ARCHITECTURE.md): the layers of `src/`, a code map and the invariants, for someone about to change blazon. The functions the CLI uses are exported for scripts (see `src/index.ts`).
 - RFCs, each with a Status table of what is built:
-  [0001 data model](docs/rfc/0001-data-model.md),
-  [0002 extension model](docs/rfc/0002-extension-model.md),
-  [0003 adopting blazon](docs/rfc/0003-adopting-blazon.md),
-  [0004 format rules](docs/rfc/0004-format-rules.md),
-  [0005 plugin protocol](docs/rfc/0005-plugin-protocol.md),
-  [0006 copy rules](docs/rfc/0006-copy-rules.md),
-  [0007 recommended contents](docs/rfc/0007-recommended-contents.md),
-  [0008 print units and brand rules](docs/rfc/0008-print-units-and-brand-rules.md).
+  [0001 data model](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0001-data-model.md),
+  [0002 extension model](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0002-extension-model.md),
+  [0003 adopting blazon](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0003-adopting-blazon.md),
+  [0004 format rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0004-format-rules.md),
+  [0005 plugin protocol](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0005-plugin-protocol.md),
+  [0006 copy rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0006-copy-rules.md),
+  [0007 recommended contents](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0007-recommended-contents.md),
+  [0008 print units and brand rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0008-print-units-and-brand-rules.md).
 
 ## Versioning and stability
 
@@ -116,7 +118,7 @@ While blazon is 0.x, a breaking change to a stable surface raises the minor vers
 
 ## Security
 
-To report a vulnerability, read [SECURITY.md](SECURITY.md). Do not open a public issue.
+To report a vulnerability, read [SECURITY.md](https://github.com/iksnerd/blazon/blob/main/SECURITY.md). Do not open a public issue.
 
 ## Contributing
 
@@ -126,7 +128,7 @@ npm run check            # typecheck, ESLint, Ruff and Prettier
 npm run dev:blazon        # blazon's own brand book from source, with live reload
 ```
 
-[ARCHITECTURE](ARCHITECTURE.md) maps the code. [CONTRIBUTING](CONTRIBUTING.md) lists the test layout and what the commit and push hooks run. After a deliberate output change, regenerate the golden files with `UPDATE_GOLDEN=1 npx vitest run test/core/tokens/conformance.test.ts` and review the diff. `test/docs/manual.test.ts` fails when a command, flag, config key, directive, `dev.blazon` field or finding code is not documented in `docs/manual/`, so document what you add.
+[ARCHITECTURE](https://github.com/iksnerd/blazon/blob/main/ARCHITECTURE.md) maps the code. [CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md) lists the test layout and what the commit and push hooks run. After a deliberate output change, regenerate the golden files with `UPDATE_GOLDEN=1 npx vitest run test/core/tokens/conformance.test.ts` and review the diff. `test/docs/manual.test.ts` fails when a command, flag, config key, directive, `dev.blazon` field or finding code is not documented in `docs/manual/`, so document what you add.
 
 ## License
 

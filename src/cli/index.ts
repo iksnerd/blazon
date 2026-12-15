@@ -310,11 +310,11 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     });
 
   cli
-    .command('doctor', 'Check this machine and folder: Node version, brand folder, plugin folder safety, Chrome (if a plugin needs it) and blazon.lock; writes nothing')
+    .command('doctor [dir]', 'Check this machine and folder: Node version, brand folder, plugin folder safety, Chrome (if a plugin needs it) and blazon.lock; writes nothing')
     .option('--json', 'Print the checks as JSON on standard output')
-    .action(async (options?: { json?: boolean }) => {
+    .action(async (dir?: string, options?: { json?: boolean }) => {
       try {
-        process.exitCode = await runDoctor(process.cwd(), { json: options?.json });
+        process.exitCode = await runDoctor(dir ? dir : process.cwd(), { json: options?.json });
       } catch (err) {
         failed('doctor', err, debug);
       }

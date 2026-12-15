@@ -173,6 +173,17 @@ describe('blazon doctor through the CLI', () => {
     expect(fs.readdirSync(root).sort()).toEqual(before);
   });
 
+  it('takes the folder as an argument, like build and check, and --cwd still works', async () => {
+    const root = await starterProject();
+    fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('0'.repeat(40)));
+    const byDir = blazon('doctor', root, '--json');
+    expect(byDir.status).toBe(1);
+    const body = JSON.parse(byDir.stdout);
+    expect(body.checks.find((c: DoctorCheck) => c.id === 'brand').status).toBe('ok');
+    expect(body.checks.find((c: DoctorCheck) => c.id === 'lock').status).toBe('fail');
+    expect(JSON.parse(blazon('--cwd', root, 'doctor', '--json').stdout)).toEqual(body);
+  });
+
   it('text: one line per check with its status, and a fix line under each that is not ok', async () => {
     const root = await starterProject();
     fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('0'.repeat(40)));

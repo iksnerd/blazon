@@ -2,6 +2,7 @@ import pc from '../../core/colors.js';
 import { CHECKS, type CheckCode } from '../../core/checker/catalogue.js';
 import { fixFor } from '../../core/checker/fixes.js';
 import { closest } from '../../core/suggest.js';
+import { shippedNames } from '../../core/shipped-names.js';
 import { UsageError } from '../errors.js';
 import { printJson } from '../read.js';
 
@@ -41,6 +42,12 @@ function printOne(item: Entry): void {
   console.log(`\n  ${pc.bold('Read')}  docs/manual/${item.manual}.md, ${rfcText(item.rfc)}\n`);
 }
 
+/** The shipped plugin a code of the form `blazon.<plugin>/<code>` names, or undefined. Plugins report their own codes, so the catalogue has none of them. */
+function pluginOf(code: string): string | undefined {
+  const plugin = code.split('/')[0] ?? '';
+  return code.includes('/') && shippedNames().includes(plugin) ? plugin : undefined;
+}
+
 /** `blazon explain [code]`: one code in full, or every code with its severity and summary. Exit 2 for a code that does not exist. */
 export function runExplain(code: string | undefined, options: { json?: boolean } = {}): number {
   if (code === undefined) {
@@ -54,6 +61,13 @@ export function runExplain(code: string | undefined, options: { json?: boolean }
       for (const item of items) console.log(`  ${item.code.padEnd(width)}  ${item.severity.padEnd(7)}  ${item.summary}`);
       console.log('\n  Run blazon explain <code> for the fix and where to read more.\n');
     }
+    return 0;
+  }
+  const plugin = pluginOf(code);
+  if (plugin !== undefined) {
+    const manual = `docs/manual/14-shipped-plugins.md#${plugin.replaceAll('.', '')}`;
+    if (options.json) printJson('explain', true, { code, plugin, manual });
+    else console.log(`\n  ${pc.bold(code)}  a finding of the plugin ${plugin}, which is not in the catalogue\n\n  ${pc.bold('Read')}  ${manual}\n`);
     return 0;
   }
   if (!Object.hasOwn(CHECKS, code)) {

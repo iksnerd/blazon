@@ -21,8 +21,7 @@ function walk(relative: string): string[] {
 const shipped = new Set(entries.flatMap(walk));
 const isShipped = (target: string) => shipped.has(target) || [...shipped].some((file) => file.startsWith(`${target.replace(/\/$/, '')}/`));
 
-// README.md is shipped but is the repository's front page, with links into the repository by design.
-const pages = [...shipped].filter((file) => file.endsWith('.md') && file !== 'README.md');
+const pages = [...shipped].filter((file) => file.endsWith('.md'));
 
 describe('relative links in the shipped markdown', () => {
   it('point only at files that are in the package', () => {

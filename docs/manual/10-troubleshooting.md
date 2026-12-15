@@ -6,7 +6,7 @@ What you see, and what it means. For a finding code, see [Checks](03-checks.md#e
 
 ## blazon doctor
 
-When something does not work and the message does not say why, run `blazon doctor` (or `blazon --cwd <dir> doctor` for a folder you are not in). It prints one line for each of seven checks and, under each that is not `ok`, a `fix:` line. It runs no plugin and writes no file, and it exits 1 when a check fails, so it also fits a script (`--json` prints the same as data).
+When something does not work and the message does not say why, run `blazon doctor <folder>` (or `blazon doctor` from inside the brand folder; `--cwd <dir>` works too). It prints one line for each of seven checks and, under each that is not `ok`, a `fix:` line. It runs no plugin and writes no file, and it exits 1 when a check fails, so it also fits a script (`--json` prints the same as data).
 
 | Check | `fail` or `warn` when | Fix |
 |---|---|---|

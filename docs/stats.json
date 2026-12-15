@@ -64,7 +64,7 @@
     },
     {
       "name": "doctor",
-      "usage": "blazon doctor",
+      "usage": "blazon doctor [dir]",
       "summary": "Check this machine and folder: Node version, brand folder, plugin folder safety, Chrome (if a plugin needs it) and blazon.lock; writes nothing"
     },
     {

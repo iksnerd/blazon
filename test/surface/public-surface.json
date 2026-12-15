@@ -8,7 +8,7 @@
       "check [dir]",
       "contrast <fg> <bg> [dir]",
       "dev [dir]",
-      "doctor",
+      "doctor [dir]",
       "drift [target]",
       "explain [code]",
       "fonts [dir]",
