@@ -1,1 +1,1 @@
-A link in a page to another page's file (`[the color page](03-color.md)`) opens that page in the web book instead of a 404, and a link to a heading on the same page (`#the-logo-on-the-web`) scrolls to it instead of leaving the page.
+A link in a page to another page's file (a relative `.md` link) opens that page in the web book instead of a 404, and a link to a heading on the same page (`#the-logo-on-the-web`) scrolls to it instead of leaving the page.
