@@ -24,7 +24,7 @@ export function TokenRow({ token, demo, detail }: { token: TokenItem; demo: Reac
         <TokenPath path={token.path} className="text-muted-foreground" />
         <span className="font-mono text-xs">{typeof detail === 'string' || detail === undefined ? <ColorText text={detail ?? String(token.value)} /> : detail}</span>
         {token.description && (
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
             <ColorText text={token.description} />
           </span>
         )}

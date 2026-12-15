@@ -92,9 +92,9 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
 export function Brand({ data, mode }: { data: BlazonData; mode: Mode }) {
   const logo = logoForPage(data, mode);
   return (
-    <a href="#" aria-label="Home" className="flex h-12 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+    <a href="#" aria-label="Home" className="flex h-12 min-w-0 items-center rounded-md px-2 outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring">
       {logo ? (
-        <img src={logo} alt={data.title} className="h-9 w-auto max-w-48 object-contain" />
+        <img src={logo} alt={data.title} className="h-9 w-auto max-w-48 min-w-0 object-contain" />
       ) : (
         <span className="truncate font-heading text-base font-semibold">{data.title}</span>
       )}

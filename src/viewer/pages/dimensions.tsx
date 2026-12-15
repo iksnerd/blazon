@@ -36,7 +36,7 @@ export function DimensionsPage({ data }: { data: BlazonData }) {
                         {humanize(token.name)} {String(token.value)}
                       </span>
                       {token.description && (
-                        <span className="text-[13px] text-muted-foreground">
+                        <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                           <ColorText text={token.description} />
                         </span>
                       )}

@@ -1,0 +1,1 @@
+A brand with `siteLinks` no longer gets a top bar where the links overlap the breadcrumb, the search box and the context tabs between 768 px and about 1000 px wide (0.16.6 and 0.16.7). The links now show in the top bar from 1280 px wide and, below that, at the foot of the sidebar.

@@ -23,7 +23,7 @@ function unloadedFamily(data: BlazonData, token: TokenItem): TokenItem | undefin
 function FontFacts({ font }: { font: FontMeta }) {
   const license = [font.license, font.licenseUrl].filter(Boolean).join(', ');
   return (
-    <span data-font-facts="" className="flex flex-col text-[13px] text-muted-foreground">
+    <span data-font-facts="" className="flex min-w-0 flex-col text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
       {font.role && <span>Role: {font.role}</span>}
       {font.reason && <span>Why: {font.reason}</span>}
       {font.fallbackFor && <span>Stands in for: {font.fallbackFor}</span>}
@@ -60,9 +60,9 @@ export function TypographyPage({ data }: { data: BlazonData }) {
                   <span className="text-[96px] leading-none" style={{ fontFamily: String(token.value) }}>
                     Aa
                   </span>
-                  <span className="mt-4 font-semibold">{firstFamily(token.value)}</span>
+                  <span className="mt-4 min-w-0 font-semibold [overflow-wrap:anywhere]">{firstFamily(token.value)}</span>
                   {token.description && (
-                    <span className="text-[13px] text-muted-foreground">
+                    <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
                       <ColorText text={token.description} />
                     </span>
                   )}
@@ -90,7 +90,12 @@ export function TypographyPage({ data }: { data: BlazonData }) {
                     title="Copy class name"
                     onClick={() => copy(typographyClassName(token.path))}
                   >
-                    <span style={{ font: String(token.value), letterSpacing: String(token.parts?.letterSpacing ?? 'normal') }}>{styleLabel(token)}</span>
+                    <span
+                      className="max-w-full min-w-0 [overflow-wrap:anywhere]"
+                      style={{ font: String(token.value), letterSpacing: String(token.parts?.letterSpacing ?? 'normal') }}
+                    >
+                      {styleLabel(token)}
+                    </span>
                     <span className="flex items-center gap-2">
                       {unloadedFamily(data, token) && (
                         <span data-not-loaded="" className="text-xs text-muted-foreground" title={NOT_LOADED}>

@@ -30,7 +30,7 @@ function ColorTile({ data, token }: { data: BlazonData; token: TokenItem }) {
     <button
       type="button"
       data-token={token.path}
-      className="blazon-swatch relative flex min-h-48 flex-col justify-between gap-6 rounded-lg p-5 text-left outline-offset-2 transition-transform hover:-translate-y-0.5"
+      className="blazon-swatch relative flex min-h-48 flex-col justify-between gap-6 rounded-lg p-5 text-left outline-offset-2 transition-[transform,box-shadow] hover:ring-1 hover:ring-foreground/25 active:scale-[0.985]"
       style={{ background: value, color: inkOn(value) }}
       title={`Copy var(${token.cssVariable})`}
       onClick={() => copyVar(token)}

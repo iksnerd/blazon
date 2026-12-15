@@ -31,9 +31,9 @@ function AssetCard({ asset }: { asset: Asset }) {
       </div>
       <figcaption className="flex flex-col text-sm">
         {asset.name}
-        <span className="text-[13px] text-muted-foreground">{assetMeta(asset)}</span>
+        <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">{assetMeta(asset)}</span>
         {assetRules(asset).map((rule) => (
-          <span key={rule} data-asset-rule="" className="text-[13px] text-muted-foreground">
+          <span key={rule} data-asset-rule="" className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
             <ColorText text={rule} />
           </span>
         ))}

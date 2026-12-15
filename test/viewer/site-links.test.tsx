@@ -36,10 +36,28 @@ describe('SiteLinks (top bar)', () => {
     expect(external.textContent).toContain('(opens in a new tab)');
   });
 
-  it('is hidden under 768px, where the drawer lists the links', () => {
+  it('is hidden under 1280px, where the sidebar lists the links', () => {
     render(<SiteLinks links={LINKS} />);
     const classes = screen.getByRole('navigation', { name: 'Site links' }).classList;
-    expect([classes.contains('hidden'), classes.contains('md:flex')]).toEqual([true, true]);
+    expect([classes.contains('hidden'), classes.contains('xl:flex')]).toEqual([true, true]);
+  });
+});
+
+describe('more links than fit the bar', () => {
+  const MANY = ['One', 'Two', 'Three', 'Four'].map((label) => ({ label, href: `/${label.toLowerCase()}/` }));
+
+  it('keeps all of them in the sidebar at every width, and none in the top bar', () => {
+    const { unmount } = render(<SiteLinks links={MANY} />);
+    expect(screen.queryByRole('navigation', { name: 'Site links' })).toBeNull();
+    unmount();
+    render(
+      <SidebarProvider>
+        <SiteLinksFooter links={MANY} />
+      </SidebarProvider>,
+    );
+    const footer = screen.getByRole('navigation', { name: 'Site links' }).closest('[data-slot="sidebar-footer"]');
+    expect(footer?.classList.contains('xl:hidden')).toBe(false);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 });
 
@@ -55,10 +73,10 @@ describe('SiteLinksFooter (drawer)', () => {
     expect(screen.queryByRole('navigation', { name: 'Site links' })).toBeNull();
   });
 
-  it('lists the same links with the same targets, and is hidden from 768px up', () => {
+  it('lists the same links with the same targets, and is hidden from 1280px up', () => {
     render(footer(LINKS));
     expect(screen.getByRole('link', { name: 'Downloads' }).getAttribute('href')).toBe('/downloads/');
     expect(screen.getByRole('link', { name: /Acme home/ }).getAttribute('target')).toBe('_blank');
-    expect(screen.getByRole('navigation', { name: 'Site links' }).closest('[data-slot="sidebar-footer"]')?.classList.contains('md:hidden')).toBe(true);
+    expect(screen.getByRole('navigation', { name: 'Site links' }).closest('[data-slot="sidebar-footer"]')?.classList.contains('xl:hidden')).toBe(true);
   });
 });

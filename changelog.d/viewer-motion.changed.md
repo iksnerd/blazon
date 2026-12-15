@@ -1,0 +1,1 @@
+The web book moves less and answers a press better: the menu sheet enters on a drawer curve, a color swatch no longer lifts on hover and shrinks a little when pressed, the site links in the top bar are ghost buttons like the others, and a reader who asked for reduced motion no longer gets the popups, the sheet, the accordion or the token flash animated.

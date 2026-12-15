@@ -16,3 +16,4 @@ test/plugins/shipped/press-kit.test.ts
 test/plugins/shipped/print-book*.test.ts
 test/plugins/shipped/social-cards/browser.test.ts
 test/support/chrome.test.ts
+test/viewer/site-links-bar.test.ts

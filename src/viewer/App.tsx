@@ -182,13 +182,13 @@ export function App() {
       <TooltipProvider>
         <SidebarProvider open onOpenChange={KEEP_OPEN} className="flex-col">
           {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
-          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
-            <div className="flex shrink-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
+          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
+            <div className="flex min-w-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
               <MenuButton />
               <Brand data={view} mode={mode} />
             </div>
-            <Breadcrumb className="hidden min-w-0 md:flex">
-              <BreadcrumbList className="flex-nowrap gap-2 text-xs">
+            <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
+              <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
                 <BreadcrumbItem className="font-mono tracking-wider text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem className="min-w-0">
@@ -197,7 +197,7 @@ export function App() {
               </BreadcrumbList>
             </Breadcrumb>
             {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
-            <div className="ml-auto flex min-w-0 items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
               <SiteLinks links={data.siteLinks} />
               <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
               <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />

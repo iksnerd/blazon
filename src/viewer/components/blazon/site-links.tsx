@@ -1,6 +1,12 @@
 import { ArrowUpRightIcon } from 'lucide-react';
 import type { SiteLink } from '../../../types/index.js';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { SidebarFooter, SidebarGroup, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+
+/** More links than this do not fit the top bar next to the breadcrumb (five long labels pushed it past the window at 1440px), so they stay in the sidebar at every width. */
+const BAR_MAX = 3;
+const inBar = (links: SiteLink[]) => links.length <= BAR_MAX;
 
 /** A link that leaves the site (an https URL) opens in a new tab; a path from the site root stays in this one. */
 const leavesSite = (link: SiteLink) => link.href.startsWith('https://');
@@ -22,19 +28,16 @@ function External({ link }: { link: SiteLink }) {
 }
 
 /**
- * The brand's `siteLinks` in the top bar, from 768px wide: plain text, no selected state, so they are not taken for the context
- * tabs. Under 768px the links are at the foot of the drawer ({@link SiteLinksFooter}). Nothing is drawn when there are none.
+ * The brand's `siteLinks` in the top bar, from 1280px wide: plain text, no selected state, so they are not taken for the context
+ * tabs. Below that the bar is too full for them next to the breadcrumb, the search box and the context tabs (they overlapped from
+ * 768px to about 1000px in 0.16.7), so the links are at the foot of the sidebar ({@link SiteLinksFooter}). Nothing is drawn when there are none.
  */
 export function SiteLinks({ links }: { links: SiteLink[] }) {
-  if (links.length === 0) return null;
+  if (links.length === 0 || !inBar(links)) return null;
   return (
-    <nav aria-label="Site links" className="mr-1 hidden shrink-0 items-center gap-1 md:flex">
+    <nav aria-label="Site links" className="mr-1 hidden shrink-0 items-center gap-1 xl:flex">
       {links.map((link) => (
-        <a
-          key={link.href}
-          {...anchor(link)}
-          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm font-medium text-foreground/60 outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        >
+        <a key={link.href} {...anchor(link)} className={cn(buttonVariants({ variant: 'ghost' }), 'text-foreground/60 hover:text-foreground')}>
           {link.label}
           <External link={link} />
         </a>
@@ -43,11 +46,11 @@ export function SiteLinks({ links }: { links: SiteLink[] }) {
   );
 }
 
-/** The same links at the foot of the sidebar drawer, where the top bar has no room (under 768px). */
+/** The same links at the foot of the sidebar (the menu sheet, or the sidebar beside the page), where the top bar has no room (under 1280px). */
 export function SiteLinksFooter({ links }: { links: SiteLink[] }) {
   if (links.length === 0) return null;
   return (
-    <SidebarFooter className="border-t md:hidden">
+    <SidebarFooter className={cn('border-t', inBar(links) && 'xl:hidden')}>
       <nav aria-label="Site links">
         <SidebarGroup className="p-0">
           <SidebarMenu>

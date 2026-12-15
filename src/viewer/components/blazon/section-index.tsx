@@ -92,6 +92,21 @@ export function SectionIndex() {
   // An id the page no longer lists marks nothing
   const marked = entries.some((entry) => entry.id === active) ? active : undefined;
 
+  // A fade at the right edge while more tabs lie beyond it, so a strip that is cut off reads as scrollable. It is an attribute set on
+  // the element, not state, so a scroll re-renders nothing; the column from xl has no strip to fade, and the print book has no entries.
+  useEffect(() => {
+    const bar = ref.current?.firstElementChild;
+    if (!(bar instanceof HTMLElement) || entries.length < MIN_SECTIONS) return;
+    const update = () => bar.toggleAttribute('data-more', !isXl && bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
+    update();
+    bar.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      bar.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [entries, isXl]);
+
   // Keep the marked tab in view when the bar is wider than the screen
   useEffect(() => {
     const bar = ref.current?.firstElementChild;
@@ -118,7 +133,7 @@ export function SectionIndex() {
         <Tabs.Root
           value={marked ?? null}
           orientation={isXl ? 'vertical' : 'horizontal'}
-          className="overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto xl:px-0 xl:py-0"
+          className="overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] data-more:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto xl:px-0 xl:py-0"
         >
           <p className="hidden pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase xl:block">On this page</p>
           <Tabs.List className="flex gap-1.5 xl:flex-col xl:gap-0">

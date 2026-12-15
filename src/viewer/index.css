@@ -389,9 +389,20 @@ main:not([data-print-book]) .blazon-cards {
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
+/* A reader who asked for less motion: the demo pauses, and nothing else moves (popups, the menu sheet, the accordion, the swatch press,
+   the token flash all finish at once). Color changes still happen; only the movement between states goes. The brand's motion roles do not
+   reach this block. */
 @media (prefers-reduced-motion: reduce) {
   .blazon-demo-slide {
     animation-play-state: paused;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

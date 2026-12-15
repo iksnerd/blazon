@@ -34,8 +34,10 @@ describe('the motion duration and easing roles', () => {
     expect(css).toMatch(/:root\s*\{[^}]*--default-transition-timing-function:\s*var\(--blazon-motion-easing,\s*cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)\)/);
   });
 
-  it('do not change what reduced motion does: the stylesheet still pauses the demo and nothing else', () => {
+  it('do not change what reduced motion does: the demo pauses and every other animation and transition finishes at once, whatever the roles say', () => {
     const blocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([^]*?)\n\}/g)].map((match) => match[1]!.replace(/\s+/g, ' ').trim());
-    expect(blocks).toEqual(['.blazon-demo-slide { animation-play-state: paused; }']);
+    expect(blocks).toEqual([
+      '.blazon-demo-slide { animation-play-state: paused; } *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }',
+    ]);
   });
 });

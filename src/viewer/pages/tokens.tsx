@@ -27,7 +27,12 @@ function TokenTable({ tokens }: { tokens: TokenItem[] }) {
               <TokenValue token={token} />
             </span>
             <span className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
-              <Button variant="link" size="sm" className="h-auto min-h-6 px-0 font-mono text-xs" onClick={() => copy(`var(${token.cssVariable})`)}>
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto min-h-6 max-w-full min-w-0 px-0 text-left font-mono text-xs whitespace-normal [overflow-wrap:anywhere]"
+                onClick={() => copy(`var(${token.cssVariable})`)}
+              >
                 {token.cssVariable}
               </Button>
               {token.type ?? 'none'}
@@ -56,7 +61,12 @@ function TokenTable({ tokens }: { tokens: TokenItem[] }) {
                 </span>
               </TableCell>
               <TableCell>
-                <Button variant="link" size="sm" className="h-auto min-h-6 px-0 font-mono text-xs" onClick={() => copy(`var(${token.cssVariable})`)}>
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto min-h-6 max-w-full min-w-0 px-0 text-left font-mono text-xs whitespace-normal [overflow-wrap:anywhere]"
+                  onClick={() => copy(`var(${token.cssVariable})`)}
+                >
                   {token.cssVariable}
                 </Button>
               </TableCell>
