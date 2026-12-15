@@ -106,6 +106,7 @@ describe('the manual path', () => {
     expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-mark.svg'))).toBe(false);
     expect(out).toMatch(/note What was written:[\s\S]*Set name "Acme Payments"[\s\S]*Set primary color #ff0066/);
     expect(out).toMatch(/note Next steps: 1\. Run blazon dev/);
+    expect(out).toMatch(/Next steps:[\s\S]*sample text: replace or delete[\s\S]*blazon preview/);
     expect(out).toContain('outro: Done');
   });
 

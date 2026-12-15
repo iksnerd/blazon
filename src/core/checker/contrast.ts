@@ -81,6 +81,17 @@ export function matchingPairs<T extends { fg: string; bg: string }>(items: Token
   return listed.filter((pair) => expand(pair.fg, items).some((t) => fgChain.includes(t.path)) && expand(pair.bg, items).some((t) => bgChain.includes(t.path)));
 }
 
+/**
+ * Where each side of a failing pair is written and what it aliases, when either side is an alias: a color changed in one file
+ * fails pairs in other files (a dark theme) that the person never edited, and the pair's own path does not say why.
+ */
+function sourceNote(items: TokenItem[], fg: TokenItem, bg: TokenItem): string {
+  const chains = [fg, bg].map((item) => aliasChain(items, item.path));
+  if (chains.every((chain) => chain.length < 2)) return '';
+  const side = (item: TokenItem, chain: string[]): string => `{${item.path}} is in ${item.file}${chain.length > 1 ? ` and aliases {${chain[chain.length - 1]}}` : ''}`;
+  return ` (${side(fg, chains[0]!)}; ${side(bg, chains[1]!)}; a change to a base color moves every theme that aliases it)`;
+}
+
 export function contrastFindings(pair: ContrastPair, rulePath: string, items: TokenItem[], unresolved: ReadonlySet<string> = new Set()): Finding[] {
   const minimum = CONTRAST_MINIMUM[pair.min];
   const fgs = expand(pair.fg, items);
@@ -105,7 +116,12 @@ export function contrastFindings(pair: ContrastPair, rulePath: string, items: To
           finding('contrast-unknown', { path: bg.path, message: `Cannot measure ${fg.value} on ${bg.value}: the background is translucent, so what is behind it is not known` }),
         );
       } else if (ratio < minimum) {
-        findings.push(finding('contrast-insufficient', { path: bg.path, message: `{${fg.path}} on {${bg.path}} is ${ratioMessage(ratio)}:1; ${pair.min} needs ${minimum}:1` }));
+        findings.push(
+          finding('contrast-insufficient', {
+            path: bg.path,
+            message: `{${fg.path}} on {${bg.path}} is ${ratioMessage(ratio)}:1; ${pair.min} needs ${minimum}:1${sourceNote(items, fg, bg)}`,
+          }),
+        );
       }
     }
   }

@@ -314,12 +314,15 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
         `Run ${em(blazonCommand('dev', dir))} to see the book`,
         `Replace blazon's logo in ${em(inDir(dir, 'assets/logos/'))}`,
         `Run ${em(blazonCommand('check', dir))} to see what is left`,
+        `Run ${em(blazonCommand('build', dir))}, then ${em(blazonCommand('preview', dir))} to open the built site: it must be served, a double-clicked index.html shows nothing`,
       ]
     : [
         `Run ${em(blazonCommand('dev', dir))} to see the book`,
         `Replace blazon's artwork in ${em(inDir(dir, 'assets/'))} and the text in ${em(inDir(dir, 'docs/'))}`,
         `Run ${em(blazonCommand('check', dir))} to see what is left`,
         `Point a coding agent at ${em(inDir(dir, 'AGENTS.md'))}: it is the guide for editing this brand`,
+        `The pages in ${em(inDir(dir, 'docs/'))} are blazon's sample text: replace or delete each one`,
+        `Run ${em(blazonCommand('build', dir))}, then ${em(blazonCommand('preview', dir))} to open the built site: it must be served, a double-clicked index.html shows nothing`,
       ];
   // A site that gave no logo leaves blazon's own: say what to do, since blazon check warns about it
   if (site && !site.written.some((file) => file.startsWith('assets/logos/')))

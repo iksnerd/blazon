@@ -102,6 +102,8 @@ Next steps:
   3. Replace blazon's artwork in acme-brand/assets/ and the text in acme-brand/docs/
   4. Run blazon check acme-brand to see what is left
   5. Point a coding agent at acme-brand/AGENTS.md: it is the guide for editing this brand
+  6. The pages in acme-brand/docs/ are blazon's sample text: replace or delete each one
+  7. Run blazon build acme-brand, then blazon preview acme-brand to open the built site: it must be served, a double-clicked index.html shows nothing
 
   This folder is your project: the one holding blazon.json. Run blazon here, or give its path.
 ```
