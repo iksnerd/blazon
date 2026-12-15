@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { spawnSync } from '../../support/spawn';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -8,6 +8,7 @@ import { chainProblem } from '../../../src/plugins/pins/interpreter.js';
 import { LOCK_FILE, writeLockFile, type Lock } from '../../../src/plugins/pins/lock.js';
 import { treeDigest } from '../../../src/plugins/pins/pin.js';
 import { PluginRun, type PluginRunOptions } from '../../../src/plugins/roles/roles.js';
+import type { Call } from '../../../src/plugins/host/call.js';
 import { findShipped, shippedDirectory, shippedProblem } from '../../../src/plugins/pins/shipped.js';
 import type { BlazonConfig } from '../../../src/types/index.js';
 import { BRAND, answer, script as shell } from '../support/fixtures.js';
@@ -20,9 +21,23 @@ import { starterProject } from '../../support/init-project';
 // directory above it is clean, because the host refuses a plugin whose folder or any directory above it can be written
 // by group or others; /tmp is not clean.
 
+// A wrapper that calls the real `run` and records what it was given, so a test reads the timeout of a call without waiting for it.
+const calls = vi.hoisted(() => [] as Call[]);
+vi.mock('../../../src/plugins/host/call.js', async (importActual) => {
+  const actual = await importActual<typeof import('../../../src/plugins/host/call.js')>();
+  return {
+    ...actual,
+    run: (call: Call) => {
+      calls.push(call);
+      return actual.run(call);
+    },
+  };
+});
+
 const NAME = 'blazon.fixture';
 const dirs: string[] = [];
 afterEach(() => {
+  calls.length = 0;
   for (const dir of dirs.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -135,6 +150,30 @@ describe('finding a shipped plugin', () => {
     recordPin(project.cwd, NAME, own);
     expect(fs.existsSync(path.join(project.cwd, LOCK_FILE))).toBe(true);
     expect((await check(project)).map((f) => f.code)).toEqual([`${NAME}/mine`]);
+  });
+
+  describe('the timeout a call is given', () => {
+    const declaring360s = (extra: object) => ({ v: 2, roles: ['check'], timeout_ms: 360000, ...extra });
+    /** The timeout, in seconds, of the call that carried the request: the manifest call is fixed and has no request. */
+    const requestTimeout = () => calls.find((call) => call.stdin !== undefined)?.timeout;
+
+    here('is the declared one for a plugin that ships with blazon, up to the ceiling', async () => {
+      const i = install(FIXTURE.replace("{ v: 2, roles: ['check'], env: ['REQUEST_COPY'] }", JSON.stringify(declaring360s({ env: ['REQUEST_COPY'] }))));
+      expect((await check(i)).map((f) => f.code)).toEqual([`${NAME}/report`]);
+      expect(requestTimeout()).toBe(360);
+    });
+
+    here('is capped at 60 seconds for a project pin that has the name of a shipped plugin', async () => {
+      const i = install();
+      const project = { ...i, cwd: tempDir() };
+      const own = path.join(project.cwd, 'plugins', NAME);
+      fs.mkdirSync(own, { recursive: true, mode: 0o700 });
+      fs.writeFileSync(path.join(own, `blazon-${NAME}`), shell(declaring360s({}), answer([{ code: `${NAME}/mine`, severity: 'warning', path: 'p', message: 'from the project' }])), { mode: 0o755 });
+      const { recordPin } = await import('../../../src/plugins/pins/lock.js');
+      recordPin(project.cwd, NAME, own);
+      expect((await check(project)).map((f) => f.code)).toEqual([`${NAME}/mine`]);
+      expect(requestTimeout()).toBe(60);
+    });
   });
 
   it('is the same plugin-failed as today for a name that is neither pinned nor shipped', async () => {

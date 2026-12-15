@@ -42,7 +42,7 @@ A plugin could be a library loaded into blazon, or a long-lived server. A progra
 | Core | Discovery, trust, the manifest, how a plugin is started, exit codes, limits, the breaker, versioning, conformance | this RFC |
 | Profile | Blazon's roles, each role's request and answer, what each exit code means for that role, which roles are behind the breaker, any limit tighter or, for one role, looser than the core | [RFC 0002](0002-extension-model.md) section 2, and `blazon plugin profile` |
 
-A profile MAY tighten a core rule. It MUST NOT loosen one, with one exception: section 6 allows a profile to raise the output limit of a named role and the timeout cap of a role whose call waits on a person.
+A profile MAY tighten a core rule. It MUST NOT loosen one, with one exception: section 6 allows a profile to raise the output limit of a named role and the timeout cap of a role whose call waits on a person, and allows the host to grant a longer timeout to a plugin it distributes (section 3.6).
 
 `blazon plugin profile` prints the profile as JSON, so a tool can read it: the roles, the exit codes of each, which are behind the breaker, the output limit of each, the prefix that labels a variable secret, and the largest request.
 
@@ -141,7 +141,7 @@ Blazon starts the program with the single argument `--blazon-manifest`. Standard
 |---|---|---|
 | `v` | yes | The integer `2`. Blazon MUST refuse a manifest of another version |
 | `roles` | yes | One or more of `check` and `build`, each once. A plugin is called only for a role it lists, and a manifest that names a role blazon does not define is refused |
-| `timeout_ms` | no | A positive integer written without a fraction. Default 5000, capped at 60000. `5000.0` is refused |
+| `timeout_ms` | no | A positive integer written without a fraction. Default 5000, capped at 60000 unless the plugin ships with the host (section 6). `5000.0` is refused |
 | `env` | no | Variable names (`^[A-Z_][A-Z0-9_]*$`) the plugin asks for beside `PATH`. The host gives one only when its operator approves it |
 | `secret_env` | no | The subset of `env` the plugin accepts as secret (section 3.5). A name here that is not in `env` is invalid |
 | `secret_fields` | no | Empty or absent for every blazon role (section 3.5) |
@@ -181,7 +181,7 @@ The message is the first line of standard output. Blazon ignores it when it is n
 | What | Limit | Over it |
 |---|---|---|
 | the manifest call | 15,000 ms, 64 KB of standard output | the plugin does not load |
-| any other call | the manifest's `timeout_ms`, at most 60,000 ms | an error; the process group is killed |
+| any other call | the manifest's `timeout_ms`, at most 60,000 ms; at most 600,000 ms for a plugin the host distributes (below) | an error; the process group is killed |
 | standard output of a call | 65,536 bytes | an error, whatever the exit code |
 | standard output of a `check` call | 1 MiB, so that 500 findings fit | an error |
 | the message | 300 grapheme clusters, the first line | cut |
@@ -189,6 +189,8 @@ The message is the first line of standard output. Blazon ignores it when it is n
 | a request blazon sends | 4 MiB | not sent; the plugin is not started |
 
 The `check` role's output limit is the one place the profile raises a core limit. Nothing in blazon's profile lowers one.
+
+A plugin that the host distributes and verifies by digest against the lock it ships (section 3.6) MAY be granted a `timeout_ms` of up to 600,000 ms. Any other plugin, including a project pin that has the name of a distributed plugin, is capped at 60,000 ms unless a profile raises the cap. The host MUST decide this from how it found the plugin and MUST NOT take it from the manifest. As of 2026-12-15 blazon grants it to the plugins that ship in its own package.
 
 ## 7. The breaker
 
