@@ -128,6 +128,7 @@ describe('runPlugin', () => {
       const error = (await runPlugin(action).catch((e: unknown) => e)) as UsageError;
       expect(error).toBeInstanceOf(UsageError);
       expect(error.message).toContain('usage: blazon plugin check <program> [--core] | blazon plugin manifest <program> | blazon plugin pin <path>');
+      expect(error.message).toContain('docs/manual/14-shipped-plugins.md');
     }
   });
 

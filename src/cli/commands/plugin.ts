@@ -15,7 +15,8 @@ import { BLAZON_CORE_PROFILE, BLAZON_PROFILE, blazonRequests } from '../../plugi
 // The two commands of blazon as a host of the plugin protocol (RFC 0005) (RFC 0002 section 2).
 
 const USAGE = {
-  plugin: 'usage: blazon plugin check <program> [--core] | blazon plugin manifest <program> | blazon plugin pin <path> [--name <plugin name>] | blazon plugin profile',
+  plugin:
+    'usage: blazon plugin check <program> [--core] | blazon plugin manifest <program> | blazon plugin pin <path> [--name <plugin name>] | blazon plugin profile (the shipped plugins are listed in docs/manual/14-shipped-plugins.md)',
   check: 'usage: blazon plugin check <program> [--core]',
   manifest: 'usage: blazon plugin manifest <program>',
   pin: 'usage: blazon plugin pin <path> [--name <plugin name> [--digest <digest>] [--entry <path>]]',

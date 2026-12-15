@@ -143,7 +143,7 @@ describe('asset sidecars', () => {
     ['has a negative size', { clearSpace: { value: -1, unit: 'px' } }, /clearSpace: must be/],
     ['aliases a missing token', { clearSpace: '{spacing.99}' }, /\{spacing\.99\} is not a token/],
     ['aliases a token that is not a dimension', { clearSpace: '{color.x}' }, /clearSpace: /],
-    ['has an empty minSize', { minSize: {} }, /minSize must be an object/],
+    ['has an empty minSize', { minSize: {} }, /minSize must be an object.*\{ "width": \{ "value": 16, "unit": "px" \} \}/],
     ['has a minSize height with a bad unit', { minSize: { height: { value: 24, unit: 'em' } } }, /minSize\.height: must be \{"value"/],
     ['has a negative minSize height', { minSize: { height: { value: -24, unit: 'px' } } }, /minSize\.height: must be/],
     ['has an ink that is not a color', { ink: 'navy blue' }, /ink must be a hex color/],

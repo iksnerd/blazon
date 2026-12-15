@@ -215,7 +215,7 @@ function validate(raw: unknown, tokens: ParsedTokens | undefined, lockups: reado
     const value = raw[name];
     if (value === undefined) return;
     if (!isObject(value) || (value.width === undefined && value.height === undefined)) {
-      errors.push(`${name} must be an object with a width, a height or both`);
+      errors.push(`${name} must be an object with a width, a height or both, such as { "width": { "value": 16, "unit": "px" } }`);
     } else {
       const width = value.width === undefined ? undefined : dim(`${name}.width`, value.width);
       const height = value.height === undefined ? undefined : dim(`${name}.height`, value.height);

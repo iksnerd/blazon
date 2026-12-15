@@ -36,6 +36,11 @@ describe('runExplain', () => {
     expect(out).toContain(`RFC ${number!.padStart(4, '0')}, section ${section}`);
   });
 
+  it('names the RFC folder on GitHub, since the package does not ship docs/rfc', () => {
+    runExplain(code);
+    expect(out).toContain('https://github.com/iksnerd/blazon/tree/main/docs/rfc');
+  });
+
   it('prints the one JSON entry for a code, with its fix only when it has one', () => {
     const fixed = Object.keys(CHECKS).find((name) => fixFor(name) !== undefined)!;
     const bare = Object.keys(CHECKS).find((name) => fixFor(name) === undefined);

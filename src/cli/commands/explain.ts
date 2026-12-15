@@ -15,10 +15,13 @@ function entry(code: CheckCode) {
 
 type Entry = ReturnType<typeof entry>;
 
+/** The RFCs are not in the npm package, so an installed user reads them here. */
+const RFC_FOLDER_URL = 'https://github.com/iksnerd/blazon/tree/main/docs/rfc';
+
 /** `1#4` is section 4 of RFC 0001. */
 function rfcText(rfc: string): string {
   const [number = '', section] = rfc.split('#');
-  return `RFC ${number.padStart(4, '0')}${section ? `, section ${section}` : ''}`;
+  return `RFC ${number.padStart(4, '0')}${section ? `, section ${section}` : ''} (${RFC_FOLDER_URL})`;
 }
 
 /** Up to three codes near what was typed, nearest first: the helper that suggests a command, asked again without the one it named. */

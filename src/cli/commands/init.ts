@@ -16,6 +16,9 @@ import { blazonCommand, inDir, shownDir } from '../where.js';
 const SKILL_LINE =
   'To fill what the site did not show (fonts, voice, a logo the page does not draw), have an agent follow skills/blazon-from-url/SKILL.md in the blazon repository';
 
+/** Said only with --logo: the favicons plugin refuses a brand whose logo is not marked as the symbol, and chapter 14 says how */
+const FAVICON_LINE = 'To add the blazon.favicons plugin, mark the symbol first: manual chapter 14, section blazon.favicons';
+
 /** The end-of-run summary of a site read: what was taken and from where, then what is still blazon's and the file to replace. */
 function summaryLines(summary: FromSiteSummary): { took: string[]; starter: string[] } {
   return {
@@ -326,6 +329,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
       `Add your logo: the book still shows blazon's own. Put it in ${em(inDir(dir, 'assets/logos/'))} and point ${em('logo')} in ${em(inDir(dir, 'blazon.json'))} at it`,
     );
   if (site) nextSteps.push(SKILL_LINE);
+  if (options.logo !== undefined) nextSteps.push(FAVICON_LINE);
   // The colors step says what is already done: --color set the primary, a site wrote the palette
   const colors = em(inDir(dir, 'tokens/colors.json'));
   const colorStep = applied.set.some((item) => item.startsWith('primary color'))

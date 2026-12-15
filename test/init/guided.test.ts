@@ -382,6 +382,16 @@ describe('without questions', () => {
     expect(log.mock.calls.flat().join('\n')).toMatch(/clear space and minimum size of blazon's mark were not carried/i);
   });
 
+  it('points a --logo run at the chapter that explains the favicon symbol, and says nothing of it without --logo', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await runInit(project(), { logo: logoFile('acme.svg'), yes: true })).toBe(0);
+    expect(log.mock.calls.flat().join('\n')).toContain('manual chapter 14, section blazon.favicons');
+    log.mockClear();
+    expect(await runInit(project(), { yes: true })).toBe(0);
+    expect(log.mock.calls.flat().join('\n')).not.toContain('blazon.favicons');
+  });
+
   it('keeps an existing logo and sidecar of the same name instead of overwriting them', async () => {
     quiet();
     const dir = project();
