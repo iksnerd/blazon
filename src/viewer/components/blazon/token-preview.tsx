@@ -4,10 +4,10 @@ import { inkOn } from '@/lib/theme/color';
 import { humanize, styleLabel } from '@/lib/tokens/format';
 import { previewKind } from '@/lib/tokens/preview';
 import { tokensAt } from '@/lib/tokens/token-links';
-import { ColorBadge } from '@/components/blazon/color-badge';
 import { Preview } from '@/components/blazon/previews';
 import { TokenPath } from '@/components/blazon/token-path';
 import { ColorText } from '@/components/blazon/color-text';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** A token's name as the brand writes it: a short description (CIAM, not Ciam), else the humanized key. */
 export function tokenTitle(token: TokenItem): string {
@@ -20,6 +20,33 @@ function TokenCard({ token }: { token: TokenItem }) {
   const kind = previewKind(token);
   // A color or a gradient is its own preview: paint a swatch with it
   const paintable = token.type === 'color' || token.type === 'gradient';
+  // A color is a square and its name; the path, the value and the copy hint are in the tooltip, and stay in the text for a screen reader
+  if (paintable) {
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              type="button"
+              data-token={token.path}
+              className="flex min-w-0 flex-col gap-2 rounded-lg p-1.5 text-left hover:bg-muted/50"
+              onClick={() => copy(`var(${token.cssVariable})`)}
+            />
+          }
+        >
+          <span data-swatch className="aspect-[4/3] w-full rounded-md border" style={{ background: value, color: inkOn(value) }} />
+          <span className="px-0.5 text-sm font-semibold">{tokenTitle(token)}</span>
+          <TokenPath path={token.path} className="sr-only" />
+          <span className="sr-only">{value}</span>
+        </TooltipTrigger>
+        <TooltipContent className="flex-col items-start gap-0.5 font-mono">
+          <span>{token.path}</span>
+          <span>{value}</span>
+          <span className="font-sans opacity-70">{`Click to copy var(${token.cssVariable})`}</span>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
   return (
     <button
       type="button"
@@ -28,7 +55,6 @@ function TokenCard({ token }: { token: TokenItem }) {
       title={`Copy var(${token.cssVariable})`}
       onClick={() => copy(`var(${token.cssVariable})`)}
     >
-      {paintable && <span data-swatch className="h-14 rounded-md border" style={{ background: value, color: inkOn(value) }} />}
       {token.type === 'typography' && (
         <>
           {/* The style's own family and weight, at a size that fits a card */}
@@ -38,12 +64,11 @@ function TokenCard({ token }: { token: TokenItem }) {
           <span className="text-xs">{styleLabel(token)}</span>
         </>
       )}
-      {!paintable && token.type !== 'typography' && kind && <Preview token={token} kind={kind} />}
+      {token.type !== 'typography' && kind && <Preview token={token} kind={kind} />}
       {/* A short description names the token as the brand does (CIAM, not Ciam), as on the Colors page */}
       <span className="text-sm font-semibold">{tokenTitle(token)}</span>
       <TokenPath path={token.path} className="text-muted-foreground" />
-      {paintable && <ColorBadge paint={value} />}
-      {!paintable && token.type !== 'typography' && (
+      {token.type !== 'typography' && (
         <span className="font-mono text-xs">
           <ColorText text={value} />
         </span>

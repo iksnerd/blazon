@@ -198,7 +198,7 @@ describe('color badges in the viewer', () => {
     expect(screen.getByRole('main').textContent).toContain('Light Gray #E9EBED.');
   });
 
-  it("show a token card's value as a badge, for colors and gradients only, beside its swatch", () => {
+  it('show a color or gradient card as a swatch and a name, with the value in the tooltip and as text for a screen reader', () => {
     const doc: DocItem = {
       slug: 'guide',
       filePath: 'docs/guide.md',
@@ -211,15 +211,15 @@ describe('color badges in the viewer', () => {
     };
     open('#doc/guide', { ...data, docs: [...data.docs, doc] });
     const card = (tokenPath: string) => document.querySelector<HTMLElement>(`main button[data-token="${tokenPath}"]`)!;
-    const [indigo] = badges(card('color.primary.indigo'));
-    expect(indigo!.textContent).toBe('#5B4FE0');
-    expect(indigo!.style.background).toBe(normalized('background', '#5B4FE0'));
-    expect(card('color.primary.indigo').querySelector('[data-swatch]')).not.toBeNull();
-    const [gradient] = badges(card('gradient.indigoBlue'));
-    expect(gradient!.style.background).toMatch(/linear-gradient/);
-    // A gradient says its stops, not its CSS, which stays one hover away
-    expect(gradient!.textContent).toMatch(/^#[0-9A-F]{6} → #[0-9A-F]{6}$/i);
-    expect(gradient!.title).toMatch(/^linear-gradient\(/);
+    const indigo = card('color.primary.indigo');
+    // No boxed value in the card: the square, the name, and the value only as hidden text
+    expect(badges(indigo)).toEqual([]);
+    expect((indigo.querySelector('[data-swatch]') as HTMLElement).style.background).toBe(normalized('background', '#5B4FE0'));
+    expect([...indigo.querySelectorAll('.sr-only')].map((el) => el.textContent)).toEqual(['color.primary.indigo', '#5B4FE0']);
+    const gradient = card('gradient.indigoBlue');
+    expect(badges(gradient)).toEqual([]);
+    expect((gradient.querySelector('[data-swatch]') as HTMLElement).style.background).toMatch(/linear-gradient/);
+    // A token that is not a color keeps its value in the card
     expect(badges(card('radius.card'))).toEqual([]);
     expect(card('radius.card').textContent).toContain('24px');
   });

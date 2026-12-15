@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BlazonData } from '../types/index.js';
 import { useBlazonData } from '@/lib/blazon-data';
+import { headingTarget } from '@/lib/doc-links';
 import { applyTheme, useMode, type Mode } from '@/lib/theme/theme';
 import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } from '@/lib/brand';
 import { notify } from '@/lib/copy';
@@ -152,6 +153,18 @@ export function App() {
   useEffect(() => {
     if (data !== firstData.current) notify('Updated');
   }, [data]);
+  // A link to a heading on the page scrolls to it: the address is the router, so letting it change would leave the page
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.('a[href^="#"]');
+      const target = headingTarget(link?.getAttribute('href') ?? null);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView?.({ block: 'start' });
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
   // A new page starts at the top
   useEffect(() => {
     window.scrollTo?.(0, 0);

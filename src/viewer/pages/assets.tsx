@@ -22,12 +22,19 @@ function withSafeSvg(asset: Asset, run: (svg: string) => void): void {
   run(svg);
 }
 
+/** The actions under a card: quiet until pointed at, so a page of cards is not a page of underlined links. The first sits flush with the text above it. */
+const ACTION = 'h-7 px-2 text-[13px] font-normal text-muted-foreground first:-ml-2 hover:text-foreground';
+
+/** A small SVG (an icon, 48px or less) is drawn at twice its size: at its own size it is a speck in the middle of a tile. */
+const SMALL = 48;
+const isSmall = (asset: Asset) => asset.format === 'svg' && [asset.width, asset.height].every((side) => Number.parseFloat(String(side)) <= SMALL);
+
 function AssetCard({ asset }: { asset: Asset }) {
   return (
-    <figure className="flex flex-col gap-3">
+    <figure className="flex flex-col gap-2">
       {/* SVGs are shown through <img> like raster files, never inlined: an image cannot run script or restyle the page */}
-      <div className="flex aspect-[4/3] items-center justify-center rounded-lg bg-muted p-6">
-        <img className="max-h-full max-w-full object-contain" src={asset.url} alt={asset.name} loading="lazy" />
+      <div className="flex aspect-[5/4] items-center justify-center rounded-lg bg-muted p-6">
+        <img className={isSmall(asset) ? 'size-12 object-contain' : 'max-h-full max-w-full object-contain'} src={asset.url} alt={asset.name} loading="lazy" />
       </div>
       <figcaption className="flex flex-col text-sm">
         {asset.name}
@@ -38,31 +45,26 @@ function AssetCard({ asset }: { asset: Asset }) {
           </span>
         ))}
       </figcaption>
-      <div className="flex flex-wrap gap-x-3">
+      <div className="flex flex-wrap gap-x-1">
         {asset.svg ? (
           <>
-            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => withSafeSvg(asset, (svg) => copy(svg, `Copied ${asset.name} SVG`))}>
+            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => copy(svg, `Copied ${asset.name} SVG`))}>
               Copy SVG
             </Button>
-            <Button
-              variant="link"
-              size="sm"
-              className="h-auto min-h-6 px-0"
-              onClick={() => withSafeSvg(asset, (svg) => copy(svgToJsx(svg, asset.name), `Copied ${asset.name} JSX`))}
-            >
+            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => copy(svgToJsx(svg, asset.name), `Copied ${asset.name} JSX`))}>
               Copy JSX
             </Button>
-            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => withSafeSvg(asset, (svg) => downloadSvg(svg, `${asset.name}.svg`))}>
+            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => downloadSvg(svg, `${asset.name}.svg`))}>
               Download
             </Button>
           </>
         ) : (
           <>
             {/* A download is a link; a Button would announce it as a button */}
-            <a className={buttonVariants({ variant: 'link', size: 'sm', className: 'h-auto min-h-6 px-0' })} href={asset.url} download>
+            <a className={buttonVariants({ variant: 'ghost', size: 'sm', className: ACTION })} href={asset.url} download>
               Download
             </a>
-            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => copy(new URL(asset.url, window.location.href).href, `Copied ${asset.name} URL`)}>
+            <Button variant="ghost" size="sm" className={ACTION} onClick={() => copy(new URL(asset.url, window.location.href).href, `Copied ${asset.name} URL`)}>
               Copy URL
             </Button>
           </>

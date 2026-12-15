@@ -15,6 +15,7 @@ import { LogoColorways } from '@/components/blazon/logo-colorways';
 import { LogoInitiative, LogoLockups, LogoMisuse, LogoPartner, LogoPlacement } from '@/components/blazon/logo-rules';
 import { badgeColorCodes } from '@/lib/theme/color-badges';
 import { linkTokenPaths } from '@/lib/tokens/token-links';
+import { linkDocPages } from '@/lib/doc-links';
 import { splitCodeBlocks } from '@/lib/markup/code-fences';
 import { alignNumericColumns } from '@/lib/markup/numeric-columns';
 import { scrollTables } from '@/lib/markup/scroll-tables';
@@ -155,7 +156,9 @@ function DocBody({ html, data, print = false }: { html: string; data: BlazonData
           <div
             key={`${i}-${j}`}
             data-print-split=""
-            dangerouslySetInnerHTML={{ __html: badgeColorCodes(linkTokenPaths(print ? alignNumericColumns(piece.html) : scrollTables(alignNumericColumns(piece.html)), data)) }}
+            dangerouslySetInnerHTML={{
+              __html: badgeColorCodes(linkTokenPaths(linkDocPages(print ? alignNumericColumns(piece.html) : scrollTables(alignNumericColumns(piece.html)), data), data)),
+            }}
           />,
         );
     });
