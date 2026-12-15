@@ -95,11 +95,11 @@ function logoUsage(data: BlazonData): string {
 const HTML_DIRECTIVES: Record<string, (data: BlazonData) => string> = { 'logo-usage': logoUsage };
 
 type Argued = Exclude<DirectiveName, 'logo-usage'>;
-type Renderer = (props: { data: BlazonData; args: string[] }) => ReactNode;
+type Renderer = (props: { data: BlazonData; args: string[]; print?: boolean }) => ReactNode;
 
 /** One component per directive that takes arguments; a directive added to the core table without one fails to compile. */
 const RENDERERS: Record<Argued, Renderer> = {
-  tokens: ({ data, args }) => <TokenPreviews data={data} paths={args} />,
+  tokens: ({ data, args, print }) => <TokenPreviews data={data} paths={args} print={print} />,
   assets: AssetFigures,
   section: AssetSection,
   icons: IconRows,
@@ -166,7 +166,7 @@ function DocBody({ html, data, print = false }: { html: string; data: BlazonData
     const args = (parts[i + 2] ?? '').split(/\s+/).filter(Boolean);
     if (kind) {
       const Render = RENDERERS[kind as Argued];
-      blocks.push(<Render key={`${i}-${kind}`} data={data} args={args} />);
+      blocks.push(<Render key={`${i}-${kind}`} data={data} args={args} print={print} />);
     }
   }
   return <div className="blazon-prose min-w-0 max-w-[980px]">{blocks}</div>;

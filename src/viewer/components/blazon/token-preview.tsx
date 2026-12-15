@@ -7,6 +7,7 @@ import { tokensAt } from '@/lib/tokens/token-links';
 import { Preview } from '@/components/blazon/previews';
 import { TokenPath } from '@/components/blazon/token-path';
 import { ColorText } from '@/components/blazon/color-text';
+import { ColorBadge } from '@/components/blazon/color-badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 /** A token's name as the brand writes it: a short description (CIAM, not Ciam), else the humanized key. */
@@ -15,13 +16,14 @@ export function tokenTitle(token: TokenItem): string {
 }
 
 /** One token as a compact card: a swatch, a type specimen, or the token page's own preview. */
-function TokenCard({ token }: { token: TokenItem }) {
+function TokenCard({ token, print }: { token: TokenItem; print: boolean }) {
   const value = String(token.value);
   const kind = previewKind(token);
   // A color or a gradient is its own preview: paint a swatch with it
   const paintable = token.type === 'color' || token.type === 'gradient';
-  // A color is a square and its name; the path, the value and the copy hint are in the tooltip, and stay in the text for a screen reader
-  if (paintable) {
+  // On screen a color is a square and its name; the path, the value and the copy hint are in the tooltip, and stay in the text for a screen reader.
+  // The printed book has no tooltip: its card keeps the path and the value in view, as it always had.
+  if (paintable && !print) {
     return (
       <Tooltip>
         <TooltipTrigger
@@ -64,11 +66,13 @@ function TokenCard({ token }: { token: TokenItem }) {
           <span className="text-xs">{styleLabel(token)}</span>
         </>
       )}
-      {token.type !== 'typography' && kind && <Preview token={token} kind={kind} />}
+      {!paintable && token.type !== 'typography' && kind && <Preview token={token} kind={kind} />}
+      {paintable && <span data-swatch className="h-14 rounded-md border" style={{ background: value, color: inkOn(value) }} />}
       {/* A short description names the token as the brand does (CIAM, not Ciam), as on the Colors page */}
       <span className="text-sm font-semibold">{tokenTitle(token)}</span>
       <TokenPath path={token.path} className="text-muted-foreground" />
-      {token.type !== 'typography' && (
+      {paintable && <ColorBadge paint={value} />}
+      {!paintable && token.type !== 'typography' && (
         <span className="font-mono text-xs">
           <ColorText text={value} />
         </span>
@@ -78,7 +82,7 @@ function TokenCard({ token }: { token: TokenItem }) {
 }
 
 /** The `<!-- blazon:tokens path ... -->` directive: live previews of the named tokens inside a doc. */
-export function TokenPreviews({ data, paths }: { data: BlazonData; paths: string[] }) {
+export function TokenPreviews({ data, paths, print = false }: { data: BlazonData; paths: string[]; print?: boolean }) {
   return (
     <div className="blazon-cards not-prose my-4 grid grid-cols-[repeat(auto-fill,minmax(184px,1fr))] gap-2.5">
       {paths.flatMap((path) => {
@@ -90,7 +94,7 @@ export function TokenPreviews({ data, paths }: { data: BlazonData; paths: string
             </p>,
           ];
         }
-        return tokens.map((token) => <TokenCard key={`${path}:${token.path}`} token={token} />);
+        return tokens.map((token) => <TokenCard key={`${path}:${token.path}`} token={token} print={print} />);
       })}
     </div>
   );
