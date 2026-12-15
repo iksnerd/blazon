@@ -1,1 +1,0 @@
-The `blazon dev` entry in the getting-started command table says that the server runs `check` plugins and not `build` plugins, so favicons, the press kit and motion files appear only after `blazon build`. The guided start notes that changing a base color moves every theme that aliases it, and to run `blazon check`.

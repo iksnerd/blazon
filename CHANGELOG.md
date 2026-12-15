@@ -6,6 +6,25 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.9 (2026-12-15)
+
+### Added
+
+- `combinations` in `blazon.json` compiles contexts of several resolver modifiers together: one extra `theme.css` block for each choice of
+  non-default contexts, selected by all their attributes (`[data-theme="dark"][data-product="mobile"]`). `blazon can`, `get`, `list` and
+  `contrast` take `--context` once per modifier to read a declared combination.
+- `site` in `blazon.json` (`url`, `image`) writes the canonical link, `og:url`, `og:image`, `twitter:image` and `twitter:card` into the web book's head, so a pasted link shows a preview card. A book with no `site.url` gets none of them.
+- The web book has a "Skip to content" link as its first keyboard stop, and a token link in a table cell or on its own line is at least 24px tall.
+
+### Changed
+
+- The `blazon dev` entry in the getting-started command table says that the server runs `check` plugins and not `build` plugins, so favicons, the press kit and motion files appear only after `blazon build`. The guided start notes that changing a base color moves every theme that aliases it, and to run `blazon check`.
+- The web book is quieter: color cards in docs are a square and a name, with the path and value in a tooltip; asset cards draw small icons larger and use quiet buttons for Copy and Download.
+
+### Fixed
+
+- A link in a page to another page's file (a relative `.md` link) opens that page in the web book instead of a 404, and a link to a heading on the same page (`#the-logo-on-the-web`) scrolls to it instead of leaving the page.
+
 ## 0.16.8 (2026-12-15)
 
 ### Added
