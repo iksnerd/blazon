@@ -18,7 +18,7 @@ A plugin is one program. Blazon starts it once for each call, and a call is one 
 |---|---|
 | `v` | The integer `2` |
 | `roles` | The roles it fills, from `check` and `build`, each once. A plugin is called only for a role it lists, once per role if it lists both |
-| `timeout_ms` | A positive whole number, default 5 seconds; a value above 60 seconds is lowered to 60. A fraction (`5000.0`) is refused |
+| `timeout_ms` | A positive whole number, default 5 seconds; a value above 60 seconds is lowered to 60. Only a plugin that ships with blazon may declare more, up to 600 seconds; a project pin with the same name does not A fraction (`5000.0`) is refused |
 | `env`, `secret_env` | Names of environment variables it asks for, and the ones among them it accepts as secret. The plugin gets a name only when the project's config approves it too (below). A name must be capital letters, digits and underscores, and every `secret_env` name must also be in `env` |
 | `title`, `description`, `version`, `homepage` | For people, and optional. A field that is present must be valid: a `title` of at most 60 characters, a `description` of at most 160, a `version` of 1 to 32 letters, digits, dots, plus signs and minus signs, and a `homepage` that is an `http` or `https` address of at most 200 characters |
 

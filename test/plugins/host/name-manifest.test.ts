@@ -168,11 +168,22 @@ describe('the layout of a shipped plugin (3.6)', () => {
   });
 });
 
-it('allows a longer build only for the bundled 3D renderer', () => {
-  const manifest = decodeManifest('{"v":2,"roles":["build"],"timeout_ms":900000}', BLAZON_CORE_PROFILE);
-  expect(roleTimeout(manifest, 'build', 'blazon.motion-3d')).toBe(360);
-  expect(roleTimeout(manifest, 'build')).toBe(60);
-  expect(roleTimeout(manifest, 'build', 'blazon.motion')).toBe(60);
-  expect(roleTimeout(manifest, 'check', 'blazon.motion-3d')).toBe(60);
-  expect(roleTimeout({ ...manifest, timeoutMs: 12000 }, 'build', 'blazon.motion-3d')).toBe(12);
+describe('roleTimeout', () => {
+  const declaring = (timeoutMs: number) => decodeManifest(`{"v":2,"roles":["build"],"timeout_ms":${timeoutMs}}`, BLAZON_CORE_PROFILE);
+
+  it('lets a shipped plugin call as long as its manifest declares', () => {
+    expect(roleTimeout(declaring(360000), true)).toBe(360);
+  });
+
+  it('keeps the profile ceiling for a plugin that does not ship with blazon', () => {
+    expect(roleTimeout(declaring(360000), false)).toBe(60);
+  });
+
+  it('caps a shipped plugin at the shipped ceiling', () => {
+    expect(roleTimeout(declaring(900000), true)).toBe(600);
+  });
+
+  it('gives a shipped plugin that declares nothing the default', () => {
+    expect(roleTimeout({ ...declaring(1000), timeoutMs: 0 }, true)).toBe(5);
+  });
 });
