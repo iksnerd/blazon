@@ -1,4 +1,4 @@
-import type { BlazonData } from '../types/index.js';
+import { ASSET_URL_BASE, type BlazonData } from '../types/index.js';
 
 /** Id of the inline JSON script the prebuilt viewer reads its BlazonData from. */
 export const DATA_SCRIPT_ID = 'blazon-data';
@@ -21,11 +21,27 @@ export function serializeBlazonData(data: BlazonData): string {
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /**
+ * The tags a shared link and a search engine read from an absolute address: the canonical link, `og:url`, and, with a picture, `og:image`,
+ * `twitter:image` and the large card. A book with no `site.url` gets none of them, because a scraper cannot use a relative one.
+ */
+function siteTags(site: BlazonData['site']): string[] {
+  if (site === undefined) return [];
+  const origin = site.url.replace(/\/$/, '');
+  const image = site.image === undefined ? undefined : `${origin}/${ASSET_URL_BASE}/${site.image.split('/').map(encodeURIComponent).join('/')}`;
+  return [
+    `<link rel="canonical" href="${escapeHtml(origin)}/" />`,
+    `<meta property="og:url" content="${escapeHtml(origin)}/" />`,
+    ...(image !== undefined ? [`<meta property="og:image" content="${escapeHtml(image)}" />`, `<meta name="twitter:image" content="${escapeHtml(image)}" />`] : []),
+    `<meta name="twitter:card" content="${image !== undefined ? 'summary_large_image' : 'summary'}" />`,
+  ];
+}
+
+/**
  * The page's own name in its HTML: the `<title>` and the description and Open Graph tags, from the brand's title and description. The
  * viewer sets `document.title` itself once its script runs, but a link preview, a search result and the tab while the page loads read the
  * HTML, which would otherwise say "Brand Book" for every brand. No description tag when the brand has no description.
  */
-export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'description'>): string {
+export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'description'> & { site?: BlazonData['site'] }): string {
   const title = typeof data.title === 'string' && data.title !== '' ? data.title : undefined;
   const description = typeof data.description === 'string' && data.description !== '' ? data.description : undefined;
   let page = html;
@@ -38,6 +54,7 @@ export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'de
     ...(title !== undefined ? [`<meta property="og:title" content="${escapeHtml(title)}" />`] : []),
     ...(description !== undefined ? [`<meta property="og:description" content="${escapeHtml(description)}" />`] : []),
     ...(title !== undefined ? ['<meta property="og:type" content="website" />'] : []),
+    ...siteTags(data.site),
   ];
   return tags.length === 0 ? page : page.replace('</head>', () => `${tags.map((tag) => `    ${tag}`).join('\n')}\n  </head>`);
 }

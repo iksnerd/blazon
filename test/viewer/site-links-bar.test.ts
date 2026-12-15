@@ -146,4 +146,15 @@ describe.skipIf(!CHROME)('the top bar with a site link', () => {
     await page.waitForSelector('[data-slot="sidebar-footer"] nav[aria-label="Site links"] a', { state: 'visible' });
     expect(await page.locator('[data-slot="sidebar-footer"] nav[aria-label="Site links"] a').innerText()).toContain('Downloads');
   }, 60_000);
+
+  it('has a skip link as the first keyboard stop, which moves focus to the page without changing the route', async () => {
+    await barAt(1280, PAGES[0]!);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Skip to content');
+    const hash = await page.evaluate(() => location.hash);
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
+    expect(await page.evaluate(() => location.hash)).toBe(hash);
+  }, 60_000);
 });

@@ -334,3 +334,25 @@ describe('brand.json', () => {
     }
   });
 });
+
+describe('site', () => {
+  it('is left out of the data when the config sets none', async () => {
+    expect((await compile(project())).site).toBeUndefined();
+  });
+
+  it('carries the origin without a trailing slash', async () => {
+    expect((await compile(project(), { site: { url: 'https://brand.acme.example/' } })).site).toEqual({ url: 'https://brand.acme.example' });
+  });
+
+  it.each([
+    ['an http origin', { url: 'http://brand.acme.example' }, 'site.url'],
+    ['an address with a path', { url: 'https://brand.acme.example/book' }, 'site.url'],
+    ['an unknown field', { url: 'https://brand.acme.example', title: 'x' }, 'site.title'],
+    ['an image without a url', { image: 'logos/share.png' }, 'site.image'],
+    ['an image that climbs out of assetsDir', { url: 'https://brand.acme.example', image: '../secret.png' }, 'site.image'],
+    ['an image that is not in assetsDir', { url: 'https://brand.acme.example', image: 'nothing/here.png' }, 'site.image'],
+  ])('reports %s as config-invalid on its field', async (_name, bad, path) => {
+    const found = await invalid({ site: bad });
+    expect(found.map((f) => f.path)).toContain(path);
+  });
+});

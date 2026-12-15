@@ -47,6 +47,18 @@ export { emitTokenOutputs, planTokenOutputs } from './emit.js';
 export { outputDirProblems } from './outputs.js';
 export { assertCanWrite, writeBlockers, type WriteOptions } from './preflight.js';
 
+/** `site.image` names a file the book serves: an image of `assetsDir`. Otherwise the preview picture is a dead address. */
+function siteImageFindings(config: BlazonConfig, served: string[]): Finding[] {
+  const image = config.site?.image;
+  if (image === undefined || served.includes(image)) return [];
+  return [
+    finding('config-invalid', {
+      path: 'site.image',
+      message: `site.image "${image}" is not an image in assetsDir (${config.assetsDir}); the images are: ${served.slice(0, 5).join(', ') || 'none'}`,
+    }),
+  ];
+}
+
 /** The sentences of outputDirProblems (outputs.ts) as findings, one error each. */
 function outputDirFindings(config: BlazonConfig, cwd: string): Finding[] {
   return outputDirProblems(config, cwd).map((message) => finding('output-dirs-overlap', { path: 'blazon.json', message }));
@@ -178,6 +190,10 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
         ...outside,
         ...noTokens,
         ...outputDirFindings(config, cwd),
+        ...siteImageFindings(
+          config,
+          assets.all.map((asset) => asset.filePath),
+        ),
         ...contextFindings(resolvedTokens, compiled.resolved, vocabulary, [...CONFIGURED_LOGO_VARIANTS, ...assets.logos.map((a) => a.id)], resolverFile),
         ...missingResolver,
         ...docProblems,
@@ -207,6 +223,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
     vocabulary,
     sections,
     siteLinks: config.siteLinks ?? [],
+    ...(config.site?.url && { site: { url: config.site.url.replace(/\/$/, ''), ...(config.site.image && { image: config.site.image }) } }),
     ...(config.emailSignature && { emailSignature: config.emailSignature }),
   };
 }

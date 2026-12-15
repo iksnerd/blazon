@@ -47,6 +47,8 @@ export interface BlazonConfig {
   customSections?: { id: string; title: string }[];
   /** Links in the brand book's top bar, for pages the book does not build: `{ label, href }`, `href` an https URL or a path from the site root (RFC 0001 §14) */
   siteLinks?: SiteLink[];
+  /** Where the web brand book is served and the picture a shared link shows: `url` an https origin, `image` a path under `assetsDir`. Without `url` the page's head carries no canonical or preview-image tags (RFC 0001 §14) */
+  site?: SiteMeta;
   /** Names the brand adds to the standard lockups and usage roles (RFC 0002 §1) */
   vocabulary?: { lockups?: string[]; usageRoles?: string[] };
   /** The plugins that may run, by name: the operator's allowlist (RFC 0002 §2). The config holds no path and no command; a pin is recorded in `blazon.plugins.lock` */
@@ -62,6 +64,12 @@ export interface BlazonConfig {
 }
 
 /** What every signature the brand book generates shares; the person fills in the rest. */
+/** The address of the served web book and its preview picture, for the page head: absolute URLs are what link scrapers need */
+export interface SiteMeta {
+  url?: string;
+  image?: string;
+}
+
 /** A link in the top bar of the brand book. The web book only: it is not in the print book, the deck or `brand.json` */
 export interface SiteLink {
   label: string;

@@ -411,6 +411,9 @@ main:not([data-print-book]) .blazon-cards {
   .blazon-prose a.blazon-token-link {
     text-decoration: none;
     white-space: nowrap;
+    /* A pointer target of 24px (WCAG 2.2, 2.5.8) for a link alone on its line or in a table cell; in a sentence it only grows the line box by a hair */
+    display: inline-block;
+    min-height: 1.5rem;
   }
   .blazon-prose a.blazon-token-link code {
     text-decoration: underline;

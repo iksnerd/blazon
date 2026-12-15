@@ -2,7 +2,7 @@ import path from 'node:path';
 import { instanceIdTooLong, isPluginName, isTokenOutputName } from '../plugin-name.js';
 import { shippedNames } from '../shipped-names.js';
 import { closest } from '../suggest.js';
-import { STANDARD_LOGO_LOCKUPS, STANDARD_SECTION_IDS, STANDARD_USAGE_ROLES, type Finding, type BlazonConfig, type SiteLink } from '../../types/index.js';
+import { STANDARD_LOGO_LOCKUPS, STANDARD_SECTION_IDS, STANDARD_USAGE_ROLES, type Finding, type BlazonConfig, type SiteLink, type SiteMeta } from '../../types/index.js';
 import { CONVENTIONAL_ROLES } from '../tokens/theme.js';
 import { isFamilyName } from '../fonts.js';
 import { DEFAULT_CONFIG } from './defaults.js';
@@ -31,6 +31,7 @@ export const CONFIG_KEYS = [
   'sections',
   'customSections',
   'siteLinks',
+  'site',
   'vocabulary',
   'plugins',
   'fonts',
@@ -143,6 +144,33 @@ function siteLinks(value: unknown): { kept: unknown[]; mistakes: Mistake[] } {
     kept.push({ label: entry.label.trim(), href: entry.href });
   });
   return { kept, mistakes };
+}
+
+/** The origin of the served book: https, a host and an optional port, no path (a trailing slash is dropped) */
+const SITE_URL = /^https:\/\/[^\s"'<>/\\?#]+\/?$/;
+/** A path inside `assetsDir`: relative, no `..`, no scheme, no spaces or quotes */
+const SITE_IMAGE = /^(?!\/)(?![^/]*:)(?!.*(?:^|\/)\.\.(?:\/|$))[^\s"'<>\\?#]+$/;
+
+/** The valid parts of `site`, and one mistake for each that is not. The picture without an address is a mistake too: a scraper needs the absolute URL. */
+function site(value: unknown): { kept: SiteMeta | undefined; mistakes: Mistake[] } {
+  const shape = 'site must be {"url": https origin, "image"?: path under assetsDir}';
+  if (!isObject(value)) return { kept: undefined, mistakes: [{ message: shape }] };
+  const mistakes: Mistake[] = [];
+  const wrong = (field: string, message: string) => mistakes.push({ path: `site.${field}`, message: `site.${field} ${message}` });
+  const unknownField = Object.keys(value).find((field) => field !== 'url' && field !== 'image');
+  if (unknownField) wrong(unknownField, 'is not a known field; known: url, image');
+  const kept: SiteMeta = {};
+  if (value.url !== undefined) {
+    if (typeof value.url === 'string' && SITE_URL.test(value.url)) kept.url = value.url.replace(/\/$/, '');
+    else wrong('url', 'must be an https origin such as "https://brand.acme.example", with no path');
+  }
+  if (value.image !== undefined) {
+    if (typeof value.image !== 'string' || !SITE_IMAGE.test(value.image))
+      wrong('image', 'must be a path under assetsDir, such as "logos/share.png" (relative, no "..", no scheme)');
+    else if (kept.url === undefined) wrong('image', 'needs site.url: link previews load the picture from an absolute address');
+    else kept.image = value.image;
+  }
+  return { kept: mistakes.length > 0 && kept.url === undefined ? undefined : kept, mistakes };
 }
 
 const PLUGIN_FIELDS = ['name', 'as', 'options', 'env'];
@@ -309,6 +337,7 @@ const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake
   iconSets,
   customSections: (v) => customSections(v).mistakes,
   siteLinks: (v) => siteLinks(v).mistakes,
+  site: (v) => site(v).mistakes,
   vocabulary: (v) => vocabulary(v).mistakes,
   plugins: (v) => plugins(v).mistakes,
   assets: (v) => when(isObject(v), 'assets must be an object keyed by category'),
@@ -379,6 +408,7 @@ export function resolveConfig(input: Record<string, unknown>): ResolvedConfig {
         else if (key === 'iconSets' && Array.isArray(value)) config.iconSets = value.filter((_, index) => !mistakes.some((m) => m.path === `iconSets[${index}]`));
         else if (key === 'customSections') config.customSections = customSections(value).kept;
         else if (key === 'siteLinks') config.siteLinks = siteLinks(value).kept as SiteLink[];
+        else if (key === 'site') config.site = site(value).kept;
         else if (key === 'vocabulary') config.vocabulary = vocabulary(value).kept;
         else if (key === 'plugins') config.plugins = plugins(value).kept;
         else if (key === 'fonts' && Array.isArray(value)) config.fonts = value.filter((entry) => fonts([entry]).length === 0);

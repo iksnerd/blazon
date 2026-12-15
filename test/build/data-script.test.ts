@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { injectBlazonData } from '../../src/server/data-script.js';
+import { injectBlazonData, withBrandHead } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 
 const VIEWER_HTML = `<!DOCTYPE html>
@@ -63,6 +63,23 @@ describe('injectBlazonData', () => {
     expect(meta(doc, 'meta[property="og:title"]')).toBe(hostile);
     expect(doc.querySelectorAll('script')).toHaveLength(1);
     expect(doc.querySelector('img')).toBeNull();
+  });
+
+  it('writes the canonical link and the preview tags from site.url and site.image, as absolute addresses', () => {
+    const page = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', site: { url: 'https://brand.acme.example', image: 'logos/share card.png' } });
+    expect(page).toContain('<link rel="canonical" href="https://brand.acme.example/" />');
+    expect(page).toContain('<meta property="og:url" content="https://brand.acme.example/" />');
+    expect(page).toContain('<meta property="og:image" content="https://brand.acme.example/brand-assets/logos/share%20card.png" />');
+    expect(page).toContain('<meta name="twitter:image" content="https://brand.acme.example/brand-assets/logos/share%20card.png" />');
+    expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  });
+
+  it('asks for the small card when there is no image, and for no site tags without site.url', () => {
+    expect(withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', site: { url: 'https://brand.acme.example' } })).toContain(
+      '<meta name="twitter:card" content="summary" />',
+    );
+    const bare = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand' });
+    expect(bare).not.toMatch(/canonical|og:image|og:url|twitter:/);
   });
 
   it('adds a title to a page that has none', () => {

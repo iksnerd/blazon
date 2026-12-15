@@ -181,6 +181,17 @@ export function App() {
     <Toaster>
       <TooltipProvider>
         <SidebarProvider open onOpenChange={KEEP_OPEN} className="flex-col">
+          {/* The first stop for a keyboard: it moves focus past the top bar and the sidebar into the page. A plain button-like link, since "#main" would change the route (the address is the router) */}
+          <a
+            href="#"
+            onClick={(event) => {
+              event.preventDefault();
+              main.current?.focus();
+            }}
+            className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow-md ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          >
+            Skip to content
+          </a>
           {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
           <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
             <div className="flex min-w-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
@@ -221,7 +232,7 @@ export function App() {
               className="lg:top-16 lg:h-[calc(100svh-4rem)]"
             />
             {/* :lang() rules and glyph shaping follow the chosen locale */}
-            <SidebarInset ref={main} lang={contextFor(data, 'locale', contexts)} className="min-w-0">
+            <SidebarInset ref={main} tabIndex={-1} lang={contextFor(data, 'locale', contexts)} className="min-w-0 outline-none">
               <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
             </SidebarInset>
           </div>

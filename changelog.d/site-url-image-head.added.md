@@ -1,0 +1,1 @@
+`site` in `blazon.json` (`url`, `image`) writes the canonical link, `og:url`, `og:image`, `twitter:image` and `twitter:card` into the web book's head, so a pasted link shows a preview card. A book with no `site.url` gets none of them.
