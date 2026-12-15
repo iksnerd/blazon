@@ -1,1 +1,0 @@
-The test for the Go reference plugin `acme.go-notes` now skips, and says why, on a machine that cannot download the grovyx SDK module, whose repository is private for now. Before, it failed the whole suite there.

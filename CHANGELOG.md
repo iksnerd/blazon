@@ -6,6 +6,12 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.7 (2026-12-15)
+
+### Fixed
+
+- The test for the Go reference plugin `acme.go-notes` now skips, and says why, on a machine that cannot download the grovyx SDK module, whose repository is private for now. Before, it failed the whole suite there.
+
 ## 0.16.6 (2026-12-15)
 
 ### Added
