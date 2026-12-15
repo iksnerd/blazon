@@ -231,6 +231,62 @@ describe('a bad addition', () => {
   });
 });
 
+describe('site links', () => {
+  const links = [
+    { label: 'Downloads', href: '/downloads/' },
+    { label: 'Acme', href: 'https://acme.example/about' },
+  ];
+
+  it('is [] in BlazonData with no key, and the list in order when set', async () => {
+    expect((await compile(project())).siteLinks).toEqual([]);
+    expect((await compile(project(), { siteLinks: links })).siteLinks).toEqual(links);
+  });
+
+  it('is not in brand.json', async () => {
+    const config = { ...DEFAULT_CONFIG, siteLinks: links } as BlazonConfig;
+    const root = project();
+    const brand = JSON.parse(JSON.stringify(buildBrandExport(await compileBlazonData(config, root), config, root)));
+    expect(brand).not.toHaveProperty('siteLinks');
+  });
+
+  it.each<[string, unknown, string]>([
+    ['a javascript: link', { label: 'Acme', href: 'javascript:alert(1)' }, 'href'],
+    ['a data: link', { label: 'Acme', href: 'data:text/html,x' }, 'href'],
+    ['an http:// link', { label: 'Acme', href: 'http://acme.example' }, 'href'],
+    ['a //host link', { label: 'Acme', href: '//acme.example' }, 'href'],
+    ['a relative path', { label: 'Acme', href: 'docs/x' }, 'href'],
+    ['a mailto: link', { label: 'Acme', href: 'mailto:hi@acme.example' }, 'href'],
+    ['an empty label', { label: '', href: '/x/' }, 'label'],
+    ['a label of 25 characters', { label: 'a'.repeat(25), href: '/x/' }, 'label'],
+    ['an unknown key', { label: 'Acme', href: '/x/', target: '_self' }, 'unknown field "target"'],
+  ])('drops %s with one config-invalid and keeps the others', async (_name, bad, text) => {
+    const data = await compile(project(), { siteLinks: [links[0], bad, links[1]] });
+    expect(data.siteLinks).toEqual(links);
+    const found = data.findings.filter((f) => f.code === 'config-invalid');
+    expect(found).toHaveLength(1);
+    expect(found[0]!.path).toBe('siteLinks[1]');
+    expect(found[0]!.message).toContain(text);
+  });
+
+  it('drops a repeated href', async () => {
+    const data = await compile(project(), { siteLinks: [links[0], { label: 'Again', href: '/downloads/' }, links[1]] });
+    expect(data.siteLinks).toEqual(links);
+    expect(data.findings.filter((f) => f.code === 'config-invalid').map((f) => f.path)).toEqual(['siteLinks[1]']);
+  });
+
+  it('drops a sixth link', async () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({ label: `Acme ${i}`, href: `/p${i}/` }));
+    const data = await compile(project(), { siteLinks: six });
+    expect(data.siteLinks).toEqual(six.slice(0, 5));
+    expect(data.findings.filter((f) => f.code === 'config-invalid').map((f) => f.path)).toEqual(['siteLinks[5]']);
+  });
+
+  it('is config-invalid when it is not a list', async () => {
+    const found = await invalid({ siteLinks: '/downloads/' });
+    expect(found.map((f) => [f.path, f.message])).toEqual([['siteLinks', 'siteLinks must be a list of {"label": text, "href": https URL or /path}']]);
+  });
+});
+
 describe('brand.json', () => {
   const ajv = () => new Ajv2020({ strict: true, allErrors: true });
 

@@ -6,6 +6,7 @@ import type { Favicons } from '@/lib/favicons';
 import type { Mode } from '@/lib/theme/theme';
 import { modeModifier, type SelectedContexts } from '@/lib/theme/contexts';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
+import { SiteLinksFooter } from '@/components/blazon/site-links';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
@@ -204,6 +205,7 @@ export function AppSidebar({
           </NavGroup>
         </nav>
       </SidebarContent>
+      <SiteLinksFooter links={data.siteLinks} />
       <SidebarRail />
     </Sidebar>
   );

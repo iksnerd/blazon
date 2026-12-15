@@ -9,6 +9,7 @@ import { contextFor, effectiveData, modeModifier, useSelectedContexts, withMode 
 import { MenuIcon, MoonIcon, SearchIcon, SunIcon } from 'lucide-react';
 import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
+import { SiteLinks } from '@/components/blazon/site-links';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
 import { SiteSearch } from '@/components/blazon/site-search';
 import { Button } from '@/components/ui/button';
@@ -197,6 +198,7 @@ export function App() {
             </Breadcrumb>
             {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
             <div className="ml-auto flex min-w-0 items-center gap-2">
+              <SiteLinks links={data.siteLinks} />
               <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
               <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
               <ConnectAgent />

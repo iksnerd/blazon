@@ -206,6 +206,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
     assetCategories: assetCategoryInfo(assets, categories.configs),
     vocabulary,
     sections,
+    siteLinks: config.siteLinks ?? [],
     ...(config.emailSignature && { emailSignature: config.emailSignature }),
   };
 }

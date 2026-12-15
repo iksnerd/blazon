@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { SiteLinks, SiteLinksFooter } from '../../src/viewer/components/blazon/site-links';
+import { SidebarProvider } from '../../src/viewer/components/ui/sidebar';
+
+// The brand's `siteLinks`: plain links in the top bar, the same links at the foot of the drawer, nothing when there are none.
+
+const LINKS = [
+  { label: 'Downloads', href: '/downloads/' },
+  { label: 'Acme home', href: 'https://acme.example/brand' },
+];
+
+afterEach(cleanup);
+
+describe('SiteLinks (top bar)', () => {
+  it('draws nothing without links', () => {
+    const { container } = render(<SiteLinks links={[]} />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('keeps the order written and opens a path in this tab', () => {
+    render(<SiteLinks links={LINKS} />);
+    const links = screen.getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/downloads/', 'https://acme.example/brand']);
+    const path = screen.getByRole('link', { name: 'Downloads' });
+    expect(path.hasAttribute('target')).toBe(false);
+    expect(path.hasAttribute('rel')).toBe(false);
+  });
+
+  it('opens an https link in a new tab, safely, and says so to a screen reader', () => {
+    render(<SiteLinks links={LINKS} />);
+    const external = screen.getByRole('link', { name: /Acme home/ });
+    expect(external.getAttribute('target')).toBe('_blank');
+    expect(external.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(external.textContent).toContain('(opens in a new tab)');
+  });
+
+  it('is hidden under 768px, where the drawer lists the links', () => {
+    render(<SiteLinks links={LINKS} />);
+    const classes = screen.getByRole('navigation', { name: 'Site links' }).classList;
+    expect([classes.contains('hidden'), classes.contains('md:flex')]).toEqual([true, true]);
+  });
+});
+
+describe('SiteLinksFooter (drawer)', () => {
+  const footer = (links: typeof LINKS) => (
+    <SidebarProvider>
+      <SiteLinksFooter links={links} />
+    </SidebarProvider>
+  );
+
+  it('draws nothing without links', () => {
+    render(footer([]));
+    expect(screen.queryByRole('navigation', { name: 'Site links' })).toBeNull();
+  });
+
+  it('lists the same links with the same targets, and is hidden from 768px up', () => {
+    render(footer(LINKS));
+    expect(screen.getByRole('link', { name: 'Downloads' }).getAttribute('href')).toBe('/downloads/');
+    expect(screen.getByRole('link', { name: /Acme home/ }).getAttribute('target')).toBe('_blank');
+    expect(screen.getByRole('navigation', { name: 'Site links' }).closest('[data-slot="sidebar-footer"]')?.classList.contains('md:hidden')).toBe(true);
+  });
+});

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { instanceIdTooLong, isPluginName, isTokenOutputName } from '../plugin-name.js';
 import { shippedNames } from '../shipped-names.js';
 import { closest } from '../suggest.js';
-import { STANDARD_LOGO_LOCKUPS, STANDARD_SECTION_IDS, STANDARD_USAGE_ROLES, type Finding, type BlazonConfig } from '../../types/index.js';
+import { STANDARD_LOGO_LOCKUPS, STANDARD_SECTION_IDS, STANDARD_USAGE_ROLES, type Finding, type BlazonConfig, type SiteLink } from '../../types/index.js';
 import { CONVENTIONAL_ROLES } from '../tokens/theme.js';
 import { isFamilyName } from '../fonts.js';
 import { DEFAULT_CONFIG } from './defaults.js';
@@ -30,6 +30,7 @@ export const CONFIG_KEYS = [
   'assets',
   'sections',
   'customSections',
+  'siteLinks',
   'vocabulary',
   'plugins',
   'fonts',
@@ -111,6 +112,35 @@ function customSections(value: unknown): { kept: unknown[]; mistakes: Mistake[] 
     if (!isText(entry.title)) return wrong(`${where}.title must be a non-empty string`);
     seen.add(entry.id);
     kept.push(entry);
+  });
+  return { kept, mistakes };
+}
+
+/** The most links the top bar takes, and the longest label: the bar is one line, and a label that wraps breaks it */
+export const SITE_LINKS_MAX = 5;
+export const SITE_LINK_LABEL_MAX = 24;
+/** A link that leaves the site (`https://`, no spaces or quotes), or a path from the site root: one `/`, not `//host` and not a relative path */
+const SITE_LINK_HREF = /^(?:https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>\\]*)$/;
+
+/** The entries of `siteLinks` that are valid, and one mistake for each that is not. */
+function siteLinks(value: unknown): { kept: unknown[]; mistakes: Mistake[] } {
+  if (!Array.isArray(value)) return { kept: [], mistakes: [{ message: 'siteLinks must be a list of {"label": text, "href": https URL or /path}' }] };
+  const kept: unknown[] = [];
+  const mistakes: Mistake[] = [];
+  const seen = new Set<string>();
+  value.forEach((entry, index) => {
+    const where = `siteLinks[${index}]`;
+    const wrong = (message: string) => mistakes.push({ path: where, message });
+    if (!isObject(entry)) return wrong(`${where} must be {"label": text, "href": https URL or /path}`);
+    const unknownField = Object.keys(entry).find((field) => field !== 'label' && field !== 'href');
+    if (unknownField) return wrong(`${where} has unknown field "${unknownField}"; known: label, href`);
+    if (!isText(entry.label) || entry.label.trim().length > SITE_LINK_LABEL_MAX) return wrong(`${where}.label must be text of 1 to ${SITE_LINK_LABEL_MAX} characters`);
+    if (typeof entry.href !== 'string' || !SITE_LINK_HREF.test(entry.href))
+      return wrong(`${where}.href must be an https URL, or a path from the site root that starts with one "/" (no "//", no relative path, no other scheme)`);
+    if (seen.has(entry.href)) return wrong(`${where}.href "${entry.href}" is used twice`);
+    if (kept.length >= SITE_LINKS_MAX) return wrong(`${where} is over the limit of ${SITE_LINKS_MAX} links`);
+    seen.add(entry.href);
+    kept.push({ label: entry.label.trim(), href: entry.href });
   });
   return { kept, mistakes };
 }
@@ -278,6 +308,7 @@ const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake
   theme,
   iconSets,
   customSections: (v) => customSections(v).mistakes,
+  siteLinks: (v) => siteLinks(v).mistakes,
   vocabulary: (v) => vocabulary(v).mistakes,
   plugins: (v) => plugins(v).mistakes,
   assets: (v) => when(isObject(v), 'assets must be an object keyed by category'),
@@ -347,6 +378,7 @@ export function resolveConfig(input: Record<string, unknown>): ResolvedConfig {
         if (key === 'theme' && isObject(value)) config.theme = Object.fromEntries(Object.entries(value).filter(([role, tokenPath]) => ROLES.includes(role) && isText(tokenPath)));
         else if (key === 'iconSets' && Array.isArray(value)) config.iconSets = value.filter((_, index) => !mistakes.some((m) => m.path === `iconSets[${index}]`));
         else if (key === 'customSections') config.customSections = customSections(value).kept;
+        else if (key === 'siteLinks') config.siteLinks = siteLinks(value).kept as SiteLink[];
         else if (key === 'vocabulary') config.vocabulary = vocabulary(value).kept;
         else if (key === 'plugins') config.plugins = plugins(value).kept;
         else if (key === 'fonts' && Array.isArray(value)) config.fonts = value.filter((entry) => fonts([entry]).length === 0);

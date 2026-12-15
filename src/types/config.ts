@@ -45,6 +45,8 @@ export interface BlazonConfig {
   sections?: SectionId[];
   /** Sections of the brand's own, next to the standard ones (RFC 0002 §1) */
   customSections?: { id: string; title: string }[];
+  /** Links in the brand book's top bar, for pages the book does not build: `{ label, href }`, `href` an https URL or a path from the site root (RFC 0001 §14) */
+  siteLinks?: SiteLink[];
   /** Names the brand adds to the standard lockups and usage roles (RFC 0002 §1) */
   vocabulary?: { lockups?: string[]; usageRoles?: string[] };
   /** The plugins that may run, by name: the operator's allowlist (RFC 0002 §2). The config holds no path and no command; a pin is recorded in `blazon.plugins.lock` */
@@ -60,6 +62,12 @@ export interface BlazonConfig {
 }
 
 /** What every signature the brand book generates shares; the person fills in the rest. */
+/** A link in the top bar of the brand book. The web book only: it is not in the print book, the deck or `brand.json` */
+export interface SiteLink {
+  label: string;
+  href: string;
+}
+
 export interface EmailSignatureConfig {
   /** The logo as mail apps load it: an absolute https URL of a PNG, GIF or JPG. Gmail and Outlook show no SVG and no data URI */
   logoUrl: string;

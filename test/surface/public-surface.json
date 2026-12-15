@@ -94,6 +94,7 @@
       "port",
       "resolver",
       "sections",
+      "siteLinks",
       "theme",
       "title",
       "tokensDir",

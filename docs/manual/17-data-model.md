@@ -45,6 +45,7 @@ tokens/  docs/  assets/  blazon.json   →   BlazonData   →   dist/tokens/  di
 | `iconSets` | The icon packages named in `iconSets`, with their categories |
 | `vocabulary` | The lockups and usage roles a value may name: the standard ones, then the brand's own |
 | `sections` | Every section a page may declare: the standard ones, then the brand's own |
+| `siteLinks` | The `siteLinks` of the config that are valid, in order: `{ label, href }`. Always a list, empty when the config sets none. Only the web brand book draws them, and `brand.json` leaves them out |
 | `emailSignature` | The `emailSignature` block of the config, for the email signature directive |
 
 ## Tokens

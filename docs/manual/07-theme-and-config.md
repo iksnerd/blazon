@@ -35,6 +35,7 @@
 | `sections` | all sections | The [sections](05-pages.md#sections) this brand expects a page for, standard or your own: `"sections": ["logo", "color", "voice"]`. `blazon check` notes each one no page holds. Leave a section out when the brand has none, such as `motion` |
 | `plugins` | none | The plugins that may run, by name: `[{ "name": "acme.house-style", "options": { "headingFont": "Inter" } }]`. The config holds no path and no command; a plugin is found by its name or [pinned](12-plugins.md) in `blazon.plugins.lock`. `options` is passed to the plugin in every request. `env` is the list of environment variables the plugin may be given, besides `PATH`: it gets one only when its manifest lists the name and this list approves it, and a listed, set, unapproved name stops the plugin with a message that names the variable and `plugins[n].env`. An entry that is a bare string (`"plugins": ["blazon.favicons"]`) is refused; the message gives the shape, lists the plugins blazon ships and offers the near one |
 | `customSections` | none | Sections of your own: `[{ "id": "voice", "title": "Voice and tone" }]`. [Adding your own names](#adding-your-own-names) |
+| `siteLinks` | none | Up to five links in the top bar of the web brand book: `[{ "label": "Downloads", "href": "/downloads/" }]`. [Links in the top bar](#links-in-the-top-bar) |
 | `vocabulary` | none | Logo lockups and usage roles of your own: `{ "lockups": ["monogram"], "usageRoles": ["chart"] }`. [Adding your own names](#adding-your-own-names) |
 | `assets` | none | Settings for asset categories: a label, order, description, an extra folder and rules for each. [Chapter 6](06-assets-and-icons.md#asset-categories) |
 | `fonts` | none | What the brand book loads: stylesheet URLs, such as Google Fonts, and font files of the project, `{ "family": "Mulish", "file": "fonts/Mulish.woff2" }` |
@@ -159,6 +160,26 @@ Three lists of names are checked, so a misspelling is an error and not a silent 
 A name is lowercase letters, digits and hyphens, and starts with a letter. A name may not repeat a standard one or another you added: that is a `config-invalid` error on the name, and the name is left out while the rest are kept. You can add names but not remove standard ones. A brand with no motion section narrows what `blazon check` expects with `sections` instead.
 
 The logo corners, the pattern kinds, the theme roles and the token tiers stay fixed, because blazon draws or reads each one. `brand.json` lists your additions under `vocabulary` and `sections`, so a tool that reads it learns your custom section titles without blazon ([chapter 11](11-brand-json.md)).
+
+## Links in the top bar
+
+`siteLinks` adds links to the top bar of the web brand book, for a page that lives outside the book: a downloads page, the company site. They are plain text links at the start of the top bar's right side, before search, from 768 px wide up. Below that width they are listed at the foot of the sidebar that the menu button opens.
+
+```json
+{
+  "siteLinks": [
+    { "label": "Downloads", "href": "/downloads/" },
+    { "label": "Acme", "href": "https://acme.example" }
+  ]
+}
+```
+
+- `label` is text of 1 to 24 characters. It is one plain string: it is not translated per locale.
+- `href` is an absolute `https://` URL, or a path from the site root that starts with exactly one `/`. A link that is an `https` URL opens in a new tab and shows a small arrow; a path opens in the same tab. `http:`, `javascript:`, `data:`, `mailto:`, `//host` and a relative path such as `docs/x` are refused.
+- A link has no other key. At most five links, and an `href` may appear once.
+- A bad entry is `config-invalid` on `siteLinks[n]`, and is left out while the valid ones stay, as with `customSections`.
+- Blazon does not check that a path is a page it builds: the key is for pages that something else writes after the build. A path is from the site root, so a book served under a subpath, such as `/brand/`, must write the full path (`/brand/downloads/`).
+- The links appear in the web brand book only. The print book, the deck and `brand.json` do not carry them.
 
 ## When the config is wrong
 
