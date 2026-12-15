@@ -41,23 +41,28 @@ function AssetCard({ asset }: { asset: Asset }) {
       <div className="flex flex-wrap gap-x-3">
         {asset.svg ? (
           <>
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => withSafeSvg(asset, (svg) => copy(svg, `Copied ${asset.name} SVG`))}>
+            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => withSafeSvg(asset, (svg) => copy(svg, `Copied ${asset.name} SVG`))}>
               Copy SVG
             </Button>
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => withSafeSvg(asset, (svg) => copy(svgToJsx(svg, asset.name), `Copied ${asset.name} JSX`))}>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto min-h-6 px-0"
+              onClick={() => withSafeSvg(asset, (svg) => copy(svgToJsx(svg, asset.name), `Copied ${asset.name} JSX`))}
+            >
               Copy JSX
             </Button>
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => withSafeSvg(asset, (svg) => downloadSvg(svg, `${asset.name}.svg`))}>
+            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => withSafeSvg(asset, (svg) => downloadSvg(svg, `${asset.name}.svg`))}>
               Download
             </Button>
           </>
         ) : (
           <>
             {/* A download is a link; a Button would announce it as a button */}
-            <a className={buttonVariants({ variant: 'link', size: 'sm', className: 'h-auto px-0' })} href={asset.url} download>
+            <a className={buttonVariants({ variant: 'link', size: 'sm', className: 'h-auto min-h-6 px-0' })} href={asset.url} download>
               Download
             </a>
-            <Button variant="link" size="sm" className="h-auto px-0" onClick={() => copy(new URL(asset.url, window.location.href).href, `Copied ${asset.name} URL`)}>
+            <Button variant="link" size="sm" className="h-auto min-h-6 px-0" onClick={() => copy(new URL(asset.url, window.location.href).href, `Copied ${asset.name} URL`)}>
               Copy URL
             </Button>
           </>

@@ -227,6 +227,21 @@ main:not([data-print-book]) .blazon-prose {
     background: none;
     color: inherit;
   }
+  /* A line of body text is about 70 characters, the measure the page's own intro already keeps (34em); 44em gave 90 to 99. The
+     print book keeps 44em, which its page counts were made with. */
+  & p,
+  & li {
+    max-width: 34em;
+  }
+  /* A token path is kept whole while it fits a line, and breaks inside the word only when it is wider than the screen, as
+     `code` already allows; nowrap let a long one push a phone's page sideways. */
+  & a.blazon-token-link {
+    white-space: normal;
+  }
+  /* A color written in a small text keeps a readable size: 0.86em of a 12px caption is 10.3px */
+  & .blazon-badge {
+    font-size: max(0.86em, 12px);
+  }
   /* Inline code and blocks sit on the canvas tone with a hairline edge; a color badge keeps its own fill (.blazon-badge) */
   & code:not(.blazon-badge, pre code) {
     padding: 0.12em 0.4em;

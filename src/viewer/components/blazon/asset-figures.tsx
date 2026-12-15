@@ -57,7 +57,7 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
         )}
         <span className="min-w-0 flex-1">{named ? null : <ColorText text={caption} />}</span>
         <CategoryLabel kind={markedAs} />
-        <a className="shrink-0 text-[13px] text-muted-foreground underline underline-offset-2" href={asset.url}>
+        <a className="inline-flex min-h-6 shrink-0 items-center text-[13px] text-muted-foreground underline underline-offset-2" href={asset.url}>
           Full size
         </a>
       </figcaption>
