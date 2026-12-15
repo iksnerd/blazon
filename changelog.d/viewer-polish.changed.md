@@ -1,1 +1,0 @@
-The web brand book reads better: body text runs about 70 characters to a line instead of 90 to 99 (the print book keeps its measure), a color written in small text is no longer under 12 px, a long token path wraps instead of pushing a phone's page sideways, and the Copy, Download and Full size links are at least 24 px tall.

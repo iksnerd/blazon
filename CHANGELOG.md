@@ -6,6 +6,21 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.6 (2026-12-15)
+
+### Added
+
+- The reference plugins gain `acme.go-notes`, a Go program built on the grovyx plugin SDK. It was written for another host's protocol and runs in blazon unchanged, and a test builds it and runs it through `blazon plugin check` and `blazon check`.
+- `siteLinks` in `blazon.json` adds up to five links to the top bar of the web
+  brand book, for pages that live outside it, such as a downloads page. A link is
+  a label and an `https://` URL or a path from the site root; below 768 px wide
+  they are listed at the foot of the menu sheet. The print book, the deck and
+  `brand.json` do not carry them.
+
+### Changed
+
+- The web brand book reads better: body text runs about 70 characters to a line instead of 90 to 99 (the print book keeps its measure), a color written in small text is no longer under 12 px, a long token path wraps instead of pushing a phone's page sideways, and the Copy, Download and Full size links are at least 24 px tall.
+
 ## 0.16.5 (2026-12-15)
 
 ### Added
