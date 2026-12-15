@@ -1,0 +1,1 @@
+The reference plugins gain `acme.go-notes`, a Go program built on the grovyx plugin SDK. It was written for another host's protocol and runs in blazon unchanged, and a test builds it and runs it through `blazon plugin check` and `blazon check`.
