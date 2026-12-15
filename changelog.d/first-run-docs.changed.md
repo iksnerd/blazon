@@ -1,1 +1,0 @@
-The README links that point outside the installed package are now absolute GitHub addresses, the `skills/` folder is in the package, and the README opens with the first-run commands: install, `npx blazon init <folder>`, then the folder on every later command.

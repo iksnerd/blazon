@@ -6,6 +6,17 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.5 (2026-12-15)
+
+### Added
+
+- `blazon doctor` takes the brand folder as an optional last argument (`blazon doctor my-brand`), like `build` and `check`. `--cwd` still works.
+- `blazon explain blazon.<plugin>/<code>` for a shipped plugin prints a pointer to that plugin's manual section instead of "unknown code". An unknown code still exits 2.
+
+### Changed
+
+- The README links that point outside the installed package are now absolute GitHub addresses, the `skills/` folder is in the package, and the README opens with the first-run commands: install, `npx blazon init <folder>`, then the folder on every later command.
+
 ## 0.16.4 (2026-12-15)
 
 ### Added
