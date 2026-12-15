@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { spawnSync } from '../../support/spawn';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,12 +17,22 @@ const hasGo = spawnSync('go', ['version']).status === 0;
 if (!hasGo) console.warn('go-notes.test: skipped, go is not installed');
 
 let built = '';
+// The SDK is in a repository that is private for now, so a machine without access to it (CI, a clone by an outsider) cannot download it.
+// That is a missing prerequisite, like a missing `go`, and not a defect: the tests skip and say why. Any other build failure still fails.
+let sdkUnreachable = false;
+const UNREACHABLE = /terminal prompts disabled|could not read Username|repository not found/i;
 
 beforeAll(() => {
   if (!hasGo) return;
   built = path.join(tempDir('blazon-go-notes-'), `blazon-${NAME}`);
   const build = spawnSync('go', ['build', '-o', built, '.'], { cwd: SOURCE, encoding: 'utf-8' });
-  expect(build.status, build.stdout + build.stderr).toBe(0);
+  const log = build.stdout + build.stderr;
+  if (build.status !== 0 && UNREACHABLE.test(log)) {
+    sdkUnreachable = true;
+    console.warn('go-notes.test: skipped, the grovyx SDK module cannot be downloaded here (its repository is private)');
+    return;
+  }
+  expect(build.status, log).toBe(0);
 }, 300_000);
 
 /** The starter with the built program copied in, pinned by the real command, and allowed in blazon.json. */
@@ -41,6 +51,8 @@ async function projectWithPlugin(): Promise<string> {
 }
 
 describe.skipIf(!hasGo)('the Go reference plugin', () => {
+  beforeEach(({ skip }) => skip(sdkUnreachable));
+
   it('passes `blazon plugin check`', () => {
     const result = blazon(ROOT_DIR, 'plugin', 'check', built);
     expect(result.status, output(result)).toBe(0);

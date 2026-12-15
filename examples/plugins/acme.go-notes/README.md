@@ -8,7 +8,7 @@ It exits `2` with a reason, and not `0`, when it cannot judge: a request that is
 
 ## Build and use it
 
-You need Go 1.25 or later. The built program is not kept in the repository; build it into your project:
+You need Go 1.25 or later and read access to the SDK's repository, which is private for now: without it `go build` cannot download the module, and the test for this plugin skips. The built program is not kept in the repository; build it into your project:
 
 ```bash
 mkdir -p plugins/acme.go-notes
