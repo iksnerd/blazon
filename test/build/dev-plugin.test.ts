@@ -131,6 +131,18 @@ describe('blazon dev: the resolver and the files it names', () => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     return updates.length;
   };
+  // `writeUntilSeen` repeats its write until the update arrives, so the watcher can still be reporting an earlier repeat of a file the
+  // resolver does name when the next test starts. A test that counts updates first waits for a window with none, so a late event for
+  // a named file is not read as an update for the file it is about to write.
+  const settled = async () => {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      updates.length = 0;
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      if (updates.length === 0) return;
+      if (Date.now() > deadline) throw new Error('live updates never settled');
+    }
+  };
 
   beforeAll(async () => {
     project = await starterProject();
@@ -176,6 +188,7 @@ describe('blazon dev: the resolver and the files it names', () => {
   }, 15_000);
 
   it('sends nothing for a file the resolver does not name', async () => {
+    await settled();
     fs.writeFileSync(path.join(project, 'extras/unrelated.json'), extra('#444444'));
     expect(await quiet()).toBe(0);
   }, 15_000);
