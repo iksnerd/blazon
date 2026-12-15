@@ -1,1 +1,0 @@
-`contrast-insufficient` on a pair whose colors are aliases now says which file each color is written in and which base color it aliases, so a pair in a theme file that was never edited shows why it changed.

@@ -6,6 +6,27 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.8 (2026-12-15)
+
+### Added
+
+- `blazon init --logo` ends its next steps with a line that points to the manual chapter on the `blazon.favicons` symbol.
+
+### Changed
+
+- `contrast-insufficient` on a pair whose colors are aliases now says which file each color is written in and which base color it aliases, so a pair in a theme file that was never edited shows why it changed.
+- `blazon init` next steps now say that the pages in `docs/` are sample text to replace or delete, and that the built site is opened with `blazon preview`, not by opening `index.html` as a file.
+- The `blazon plugin` usage line says where the shipped plugins are listed.
+- The section tabs under the page title fade out at the right edge while more tabs lie beyond it, so a cut-off strip reads as scrollable.
+- The web book moves less and answers a press better: the menu sheet enters on a drawer curve, a color swatch no longer lifts on hover and shrinks a little when pressed, the site links in the top bar are ghost buttons like the others, and a reader who asked for reduced motion no longer gets the popups, the sheet, the accordion or the token flash animated.
+
+### Fixed
+
+- `blazon explain <code>` names the RFC folder on GitHub, because the npm package does not include the RFCs.
+- The error for a sidecar `minSize` or `maxSize` that is not a width or height object now shows the expected shape.
+- A brand with `siteLinks` no longer gets a top bar where the links overlap the breadcrumb, the search box and the context tabs between 768 px and about 1000 px wide (0.16.6 and 0.16.7). The links now show in the top bar from 1280 px wide and, below that, at the foot of the sidebar.
+- The web book no longer scrolls sideways at narrow widths with long values: long token names, descriptions, font names and URLs wrap, the logo and the top bar's breadcrumb shrink instead of pushing the buttons off the screen, and more than three `siteLinks` stay in the sidebar instead of crowding the top bar.
+
 ## 0.16.7 (2026-12-15)
 
 ### Fixed

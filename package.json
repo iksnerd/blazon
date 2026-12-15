@@ -1,6 +1,6 @@
 {
   "name": "@iksnerd/blazon",
-  "version": "0.16.7",
+  "version": "0.16.8",
   "description": "Brand as code: DTCG design tokens, brand rules checked by blazon check, and a static brand book that wears the brand",
   "type": "module",
   "bin": {

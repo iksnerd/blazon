@@ -1,1 +1,0 @@
-The web book no longer scrolls sideways at narrow widths with long values: long token names, descriptions, font names and URLs wrap, the logo and the top bar's breadcrumb shrink instead of pushing the buttons off the screen, and more than three `siteLinks` stay in the sidebar instead of crowding the top bar.
