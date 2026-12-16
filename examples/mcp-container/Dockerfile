@@ -1,7 +1,7 @@
 # The brand MCP server for a deployment: blazon-mcp over HTTP, in a container.
 #
 # Build from the folder that holds this file and a `brand/` folder (your tokens, guidelines and assets):
-#   docker build --build-arg BLAZON_PACKAGE=@iksnerd/blazon@0.17.0 -t acme-brand-mcp .
+#   docker build --build-arg BLAZON_PACKAGE=@iksnerd/blazon@<version> -t acme-brand-mcp .
 # Run it with the token from your platform's secret store, never from a build argument or an ENV line:
 #   docker run -e MCP_SERVER_TOKEN -p 8081:8081 acme-brand-mcp --allowed-host brand.acme.example
 #
