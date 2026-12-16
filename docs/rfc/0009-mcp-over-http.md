@@ -133,7 +133,7 @@ A network listener is new for this package, and so is a caller that is not the u
 | read a blazon child's environment | the child gets only the allowlist, and `MCP_SERVER_TOKEN` is outside it and deleted from the server's own environment after start-up |
 | put the server behind a proxy that rewrites `Host` | on a loopback bind with `--no-auth` this would make an open server public, so `--no-auth` is refused whenever `--allowed-host` or `--allowed-origin` is set |
 | ask for a very large resource or hold many streams open | resources are cut to the tool answer limit over HTTP, bodies are capped at 1 MB, and open connections are bounded |
-| send many requests with a valid token | at most 2 blazon commands run at once, each killed after 30 s; the rest wait. A caller that disconnects stops its child, so repeated cancelled slow calls do not hold the slots. A queue with no bound is a way to hold memory, so the server MUST answer 503 when more than a fixed number wait (proposed: 16) |
+| send many requests with a valid token | at most 2 blazon commands run at once, each killed after 30 s; the rest wait. A caller that disconnects stops its child, so repeated cancelled slow calls do not hold the slots. A queue with no bound is a way to hold memory, so the server MUST refuse a call when more than a fixed number wait (16): the call fails with a tool error that asks the caller to try again, not an HTTP 503 |
 | put an instruction in a brand's text | the existing defence is unchanged: answers are data, invisible characters are stripped, and the server's instructions say so. It lowers the odds and does not remove them, and it is the same over HTTP as over stdio |
 | make `get_outputs` or an asset path read a file outside the brand folder | refused as today: `get_outputs` answers `invalid-option-value` ("leaves the outputs folder", `src/core/read/outputs.ts`) and a config path that leaves the brand folder is `config-path-outside`; a test sends each over HTTP and expects the same refusal |
 | run as the user who runs the server | wins, as with every blazon program (RFC 0005, section 10) |
@@ -151,14 +151,14 @@ Each is a test that runs against the built program.
 3. A request whose `Origin` is not listed answers 403, and a request whose `Host` is not listed answers 403, each with no token check run first.
 4. The server refuses to start with no `MCP_SERVER_TOKEN` and no `--no-auth`, refuses `--no-auth` on a non-loopback bind, and refuses `--no-auth` together with `--allowed-host` or `--allowed-origin`.
 5. The token never appears in standard error, in a response body, in `/healthz` or in the environment of a blazon child, tested by sending a recognisable token and searching all four.
-6. With a stub blazon program that answers slowly (`BLAZON_BIN`) and requests that differ in their arguments, so the 2-second cache does not merge them, more than the queue bound of waiting requests answers 503 and the requests in flight finish.
+6. With a stub blazon program that answers slowly (`BLAZON_BIN`) and requests that differ in their arguments, so the 2-second cache does not merge them, more than the queue bound of waiting calls fails the extra call with a try-again tool error and the calls in flight finish.
 7. `get_outputs` with a file that leaves the outputs folder answers `invalid-option-value`, and a config path that leaves the brand folder is refused with `config-path-outside`, as over stdio.
 8. A call through `initialize`-less revision 2026-07-28 reports the same server version as `blazon-mcp --version` over stdio; `/healthz` carries no version.
 9. After SIGTERM or SIGINT no blazon child process is left running. (SIGKILL of the server cannot be covered: the children are orphaned.)
 10. A `server/discover` request and a request on revision 2026-07-28 are answered; a client on a 2025 revision gets the legacy posture, and the same tool call returns the same parsed result.
 11. `blazon mcp --check` passes against the migrated stdio server (it uses the legacy path).
 12. A request with a `Host` the proxy rewrote to the upstream name is refused 403 when `--allowed-host` names only the public name.
-13. A body over 1 MB answers 413; a stream above the bound answers 503; a client that disconnects mid-call stops its blazon child.
+13. A body over 1 MB answers 413; a request above the open-request bound answers 503; a client that disconnects mid-call stops its blazon child.
 14. `mcp/test` includes a client of the modern revision, not only the v1-style client the tests use today.
 
 ## Drawbacks
@@ -183,9 +183,11 @@ As of 2026-12-16:
 
 | Part | State |
 |---|---|
-| Stdio server on `@modelcontextprotocol/sdk` 1.32.2 | Built, in `mcp/` |
-| Migration to `@modelcontextprotocol/server` 2.x | Not started. The SDK's codemod and upgrade guide were not run for this draft |
-| `blazon-mcp --http`, the token, the `Host` and `Origin` checks, `/healthz` | Not built |
+| Stdio server on `@modelcontextprotocol/server` 2.5.0, tested with a client on 2026-07-28 | Built, in `mcp/` (`mcp/test/server-modern.test.ts`) |
+| `blazon-mcp --http`, the token, the `Host` and `Origin` checks, `/healthz`, body cap, open-request bound | Built: `mcp/src/http/guard.ts`, `mcp/src/http/serve.ts` |
+| Cancellation on disconnect, bound on waiting calls, resource cut over HTTP | Built: `mcp/src/blazon.ts`, `mcp/src/server.ts` |
+| Container image | Built as an example, checked by `scripts/smoke-container.mjs`: `examples/mcp-container/Dockerfile` |
+| `blazon dev --mcp`, a package entry for a framework route | Not built |
 | Mount inside a web framework | Not tried |
 
 ## Open questions
@@ -193,7 +195,7 @@ As of 2026-12-16:
 1. ~~**How large is the migration?**~~ Decided on 2026-12-16: the codemod made 6 changes in two files, and the repository's own tooling and 14 tests need hand changes (section 1). The migration ships alone, as a stdio-only release, before the HTTP mode.
 2. **Legacy clients over HTTP.** The SDK default serves a 2025-era client statelessly. Should the HTTP mode instead answer them with the unsupported-version error (`legacy: 'reject'`), so a deployment never serves a revision nobody tests? The tools are read-only, so serving them costs little; the cost is a second revision in the test matrix.
 3. **Serverless mount.** Can the server run inside a Node function on the platform the project website uses (brand sources and the blazon program in the bundle, a spawn allowed, a cold start under the limit)? A prototype answers it; this RFC does not assume it.
-4. **A queue bound and its value.** Is 16 waiting requests the right bound, and should the 503 carry `Retry-After`?
+4. ~~**A queue bound and its value.**~~ Decided on 2026-12-16: 16 waiting calls, refused with a tool error. The 503 is kept for the bound on open requests.
 5. **Where the token comes from for a deployment with several.** One token per deployment is enough for the first user. A list of tokens, so one can be rotated without downtime, is a small change if someone needs it.
 6. ~~**A published schema for `/healthz`.**~~ Decided on 2026-12-16: `/healthz` answers `{"ok":true}` and no version, so a probe learns nothing it can use against the server. The version is in the server info an authenticated client receives.
 7. **A second package entry.** How a framework route imports the guarded `fetch`: a subpath export of `@iksnerd/blazon`, or a small separate package. The first keeps one version number and one release; the second keeps the framework's dependencies out of the main package. Decide before the route is built.

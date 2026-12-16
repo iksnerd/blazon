@@ -145,9 +145,26 @@ A category's `dir` outside the brand folder is read only when you approve it. Th
 
 A blazon command is stopped after 30 seconds and its output is capped at 16 MB. At most 2 run at once. An answer is reused for 2 seconds for the same arguments. On SIGTERM, SIGINT or when the client closes standard input, the server kills the commands in flight and exits.
 
+## Serving over HTTP
+
+`blazon-mcp --brand <folder> --http` serves the same tools over Streamable HTTP (MCP revision 2026-07-28) at `POST /mcp`, for a deployment where agents reach one shared server. It listens on `127.0.0.1:8081` unless told otherwise.
+
+| Flag | Meaning |
+|---|---|
+| `--http` | serve HTTP instead of stdio |
+| `--port <n>` | port, default 8081; `0` picks a free one and the server prints it |
+| `--host <addr>` | bind address, default `127.0.0.1` |
+| `--allowed-host <name>` | a host name clients use to reach the server; repeat for several. Required with a bind that is not loopback |
+| `--allowed-origin <origin>` | an Origin a browser client may send; repeat for several |
+| `--no-auth` | serve with no token. Only on a loopback bind, and not with an allow-list |
+
+The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an argument. The server reads it once and removes it from its own environment, so no blazon child sees it. Without a token the server refuses to start unless `--no-auth` is set. Clients send `Authorization: Bearer <token>`.
+
+The server checks the `Host` header on every request and the `Origin` header on `/mcp`, answers 413 for a body over 1 MB, and answers 503 above 32 requests in flight. `GET /healthz` answers `{"ok":true}` with no token and no version. Over HTTP the two resources are cut to the same size limit as the tools. A client that disconnects stops its blazon command unless another caller shares the answer, and more than 16 calls waiting for a free slot get a tool error asking the caller to try again. The repository holds an example Dockerfile for a deployment, `examples/mcp-container/Dockerfile`.
+
 ## What is not built
 
-There is no separate npm package: the server ships inside `@iksnerd/blazon`. The server speaks stdio only: no HTTP and no sign-in. No tool writes, builds or runs a plugin. A list has no paging: it is cut to whole items and says how many were left out. An `offset` argument is proposed, not built.
+There is no separate npm package: the server ships inside `@iksnerd/blazon`. The server has no sign-in: HTTP uses one shared token, and OAuth is not built. No tool writes, builds or runs a plugin. A list has no paging: it is cut to whole items and says how many were left out. An `offset` argument is proposed, not built.
 
 ## What the server will not do
 
