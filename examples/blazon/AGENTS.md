@@ -2,7 +2,7 @@
 
 This folder is a brand book made with blazon. Tokens, Markdown pages and assets are the source; `blazon` compiles them into CSS, a typed module and a static site, and `blazon check` reports where they break the brand's own rules. These notes are for an agent that edits the brand or builds a site in its look.
 
-The manual is the `docs/manual/` folder of the installed package (`node_modules/@iksnerd/blazon/docs/manual/`) and of the blazon source repository. A chapter is named here by its title, as the `checks` chapter, which is `docs/manual/03-checks.md`.
+The manual is the `docs/manual/` folder of the blazon source repository and of the installed package, under `node_modules/@iksnerd/blazon`. A chapter is named here by its title, as the `checks` chapter, which is `docs/manual/03-checks.md`.
 
 ## How an agent should use blazon
 
