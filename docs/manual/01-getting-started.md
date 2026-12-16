@@ -162,7 +162,7 @@ and `blazon.json`, with any SVG or PNG of yours as `logo.svg` beside it (a brand
 { "logo": "./logo.svg" }
 ```
 
-Then run `blazon dev` in that folder. The page shows both colors as cards, and `color.brand` in the text links to its token and is drawn as a badge. `blazon check` prints one note, `theme-missing`: with no `theme` and no conventionally named tokens, the book uses blazon's neutral colors until you set one ([chapter 7](07-theme-and-config.md#theme-roles)).
+Then run `blazon dev` in that folder. The page shows both colors as cards, and `color.brand` in the text links to its token and is drawn as a badge in its color. `blazon check` prints one note, `theme-missing`: with no `theme` and no conventionally named tokens, the book uses blazon's neutral colors until you set one ([chapter 7](07-theme-and-config.md#theme-roles)).
 
 
 ## Starting from a live site

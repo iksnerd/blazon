@@ -14,6 +14,7 @@ import { packContents, linesOf } from './contents';
 import { CONTENTS_COLUMN_WIDTH, CONTENTS_COLUMNS, CONTENTS_GAP, firstChapterPage, ROOM } from './geometry';
 import { pageId, pageLinks } from './links';
 import { settled } from './settle';
+import { PrintBookContext } from '@/lib/print-book';
 
 export { printBlocks } from './blocks';
 export { printChapters } from './chapters';
@@ -200,14 +201,16 @@ export function PrintBook({
       {/* The frames, built from the measured chapters once they are laid out; React renders nothing in here */}
       <div ref={deck} data-print-deck="" />
       <div ref={flow} data-print-flow="" aria-hidden="true">
-        {chapters.map((chapter) => (
-          <section key={chapter.id} data-print-chapter={chapter.id}>
-            <h2 data-print-chapter-title="" className="sr-only">
-              {chapter.title}
-            </h2>
-            {chapter.body()}
-          </section>
-        ))}
+        <PrintBookContext value>
+          {chapters.map((chapter) => (
+            <section key={chapter.id} data-print-chapter={chapter.id}>
+              <h2 data-print-chapter-title="" className="sr-only">
+                {chapter.title}
+              </h2>
+              {chapter.body()}
+            </section>
+          ))}
+        </PrintBookContext>
       </div>
     </main>
   );

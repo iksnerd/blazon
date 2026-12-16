@@ -280,11 +280,12 @@ describe('review', () => {
   it('lists what blazon check found', () => {
     openViewer('#review');
     expect(main().getByRole('heading', { level: 2, name: 'Warnings' })).toBeTruthy();
-    // The color in the message is a badge in that color, so the sentence is split across elements: find it by its whole text
+    // The color in the message is a chip with no visible text, so the sentence is split across elements: find it by its whole text
     const message = main().getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Label copied from pink.light; the guide draws this swatch #F472B6');
-    const badge = message.querySelector<HTMLElement>('[data-color-badge]')!;
-    expect(badge.textContent).toBe('#F472B6');
-    expect(badge.style.background).toBeTruthy();
+    const chip = message.querySelector<HTMLElement>('[data-color-chip]')!;
+    expect(chip.textContent).toBe('#F472B6');
+    expect(chip.querySelector('.sr-only')!.textContent).toBe('#F472B6');
+    expect(chip.style.background).toBeTruthy();
   });
 
   it('says when there is nothing to review', () => {

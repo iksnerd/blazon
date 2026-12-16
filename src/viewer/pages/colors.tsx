@@ -91,7 +91,7 @@ function Roles({ tokens }: { tokens: TokenItem[] }) {
         >
           <span className="font-mono text-sm">{token.path}</span>
           <span className="font-mono text-xs text-muted-foreground">{token.aliasOf ?? ''}</span>
-          <ColorBadge paint={String(token.value)} />
+          <ColorBadge paint={String(token.value)} isFocusable={false} />
         </button>
       ))}
     </div>

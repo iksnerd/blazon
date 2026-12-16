@@ -1,6 +1,6 @@
 import { inkOnPaint } from './color';
 
-// A color written as text is a badge: a pill filled with the color, in black or white by contrast.
+// A color written as text is a chip on screen (a slot that ProseHtml fills) and a badge in the print book: a pill filled with the color, in black or white by contrast.
 
 export function escapeAttr(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -18,14 +18,30 @@ export function colorBadgeHtml(paint: string, label: string, tag: 'span' | 'code
 export const COLOR_CODE = /(?<![\w&#])(?:#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6})(?![0-9a-zA-Z])|rgba?\(\s*\d{1,3}\s*[,\s]\s*\d{1,3}\s*[,\s]\s*\d{1,3}(?:\s*[,/]\s*[\d.]+%?)?\s*\))/g;
 
 /** Text inside these is a code block, a link or already a badge: a color there is shown as written. Inline code is not in the list: see below. */
-const LEAVE_ALONE = 'pre, a, script, style, [data-color-badge]';
+const LEAVE_ALONE = 'pre, a, script, style, [data-color-badge], [data-color-slot]';
+
+function colorMark(doc: Document, color: string, print: boolean, tag: 'span' | 'code'): HTMLElement {
+  const mark = doc.createElement(print ? tag : 'span');
+  mark.textContent = color;
+  if (!print) {
+    mark.setAttribute('data-color-slot', color);
+    return mark;
+  }
+  mark.className = 'blazon-badge';
+  mark.setAttribute('data-color-badge', '');
+  mark.style.background = color;
+  mark.style.color = inkOnPaint(color);
+  return mark;
+}
 
 /**
- * Doc HTML with each color code in its text turned into a badge: in prose, and in inline code. A code span that is only a color
- * becomes the badge (monospace, like a token path's); in a code span with more in it (`blue.500 #3F73F8`, a gradient
- * `#2050C8 → #1B2642`) each color becomes a badge and the rest stays code. Code blocks, links and attributes are untouched.
+ * Doc HTML with each color code in its text turned into a color mark: in prose, and in inline code. On screen the mark is an
+ * empty slot holding the value as text, which ProseHtml turns into a chip; in the print book it is the badge, a pill with the
+ * value in it. A code span that is only a color becomes the mark (a badge keeps the monospace of a token path's); in a code span
+ * with more in it (`blue.500 #3F73F8`, a gradient `#2050C8 → #1B2642`) each color becomes a mark and the rest stays code. Code
+ * blocks, links and attributes are untouched.
  */
-export function badgeColorCodes(html: string): string {
+export function badgeColorCodes(html: string, print = false): string {
   if (!/#[0-9a-fA-F]{6}|rgba?\(/.test(html)) return html;
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html');
   const root = doc.body.firstElementChild!;
@@ -40,14 +56,7 @@ export function badgeColorCodes(html: string): string {
     // A code span that is nothing but one color is that color's badge
     const code = text.parentElement?.closest('code');
     if (code && code.childNodes.length === 1 && matches.length === 1 && matches[0]![0] === text.data.trim()) {
-      const color = matches[0]![0];
-      const badge = doc.createElement('code');
-      badge.className = 'blazon-badge';
-      badge.setAttribute('data-color-badge', '');
-      badge.style.background = color;
-      badge.style.color = inkOnPaint(color);
-      badge.textContent = color;
-      code.replaceWith(badge);
+      code.replaceWith(colorMark(doc, matches[0]![0], print, 'code'));
       continue;
     }
     const parts = doc.createDocumentFragment();
@@ -55,13 +64,7 @@ export function badgeColorCodes(html: string): string {
     for (const match of matches) {
       const start = match.index!;
       if (start > at) parts.append(text.data.slice(at, start));
-      const badge = doc.createElement('span');
-      badge.className = 'blazon-badge';
-      badge.setAttribute('data-color-badge', '');
-      badge.style.background = match[0];
-      badge.style.color = inkOnPaint(match[0]);
-      badge.textContent = match[0];
-      parts.append(badge);
+      parts.append(colorMark(doc, match[0], print, 'span'));
       at = start + match[0].length;
     }
     if (at < text.data.length) parts.append(text.data.slice(at));

@@ -180,13 +180,15 @@ describe('colors in the text printed with an asset', () => {
     return { ...brand, assets: { ...brand.assets, custom: { ...brand.assets.custom, palette: [colored] }, all: [...brand.assets.all, colored] } };
   }
 
-  it('are badges in the description, the traits and the do and dont lines of an asset section', () => {
+  it('are chips in the description, the traits and the do and dont lines of an asset section', () => {
     openViewer('#doc/guide', withColoredAsset('<!-- blazon:section palette blue-on-white -->'));
     const section = document.querySelector<HTMLElement>('[data-section-asset="palette/blue-on-white"]')!;
-    const badges = [...section.querySelectorAll<HTMLElement>('[data-color-badge]')];
-    expect(badges.map((b) => b.textContent)).toEqual(['#3F73F8', '#0F172A', 'rgb(63, 115, 248)', '#3F73F880']);
+    const chips = [...section.querySelectorAll<HTMLElement>('[data-color-chip]')];
+    // Each chip carries its value as hidden text, so the sentence still reads and copies whole
+    expect(chips.map((c) => c.textContent)).toEqual(['#3F73F8', '#0F172A', 'rgb(63, 115, 248)', '#3F73F880']);
+    expect(chips.every((c) => c.tabIndex === 0)).toBe(true);
     expect(section.querySelector('p.text-sm')!.textContent).toBe('Blue #3F73F8 on white.');
-    expect(badges[0]!.style.background).toBeTruthy();
+    expect(chips[0]!.style.background).toBeTruthy();
   });
 });
 

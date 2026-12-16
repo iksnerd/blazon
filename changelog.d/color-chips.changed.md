@@ -1,0 +1,1 @@
+A color written in text, such as a hex code in a caption or a table, is now a small color square in the brand book, with its value in a tooltip on hover and keyboard focus; the printed book keeps the pill with the value inside.

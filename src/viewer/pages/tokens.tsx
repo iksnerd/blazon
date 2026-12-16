@@ -10,7 +10,7 @@ import { ColorBadge } from '@/components/blazon/color-badge';
 import { TokenPath } from '@/components/blazon/token-path';
 import { ColorText } from '@/components/blazon/color-text';
 
-/** A color or gradient is a badge in its own color; any other value is text. */
+/** A color or gradient is a chip in its own color; any other value is text. */
 function TokenValue({ token }: { token: TokenItem }) {
   return token.type === 'color' || token.type === 'gradient' ? <ColorBadge paint={String(token.value)} /> : <ColorText text={String(token.value)} />;
 }

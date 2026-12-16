@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
@@ -11,9 +12,12 @@ import { badgeColorCodes } from '../../src/viewer/lib/theme/color-badges';
 import { inkOnPaint } from '../../src/viewer/lib/theme/color';
 import { linkTokenPaths } from '../../src/viewer/lib/tokens/token-links';
 import { ColorText } from '../../src/viewer/components/blazon/color-text';
+import { ProseHtml } from '../../src/viewer/components/blazon/prose-html';
+import { PrintBookContext } from '../../src/viewer/lib/print-book';
 
-// Wherever the viewer writes a color as text, it is a badge: a pill filled with the color, in black or
-// white ink by contrast, so the reader sees the color and not only its name.
+// Wherever the viewer writes a color as text, it is a chip on screen: a small square filled with the color and no visible
+// text, whose value is its accessible name and shows in a tooltip on hover and focus. The printed book has no hover, so
+// there it stays a badge: a pill filled with the color, in black or white ink by contrast, with the value inside.
 
 let data: BlazonData;
 beforeAll(async () => {
@@ -40,10 +44,74 @@ function parse(html: string): HTMLElement {
 }
 
 const badges = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-color-badge]')];
+const chips = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-color-chip]')];
+const slots = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-color-slot]')];
 
-describe('color codes written in prose', () => {
+/** The text of the open tooltip: Base UI gives its popup no role, only the slot the shadcn wrapper sets. */
+const tooltipText = () =>
+  waitFor(() => {
+    const popup = document.querySelector<HTMLElement>('[data-slot="tooltip-content"]');
+    expect(popup).not.toBeNull();
+    return popup!.textContent;
+  });
+
+/** Doc prose as the screen draws it: each color slot filled with its chip. */
+function screenProse(html: string): HTMLElement {
+  return render(<ProseHtml html={badgeColorCodes(html)} />).container;
+}
+
+describe('color codes written in prose on screen', () => {
+  it('become chips with no visible text, the value as their accessible name, keeping the text', () => {
+    const root = screenProse('<p>Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.</p>');
+    const found = chips(root);
+    expect(found.map((c) => c.textContent)).toEqual(['#E9EBED', 'rgb(91, 79, 224)', '#00000080']);
+    expect(found.map((c) => c.querySelector('.sr-only')!.textContent)).toEqual(['#E9EBED', 'rgb(91, 79, 224)', '#00000080']);
+    expect(found.every((c) => c.tabIndex === 0)).toBe(true);
+    expect(found[0]!.style.background).toBe(normalized('background', '#E9EBED'));
+    expect(found[1]!.style.background).toBe(normalized('background', 'rgb(91, 79, 224)'));
+    expect(badges(root)).toEqual([]);
+    expect(root.textContent).toBe('Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.');
+  });
+
+  it('show the value in the tooltip on keyboard focus', async () => {
+    const root = screenProse('<p>Light Gray #E9EBED.</p>');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(chips(root)[0]);
+    expect(await tooltipText()).toBe('#E9EBED');
+  });
+
+  it('show the value in the tooltip on hover', async () => {
+    const root = screenProse('<p>Light Gray #E9EBED.</p>');
+    await userEvent.hover(chips(root)[0]!);
+    expect(await tooltipText()).toBe('#E9EBED');
+  });
+
+  it('make a code span that is only a color its chip, not nested in code', () => {
+    const root = screenProse('<p>Use <code>#3F73F8</code> for links.</p>');
+    expect(chips(root)).toHaveLength(1);
+    expect(chips(root)[0]!.style.background).toBe(normalized('background', '#3F73F8'));
+    expect(root.querySelector('code')).toBeNull();
+    expect(root.textContent).toBe('Use #3F73F8 for links.');
+  });
+
+  it('chip each color in a code span with more in it, and keep the rest as code', () => {
+    const root = screenProse('<p><code>blue.500 #3F73F8</code> and <code>#2050C8 → #1B2642</code></p>');
+    const codes = [...root.querySelectorAll('p > code')];
+    expect(codes.map((c) => c.textContent)).toEqual(['blue.500 #3F73F8', '#2050C8 → #1B2642']);
+    expect(chips(codes[0]!).map((c) => c.textContent)).toEqual(['#3F73F8']);
+    expect(chips(codes[1]!).map((c) => c.textContent)).toEqual(['#2050C8', '#1B2642']);
+  });
+
+  it('leave a code or a link alone, and chip a code only once however often the pass runs', () => {
+    expect(slots(parse(badgeColorCodes('<pre><code>color: #E9EBED;</code></pre><p><a href="/x">use #E9EBED</a></p>')))).toEqual([]);
+    const once = badgeColorCodes('<p>#E9EBED</p>');
+    expect(slots(parse(badgeColorCodes(once)))).toHaveLength(1);
+  });
+});
+
+describe('color codes written in prose in the print book', () => {
   it('become badges filled with that color, in readable ink, keeping the text', () => {
-    const root = parse(badgeColorCodes('<p>Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.</p>'));
+    const root = parse(badgeColorCodes('<p>Light Gray #E9EBED, Indigo rgb(91, 79, 224) and #00000080.</p>', true));
     const found = badges(root);
     expect(found.map((b) => b.textContent)).toEqual(['#E9EBED', 'rgb(91, 79, 224)', '#00000080']);
     expect(found[0]!.style.background).toBe(normalized('background', '#E9EBED'));
@@ -62,18 +130,19 @@ describe('color codes written in prose', () => {
     ['a 7-digit run', '<p>#1234567</p>'],
     ['a word that merely contains hex digits', '<p>issue#E9EBED or x#E9EBED</p>'],
   ])('leave %s alone', (_, html) => {
-    expect(badges(parse(badgeColorCodes(html)))).toEqual([]);
+    expect(badges(parse(badgeColorCodes(html, true)))).toEqual([]);
+    expect(slots(parse(badgeColorCodes(html)))).toEqual([]);
   });
 
   it('badge a code only once however often it runs', () => {
-    const once = badgeColorCodes('<p>#E9EBED</p>');
-    expect(badges(parse(badgeColorCodes(once)))).toHaveLength(1);
+    const once = badgeColorCodes('<p>#E9EBED</p>', true);
+    expect(badges(parse(badgeColorCodes(once, true)))).toHaveLength(1);
   });
 });
 
-describe('color codes written in inline code', () => {
+describe('color codes written in inline code in the print book', () => {
   it('make a code span that is only a color its badge, in monospace and not nested in code', () => {
-    const root = parse(badgeColorCodes('<p>Use <code>#3F73F8</code> for links.</p>'));
+    const root = parse(badgeColorCodes('<p>Use <code>#3F73F8</code> for links.</p>', true));
     const [badge] = badges(root);
     expect(badges(root)).toHaveLength(1);
     expect(badge!.tagName).toBe('CODE');
@@ -85,12 +154,12 @@ describe('color codes written in inline code', () => {
   });
 
   it('badge an rgb() or rgba() code that is the whole span, and one with an alpha channel', () => {
-    const root = parse(badgeColorCodes('<p><code>rgb(63, 115, 248)</code> <code>#0F172A8C</code></p>'));
+    const root = parse(badgeColorCodes('<p><code>rgb(63, 115, 248)</code> <code>#0F172A8C</code></p>', true));
     expect(badges(root).map((b) => b.textContent)).toEqual(['rgb(63, 115, 248)', '#0F172A8C']);
   });
 
   it('badge each color in a code span with more in it, and keep the rest as code', () => {
-    const root = parse(badgeColorCodes('<p><code>blue.500 #3F73F8</code> and <code>#2050C8 → #1B2642</code></p>'));
+    const root = parse(badgeColorCodes('<p><code>blue.500 #3F73F8</code> and <code>#2050C8 → #1B2642</code></p>', true));
     const codes = [...root.querySelectorAll('p > code')];
     expect(codes).toHaveLength(2);
     expect(codes[0]!.textContent).toBe('blue.500 #3F73F8');
@@ -101,28 +170,46 @@ describe('color codes written in inline code', () => {
 
   it('leave a code span without a color, and a color that is part of a longer word, as they are', () => {
     const html = '<p><code>--pm-blue</code> <code>issue#E9EBED</code> <code>#123</code></p>';
-    const root = parse(badgeColorCodes(html));
-    expect(badges(root)).toEqual([]);
-    expect(root.innerHTML).toBe(html);
+    for (const print of [true, false]) {
+      const root = parse(badgeColorCodes(html, print));
+      expect(badges(root)).toEqual([]);
+      expect(slots(root)).toEqual([]);
+      expect(root.innerHTML).toBe(html);
+    }
   });
 
   it('badge a code span once however often the pass runs', () => {
-    const once = badgeColorCodes('<p><code>#E9EBED</code> <code>a #E9EBED</code></p>');
-    expect(badges(parse(badgeColorCodes(once)))).toHaveLength(2);
+    const once = badgeColorCodes('<p><code>#E9EBED</code> <code>a #E9EBED</code></p>', true);
+    expect(badges(parse(badgeColorCodes(once, true)))).toHaveLength(2);
   });
 });
 
 describe('color codes in the text the viewer prints itself', () => {
-  it('are badges in that color, with the text around them kept', () => {
+  it('are chips in that color, with the text around them kept', () => {
     const { container } = render(<ColorText text="Blue #3F73F8 and rgb(1, 2, 3), not #123." />);
-    const found = badges(container);
-    expect(found.map((b) => b.textContent)).toEqual(['#3F73F8', 'rgb(1, 2, 3)']);
+    const found = chips(container);
+    expect(found.map((c) => c.textContent)).toEqual(['#3F73F8', 'rgb(1, 2, 3)']);
     expect(found[0]!.style.background).toBe(normalized('background', '#3F73F8'));
+    expect(badges(container)).toEqual([]);
     expect(container.textContent).toBe('Blue #3F73F8 and rgb(1, 2, 3), not #123.');
+  });
+
+  it('keep the value in view as a pill in the print book, with no tooltip', () => {
+    const { container } = render(
+      <PrintBookContext value>
+        <ColorText text="Blue #3F73F8." />
+      </PrintBookContext>,
+    );
+    const [badge] = badges(container);
+    expect(badge!.textContent).toBe('#3F73F8');
+    expect(badge!.style.background).toBe(normalized('background', '#3F73F8'));
+    expect(chips(container)).toEqual([]);
+    expect(container.querySelector('.sr-only')).toBeNull();
   });
 
   it('are plain text when there is no color in it', () => {
     const { container } = render(<ColorText text="A 4 : 1 ratio, issue #123" />);
+    expect(chips(container)).toEqual([]);
     expect(badges(container)).toEqual([]);
     expect(container.textContent).toBe('A 4 : 1 ratio, issue #123');
   });
@@ -163,8 +250,8 @@ function open(hash: string, brand: BlazonData = data) {
   return render(<App />);
 }
 
-describe('color badges in the viewer', () => {
-  it("show a color in a page's own description, under its title, as a badge", () => {
+describe('color chips in the viewer', () => {
+  it("show a color in a page's own description, under its title, as a chip", () => {
     const doc: DocItem = {
       slug: 'guide',
       filePath: 'docs/guide.md',
@@ -177,11 +264,11 @@ describe('color badges in the viewer', () => {
     };
     open('#doc/guide', { ...data, docs: [...data.docs, doc] });
     const header = document.querySelector<HTMLElement>('main section p.text-base')!;
-    expect([...header.querySelectorAll('[data-color-badge]')].map((b) => b.textContent)).toEqual(['#3F73F8', '#0F172A']);
+    expect(chips(header).map((c) => c.textContent)).toEqual(['#3F73F8', '#0F172A']);
     expect(header.textContent).toBe('The blue is #3F73F8 and the ink is #0F172A.');
   });
 
-  it("show a guideline page's hex codes as badges", () => {
+  it("show a guideline page's hex codes as chips", () => {
     const doc: DocItem = {
       slug: 'guide',
       filePath: 'docs/guide.md',
@@ -193,8 +280,8 @@ describe('color badges in the viewer', () => {
       html: '<h2>Grays</h2><p>Light Gray #E9EBED.</p>',
     };
     open('#doc/guide', { ...data, docs: [...data.docs, doc] });
-    const badge = [...document.querySelectorAll<HTMLElement>('main [data-color-badge]')].find((b) => b.textContent === '#E9EBED')!;
-    expect(badge.style.background).toBe(normalized('background', '#E9EBED'));
+    const chip = chips(document.body).find((c) => c.textContent === '#E9EBED')!;
+    expect(chip.style.background).toBe(normalized('background', '#E9EBED'));
     expect(screen.getByRole('main').textContent).toContain('Light Gray #E9EBED.');
   });
 
@@ -214,6 +301,7 @@ describe('color badges in the viewer', () => {
     const indigo = card('color.primary.indigo');
     // No boxed value in the card: the square, the name, and the value only as hidden text
     expect(badges(indigo)).toEqual([]);
+    expect(chips(indigo)).toEqual([]);
     expect((indigo.querySelector('[data-swatch]') as HTMLElement).style.background).toBe(normalized('background', '#5B4FE0'));
     expect([...indigo.querySelectorAll('.sr-only')].map((el) => el.textContent)).toEqual(['color.primary.indigo', '#5B4FE0']);
     const gradient = card('gradient.indigoBlue');
@@ -224,22 +312,23 @@ describe('color badges in the viewer', () => {
     expect(card('radius.card').textContent).toContain('24px');
   });
 
-  it('show the color value in the all-tokens table as a badge, for colors only', () => {
+  it('show the color value in the all-tokens table as a chip, for colors only', () => {
     open('#tokens/all');
     const row = (tokenPath: string) => document.querySelector<HTMLElement>(`main tr[data-token="${tokenPath}"]`)!;
-    const [badge] = badges(row('color.primary.indigo'));
-    expect(badge!.textContent).toBe('#5B4FE0');
-    expect(badge!.style.background).toBe(normalized('background', '#5B4FE0'));
-    expect(badges(row('radius.card'))).toEqual([]);
+    const [chip] = chips(row('color.primary.indigo'));
+    expect(chip!.textContent).toBe('#5B4FE0');
+    expect(chip!.style.background).toBe(normalized('background', '#5B4FE0'));
+    expect(chips(row('radius.card'))).toEqual([]);
   });
 
-  it("show each semantic color's value on the Colors page as a badge in its own color", () => {
+  it("show each semantic color's value on the Colors page as a chip in its own color, not a second tab stop in the button", () => {
     open('#tokens/colors');
-    const roles = [...document.querySelectorAll<HTMLElement>('main button[data-token]')].filter((b) => badges(b).length > 0 && b.querySelector('.font-mono.text-sm'));
+    const roles = [...document.querySelectorAll<HTMLElement>('main button[data-token]')].filter((b) => chips(b).length > 0 && b.querySelector('.font-mono.text-sm'));
     expect(roles.length).toBeGreaterThan(0);
     for (const role of roles) {
       const token = data.tokens.items.find((t) => t.path === role.dataset.token)!;
-      expect(badges(role)[0]!.style.background, token.path).toBe(normalized('background', String(token.value)));
+      expect(chips(role)[0]!.style.background, token.path).toBe(normalized('background', String(token.value)));
+      expect(chips(role)[0]!.hasAttribute('tabindex')).toBe(false);
     }
   });
 });

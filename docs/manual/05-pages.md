@@ -41,13 +41,13 @@ A number at the start of a file name sets the order, and may have a decimal part
 
 ### Colors written in text
 
-Wherever a color appears as text, blazon draws it as a badge: a pill filled with that color, in black or white by contrast, with a thin edge so a light color keeps an outline.
+Wherever a color appears as text, blazon draws it on screen as a color chip: a small rounded square filled with that color, with a thin edge so a light color keeps an outline and no text inside it. The value, such as `#F26B3A`, shows in a tooltip on hover and on keyboard focus, and a screen reader reads it as the chip's name. A gradient's chip paints the gradient and its tooltip says its stops. The printed book has no hover, so there a color stays a badge: a pill filled with that color, in black or white by contrast, with the value inside.
 
-- A token path in a code span that names a color or gradient token becomes a badge, and stays a link. A path that ends in `.*` names a group and stays a plain link.
-- A six- or eight-digit hex code, or an `rgb()` or `rgba()` code, in plain text becomes a badge. So does one in an inline code span: a span that is only a color becomes that color's badge, and in a span with more in it (`blue.500 #3F73F8`, a gradient `#2050C8 → #1B2642`) each color becomes a badge and the rest stays code. One in a code block or a link does not: there it is shown as written.
+- A token path in a code span that names a color or gradient token becomes a badge (the pill, with the path inside), and stays a link. A path that ends in `.*` names a group and stays a plain link.
+- A six- or eight-digit hex code, or an `rgb()` or `rgba()` code, in plain text becomes a chip. So does one in an inline code span: a span that is only a color becomes that color's chip, and in a span with more in it (`blue.500 #3F73F8`, a gradient `#2050C8 → #1B2642`) each color becomes a chip and the rest stays code. One in a code block or a link does not: there it is shown as written.
 - The same holds for the text blazon prints with an asset or a token: an asset's description, its traits and its do and don't lines, and a token's value.
 - Three-digit hex such as `#123` is not read as a color: it is as likely an issue number.
-- In token lists and token cards, the value is a badge. A gradient says its stops, such as `#FF4F40 → #FF44DD`, and its CSS is on hover.
+- In token lists, the value is a chip. A gradient says its stops, such as `#FF4F40 → #FF44DD`, in its tooltip. A token card on screen is a swatch and a name, with the path and value in its tooltip.
 
 ## Directives
 
@@ -57,7 +57,7 @@ A mistake shows in the brand book as a red line such as `No token at color.prima
 
 | Directive | Shows |
 |---|---|
-| `<!-- blazon:tokens <path> ... -->` | A card per token: a swatch, a type specimen, or a preview of what it measures. A color card shows its value as a badge |
+| `<!-- blazon:tokens <path> ... -->` | A card per token: a swatch, a type specimen, or a preview of what it measures. A color card shows its value in its tooltip, and as a badge in the printed book |
 | `<!-- blazon:section <folder> [name ...] -->` | The folder as a section: each asset with its title, description, traits, dos and don'ts and source from its [sidecar](06-assets-and-icons.md#sidecars), then the category's file rules and what its guidelines leave unspecified. Takes the same arguments as `blazon:assets` |
 | `<!-- blazon:assets <folder> [name ...] -->` | The folder's assets as figures, or only the named ones, in the order given. Names that start `do-` or `dont-` get a check or a cross |
 | `<!-- blazon:logo-usage -->` | The logo on each background it is made for, except a background the brand forbids the logo on. The light-surface logo stands on whichever of the background and the inverse surface is light, so in a dark theme it moves to the inverse. Needs a `logo` in the config |

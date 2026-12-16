@@ -3,7 +3,7 @@ import { COLOR_CODE } from '@/lib/theme/color-badges';
 import { ColorBadge } from '@/components/blazon/color-badge';
 
 /**
- * Text with each color code in it (a six- or eight-digit hex, rgb() or rgba()) drawn as a badge in that color, for the
+ * Text with each color code in it (a six- or eight-digit hex, rgb() or rgba()) drawn as a color chip (a badge in the print book), for the
  * captions, descriptions and values the viewer prints itself; badgeColorCodes does the same for the Markdown of a page.
  */
 export function ColorText({ text }: { text: string }): ReactNode {
