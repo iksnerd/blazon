@@ -154,7 +154,10 @@ function DocBody({ html, data, print = false }: { html: string; data: BlazonData
       if ('code' in piece) blocks.push(<DocCode key={`${i}-${j}`} code={piece.code} language={piece.language} />);
       else if (piece.html) {
         // The print step turns a link to a page file (`03-color.md`) into ", p. N" and a PDF link, and it can only read the file name: the route `linkDocPages` writes for the web book has none, so the print book keeps the link as written
-        const markup = badgeColorCodes(linkTokenPaths(print ? alignNumericColumns(piece.html) : linkDocPages(scrollTables(alignNumericColumns(piece.html)), data), data), print);
+        const markup = badgeColorCodes(
+          linkTokenPaths(print ? alignNumericColumns(piece.html) : linkDocPages(scrollTables(alignNumericColumns(piece.html)), data), data, print),
+          print,
+        );
         // A plain div in the print book: a stateful component there can keep it from settling
         blocks.push(print ? <div key={`${i}-${j}`} data-print-split="" dangerouslySetInnerHTML={{ __html: markup }} /> : <ProseHtml key={`${i}-${j}`} html={markup} />);
       }

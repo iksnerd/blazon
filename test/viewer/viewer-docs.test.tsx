@@ -192,6 +192,28 @@ describe('colors in the text printed with an asset', () => {
   });
 });
 
+describe('color token names in a guideline page', () => {
+  const guide = () => withDoc('<h2>Tokens</h2><p>Use <code>color.primary.indigo</code> or any of <code>color.primary.*</code>.</p>');
+
+  it('are a dot and the plain name, a group is plain code', () => {
+    openViewer('#doc/guide', guide());
+    const links = [...document.querySelectorAll<HTMLElement>('main a.blazon-token-link')];
+    const single = links.find((link) => link.textContent === 'color.primary.indigo')!;
+    expect(single.querySelector('[data-token-dot]')).not.toBeNull();
+    expect(document.querySelector('main [data-color-badge]')).toBeNull();
+    const group = links.find((link) => link.textContent === 'color.primary.*')!;
+    expect(group.querySelector('[data-token-dot]')).toBeNull();
+  });
+
+  it('stay a pill with the name in the print book, with no dot and no tooltip', async () => {
+    openViewer('#print/pages=doc/guide', guide());
+    await act(async () => {});
+    const pill = document.querySelector<HTMLElement>('[data-print-book] [data-color-badge]')!;
+    expect(pill.textContent).toBe('color.primary.indigo');
+    expect(document.querySelector('[data-print-book] [data-token-dot]')).toBeNull();
+  });
+});
+
 describe('asset figures in docs', () => {
   function figures() {
     return [...document.querySelectorAll<HTMLElement>('main figure[data-asset]')];

@@ -16,14 +16,20 @@ export function tokenHref(token: TokenItem): string {
 
 /**
  * Doc HTML with every `token.path` code span that names a token (or a group of them) turned into a
- * link to that token's page, a color or gradient token as a badge in its own color. Code that names no
- * token is left alone.
+ * link to that token's page. A color or gradient token is a slot on screen (ProseHtml fills it with a TokenName: a dot in the
+ * token's color and the plain name, the value in a tooltip) and a badge in its own color in the print book, which has no hover.
+ * Code that names no token is left alone.
  */
-export function linkTokenPaths(html: string, data: BlazonData): string {
+export function linkTokenPaths(html: string, data: BlazonData, print = false): string {
   return html.replace(/<code>([A-Za-z][\w-]*(?:\.[\w-]+)+(?:\.\*)?)<\/code>/g, (match, path: string) => {
-    const [first] = tokensAt(data, path);
+    const named = tokensAt(data, path);
+    const [first] = named;
     if (!first) return match;
-    const paintable = !path.endsWith('.*') && (first.type === 'color' || first.type === 'gradient');
+    // A group has no single color, whether or not it is written with `.*`
+    const paintable = named.length === 1 && (first.type === 'color' || first.type === 'gradient');
+    if (paintable && !print) {
+      return `<span data-token-slot data-token-path="${escapeAttr(path)}" data-token-paint="${escapeAttr(String(first.value))}" data-token-href="${escapeAttr(tokenHref(first))}">${escapeAttr(path)}</span>`;
+    }
     const label = paintable ? colorBadgeHtml(String(first.value), path, 'code') : match;
     return `<a class="blazon-token-link" href="${escapeAttr(tokenHref(first))}" title="${escapeAttr(`${first.path}: ${String(first.value)}`)}">${label}</a>`;
   });

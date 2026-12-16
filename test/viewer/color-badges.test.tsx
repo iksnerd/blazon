@@ -216,31 +216,86 @@ describe('color codes in the text the viewer prints itself', () => {
 });
 
 describe('token paths written in prose', () => {
-  const html = (path: string) => parse(linkTokenPaths(`<p><code>${path}</code></p>`, data));
+  const html = (path: string, print = false) => parse(linkTokenPaths(`<p><code>${path}</code></p>`, data, print));
+  const tokenSlots = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-token-slot]')];
+  const names = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('a.blazon-token-link')];
 
-  it("are badges filled with the token's color, keeping the path as the text and the link", () => {
-    const root = html('color.primary.indigo');
+  it('are a slot on screen for a color token, and a gradient token', () => {
+    expect(tokenSlots(html('color.primary.indigo')).map((slot) => [slot.dataset.tokenPath, slot.dataset.tokenPaint])).toEqual([['color.primary.indigo', '#5B4FE0']]);
+    expect(tokenSlots(html('gradient.indigoBlue'))[0]!.dataset.tokenPaint).toMatch(/linear-gradient/);
+    expect(badges(html('color.primary.indigo'))).toEqual([]);
+  });
+
+  it('are badges filled with the token color in the print book, keeping the path and the link', () => {
+    const root = html('color.primary.indigo', true);
     const [badge] = badges(root);
     expect(badge!.textContent).toBe('color.primary.indigo');
     expect(badge!.style.background).toBe(normalized('background', '#5B4FE0'));
     expect(badge!.style.color).toBe(normalized('color', '#fff'));
     expect(badge!.closest('a.blazon-token-link')).not.toBeNull();
-    expect(root.querySelector('.blazon-token-dot')).toBeNull();
+    expect(tokenSlots(root)).toEqual([]);
+    expect(badges(html('gradient.indigoBlue', true))[0]!.style.background).toMatch(/linear-gradient/);
   });
 
-  it('are badges for a gradient token too', () => {
-    const [badge] = badges(html('gradient.indigoBlue'));
-    expect(badge!.style.background).toMatch(/linear-gradient/);
-  });
-
-  it('are plain links for a group, which has no single color', () => {
-    const root = html('color.primary.*');
-    expect(badges(root)).toEqual([]);
-    expect(root.querySelector('a.blazon-token-link')).not.toBeNull();
+  it('are plain links for a group, which has no single color, written with or without .*', () => {
+    for (const [path, print] of [
+      ['color.primary.*', false],
+      ['color.primary.*', true],
+      ['color.primary', false],
+      ['color.primary', true],
+    ] as const) {
+      const root = html(path, print);
+      expect(badges(root)).toEqual([]);
+      expect(tokenSlots(root)).toEqual([]);
+      expect(names(root)).toHaveLength(1);
+    }
   });
 
   it('are plain links for a token that is not a color', () => {
     expect(badges(html('radius.card'))).toEqual([]);
+    expect(tokenSlots(html('radius.card'))).toEqual([]);
+  });
+});
+
+describe('a color token name on screen', () => {
+  const prose = (path: string) => render(<ProseHtml html={linkTokenPaths(`<p>See <code>${path}</code> here.</p>`, data)} />).container;
+
+  it('is the plain name behind a dot in the token color, linked to its page, with no fill', () => {
+    const root = prose('color.primary.indigo');
+    const link = root.querySelector<HTMLAnchorElement>('a.blazon-token-link')!;
+    expect(link.getAttribute('href')).toContain('token=color.primary.indigo');
+    expect(link.querySelector('code')!.textContent).toBe('color.primary.indigo');
+    expect((link.querySelector('[data-token-dot]') as HTMLElement).style.background).toBe(normalized('background', '#5B4FE0'));
+    expect(badges(root)).toEqual([]);
+    expect(link.querySelector('code')!.classList.contains('blazon-badge')).toBe(false);
+    expect(root.textContent).toBe('See color.primary.indigo here.');
+    expect(link.getAttribute('aria-label')).toBe('color.primary.indigo: #5B4FE0');
+  });
+
+  it('shows the path and the value in the tooltip on keyboard focus', async () => {
+    const root = prose('color.primary.indigo');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(root.querySelector('a.blazon-token-link'));
+    expect(await tooltipText()).toBe('color.primary.indigo: #5B4FE0');
+  });
+
+  it('shows the path and the value in the tooltip on hover', async () => {
+    const root = prose('color.primary.indigo');
+    await userEvent.hover(root.querySelector('a.blazon-token-link')!);
+    expect(await tooltipText()).toBe('color.primary.indigo: #5B4FE0');
+  });
+
+  it('has no dot for a group', () => {
+    const root = prose('color.primary.*');
+    expect(root.querySelector('[data-token-dot]')).toBeNull();
+    expect(root.querySelector('a.blazon-token-link code')!.textContent).toBe('color.primary.*');
+  });
+
+  it('keeps the pill in the print book and mounts no tooltip', () => {
+    const markup = linkTokenPaths('<p><code>color.primary.indigo</code></p>', data, true);
+    const root = parse(markup);
+    expect(badges(root).map((b) => b.textContent)).toEqual(['color.primary.indigo']);
+    expect(root.querySelector('[data-token-dot]')).toBeNull();
   });
 });
 

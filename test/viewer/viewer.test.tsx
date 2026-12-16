@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
-import type { Asset, BlazonData } from '../../src/types/index.js';
+import type { Asset, BlazonData, DocItem } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 
 let data: BlazonData;
@@ -286,6 +286,24 @@ describe('review', () => {
     expect(chip.textContent).toBe('#F472B6');
     expect(chip.querySelector('.sr-only')!.textContent).toBe('#F472B6');
     expect(chip.style.background).toBeTruthy();
+  });
+
+  it('shows a color token name in a guideline page with its value in a tooltip on focus', async () => {
+    const doc: DocItem = {
+      slug: 'guide',
+      filePath: 'docs/guide.md',
+      title: 'Guide',
+      order: 99,
+      meta: {},
+      sections: [],
+      markdown: '',
+      html: '<h2>Tokens</h2><p><code>color.primary.indigo</code></p>',
+    };
+    openViewer('#doc/guide', { ...data, docs: [...data.docs, doc] });
+    const link = document.querySelector<HTMLAnchorElement>('main a.blazon-token-link')!;
+    expect(link.querySelector('[data-token-dot]')).not.toBeNull();
+    act(() => link.focus());
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')?.textContent).toBe('color.primary.indigo: #5B4FE0'));
   });
 
   it('says when there is nothing to review', () => {
