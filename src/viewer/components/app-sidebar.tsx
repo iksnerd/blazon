@@ -48,7 +48,7 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
   const active = href === current;
   return (
     <SidebarMenuItem>
-      {active && <span aria-hidden="true" className="absolute inset-y-1.5 -left-2 w-1 rounded-full bg-primary" />}
+      {active && <span aria-hidden="true" data-nav-bar="" className="absolute inset-y-1.5 -left-2 w-1 rounded-full bg-primary" />}
       <SidebarMenuButton
         isActive={active}
         className="data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground"
@@ -81,7 +81,7 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
         <span className="mr-auto truncate text-left">{title}</span>
         <ChevronDownIcon aria-hidden="true" className="text-sidebar-foreground/60 transition-transform" />
       </SidebarGroupLabel>
-      <CollapsibleContent>
+      <CollapsibleContent data-motion-ok="">
         <SidebarMenu>{children}</SidebarMenu>
       </CollapsibleContent>
     </Collapsible>

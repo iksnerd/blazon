@@ -136,7 +136,10 @@ export function SectionIndex() {
           className="overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] data-more:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto xl:px-0 xl:py-0"
         >
           <p className="hidden pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase xl:block">On this page</p>
-          <Tabs.List className="flex gap-1.5 xl:flex-col xl:gap-0">
+          <Tabs.List className="relative flex gap-1.5 xl:flex-col xl:gap-0">
+            {/* The column's mark: one bar for the whole list, which motion-c.css slides to the marked tab, in place of a rule on each tab.
+                Base UI measures the tab's offsets and writes them as variables. The bar is the column's: the horizontal bar marks its tab with a fill. */}
+            <Tabs.Indicator data-section-indicator="" className="absolute top-0 left-0 hidden h-(--active-tab-height) w-0.5 translate-y-(--active-tab-top) bg-primary xl:block" />
             {entries.map((entry) => (
               <Tabs.Tab
                 key={entry.id}
@@ -150,7 +153,7 @@ export function SectionIndex() {
                 className={cn(
                   'min-h-11 shrink-0 rounded-[var(--blazon-button-radius,2px)] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
                   'xl:min-h-0 xl:rounded-none xl:border-0 xl:border-l-2 xl:border-transparent xl:py-1.5 xl:text-left xl:whitespace-normal xl:text-muted-foreground xl:hover:bg-transparent xl:hover:text-foreground',
-                  'data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary xl:data-active:border-l-primary xl:data-active:bg-transparent xl:data-active:font-semibold xl:data-active:text-foreground',
+                  'data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary xl:data-active:bg-transparent xl:data-active:font-semibold xl:data-active:text-foreground',
                   // The brand's gradient over the flat accent, in the bar only: the column at xl marks its tab with a rule, not a fill
                   'data-active:bg-(image:--blazon-accent-gradient) xl:data-active:bg-none',
                 )}

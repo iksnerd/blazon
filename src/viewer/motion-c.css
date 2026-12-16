@@ -1,1 +1,189 @@
-/* Owned by task C: interaction motion. Every rule sits under prefers-reduced-motion or is a keyframe. */
+/* Interaction motion: color tiles, the arrival flash, the sidebar and icon-set panels, the section index bar, button presses. Every rule
+   sits in a prefers-reduced-motion block or is a keyframe; the print book never animates (`main:not([data-print-book])`, or
+   `:not(main *)` for the shell, which sits outside `main`). A reader who asked for less motion gets opacity only, on an
+   element that carries `data-motion-ok` (index.css lets only those keep their duration). */
+
+@keyframes blazon-flash-ring {
+  from {
+    outline-color: var(--primary);
+    outline-offset: 3px;
+  }
+  to {
+    outline-color: transparent;
+    outline-offset: 10px;
+  }
+}
+@keyframes blazon-flash-pop {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.015;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes blazon-flash-fade {
+  from {
+    outline-color: var(--primary);
+  }
+  to {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A color tile lifts on a spring. A transition, not a keyframe, so leaving it mid-lift turns it round from where it is. */
+  main:not([data-print-book]) button.blazon-swatch {
+    transition:
+      translate 450ms var(--ease-spring),
+      scale 450ms var(--ease-spring),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+  /* The entrance holds its last frame by default, and a held `translate` would beat the hover lift for good: it only fills backwards. */
+  main:not([data-print-book]) button.blazon-swatch.blazon-rise {
+    animation-fill-mode: backwards;
+  }
+  /* The sheen: a soft light under the pointer. --mx and --my are written on the tile itself (lib/sheen.ts); the ::after edge comes later
+     in paint order and stays on top. */
+  main:not([data-print-book]) button.blazon-swatch::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 30%), rgb(255 255 255 / 0.3), transparent 65%);
+    transition: opacity var(--dur-3) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    main:not([data-print-book]) button.blazon-swatch:hover {
+      translate: 0 -3px;
+      scale: 1.015;
+    }
+    main:not([data-print-book]) button.blazon-swatch:hover::before {
+      opacity: 1;
+    }
+  }
+  /* A press is a short, firm move whatever the hover state; it lets go on the spring. Last, so it beats the hover scale. */
+  main:not([data-print-book]) button.blazon-swatch:active {
+    scale: 0.97;
+    transition:
+      translate 450ms var(--ease-spring),
+      scale var(--dur-1) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+
+  /* A ramp stop: a band of light crosses it once when the pointer arrives, and goes quietly when it leaves. The strip clips it. */
+  main:not([data-print-book]) .blazon-ramp-stop::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    translate: -100% 0;
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transition:
+      opacity var(--dur-2) var(--ease-out),
+      translate 0s linear var(--dur-2);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    main:not([data-print-book]) .blazon-ramp-stop:hover::before {
+      opacity: 1;
+      translate: 100% 0;
+      transition:
+        opacity var(--dur-2) var(--ease-out),
+        translate 600ms var(--ease-out);
+    }
+  }
+
+  /* Arriving at a token from a link: the ring widens and fades, and the token rises a hair and settles. App.tsx toggles the class. */
+  main:not([data-print-book]) [data-token].blazon-flash {
+    outline: 3px solid transparent;
+    animation:
+      blazon-flash-ring 900ms var(--ease-out),
+      blazon-flash-pop 450ms var(--ease-out);
+  }
+
+  /* A group of the sidebar or an icon category opens and closes on Base UI's measured height. A keyboard open or close does not move. */
+  [data-slot='sidebar-content'] [data-slot='collapsible-content']:not(main *),
+  main:not([data-print-book]) [data-slot='collapsible-content'] {
+    height: var(--collapsible-panel-height);
+    overflow: clip;
+    overflow-clip-margin: 4px;
+    transition:
+      height var(--dur-3) var(--ease-out),
+      opacity var(--dur-3) var(--ease-out);
+  }
+  [data-slot='sidebar-content'] [data-slot='collapsible-content'][data-starting-style]:not(main *),
+  [data-slot='sidebar-content'] [data-slot='collapsible-content'][data-ending-style]:not(main *),
+  main:not([data-print-book]) [data-slot='collapsible-content'][data-starting-style],
+  main:not([data-print-book]) [data-slot='collapsible-content'][data-ending-style] {
+    height: 0;
+    opacity: 0;
+  }
+  main:not([data-print-book]) :has(> [aria-expanded]:focus-visible) > [data-slot='collapsible-content'],
+  :has(> [aria-expanded]:focus-visible) > [data-slot='collapsible-content']:not(main *) {
+    transition: none;
+  }
+
+  /* The column's one bar slides to the marked section. */
+  main:not([data-print-book]) [data-section-indicator] {
+    transition: translate 220ms var(--ease-in-out);
+  }
+
+  /* A button presses in a little further than its pixel of travel; both end together. */
+  @media (hover: hover) and (pointer: fine) {
+    main:not([data-print-book]) [data-slot='button'],
+    [data-slot='button']:not(main *) {
+      transition-property: color, background-color, border-color, box-shadow, opacity, translate, scale;
+    }
+    main:not([data-print-book]) [data-slot='button']:active:not(:disabled, [aria-haspopup]),
+    [data-slot='button']:active:not(:disabled, [aria-haspopup], main *) {
+      scale: 0.97;
+    }
+  }
+}
+
+/* Reduced motion: opacity only. A tile shows its sheen with a fade and does not lift; the flash is a plain outline fade; a panel fades
+   without moving; the bar jumps. */
+@media (prefers-reduced-motion: reduce) {
+  main:not([data-print-book]) button.blazon-swatch[data-motion-ok]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 30%), rgb(255 255 255 / 0.3), transparent 65%);
+    transition: opacity var(--dur-3) linear;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    main:not([data-print-book]) button.blazon-swatch[data-motion-ok]:hover::before {
+      opacity: 1;
+    }
+  }
+
+  main:not([data-print-book]) [data-token].blazon-flash[data-motion-ok] {
+    outline: 3px solid transparent;
+    outline-offset: 3px;
+    animation: blazon-flash-fade 600ms linear;
+  }
+
+  [data-slot='sidebar-content'] [data-slot='collapsible-content'][data-motion-ok]:not(main *),
+  main:not([data-print-book]) [data-slot='collapsible-content'][data-motion-ok] {
+    height: var(--collapsible-panel-height);
+    transition: opacity var(--dur-3) linear;
+  }
+  [data-slot='sidebar-content'] [data-slot='collapsible-content'][data-motion-ok][data-starting-style]:not(main *),
+  [data-slot='sidebar-content'] [data-slot='collapsible-content'][data-motion-ok][data-ending-style]:not(main *),
+  main:not([data-print-book]) [data-slot='collapsible-content'][data-motion-ok][data-starting-style],
+  main:not([data-print-book]) [data-slot='collapsible-content'][data-motion-ok][data-ending-style] {
+    opacity: 0;
+  }
+  main:not([data-print-book]) :has(> [aria-expanded]:focus-visible) > [data-slot='collapsible-content'][data-motion-ok],
+  :has(> [aria-expanded]:focus-visible) > [data-slot='collapsible-content'][data-motion-ok]:not(main *) {
+    transition: none;
+  }
+}

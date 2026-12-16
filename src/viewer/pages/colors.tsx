@@ -3,6 +3,7 @@ import { findingsFor, groupMetaFor } from '@/lib/brand';
 import { inkOn, rgbText } from '@/lib/theme/color';
 import { ColorBadge } from '@/components/blazon/color-badge';
 import { copy } from '@/lib/copy';
+import { followPointer } from '@/lib/sheen';
 import { colorBlocks, humanize, isRamp, lastSegment, parentOf, usageNote } from '@/lib/tokens/format';
 import { Doc, Note, PageFooter, PageHeader, Section } from '@/components/blazon/page';
 import { ReviewFlag } from '@/components/blazon/review-flag';
@@ -30,9 +31,11 @@ function ColorTile({ data, token }: { data: BlazonData; token: TokenItem }) {
     <button
       type="button"
       data-token={token.path}
-      className="blazon-swatch relative flex min-h-48 flex-col justify-between gap-6 rounded-lg p-5 text-left outline-offset-2 transition-[transform,box-shadow] hover:ring-1 hover:ring-foreground/25 active:scale-[0.985]"
+      data-motion-ok=""
+      className="blazon-swatch blazon-rise relative flex min-h-48 flex-col justify-between gap-6 rounded-lg p-5 text-left outline-offset-2 hover:ring-1 hover:ring-foreground/25 active:scale-[0.97]"
       style={{ background: value, color: inkOn(value) }}
       title={`Copy var(${token.cssVariable})`}
+      onPointerMove={followPointer}
       onClick={() => copyVar(token)}
     >
       <span className="text-lg font-semibold">{name}</span>
@@ -50,7 +53,7 @@ function Ramp({ data, tokens }: { data: BlazonData; tokens: TokenItem[] }) {
   return (
     <div className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-4">
       <span className="text-sm font-semibold">{lastSegment(parentOf(tokens[0]!.path))}</span>
-      <div className="blazon-swatch flex overflow-hidden rounded-lg">
+      <div className="blazon-swatch blazon-stagger flex overflow-hidden rounded-lg">
         {tokens.map((token) => {
           const value = String(token.value);
           const review = findingsFor(data, token.path).length > 0;
@@ -59,7 +62,8 @@ function Ramp({ data, tokens }: { data: BlazonData; tokens: TokenItem[] }) {
               key={token.path}
               type="button"
               data-token={token.path}
-              className="flex min-h-20 min-w-0 flex-1 flex-col justify-end gap-0.5 overflow-hidden p-2 text-left font-mono text-[11px]"
+              data-motion-ok=""
+              className="blazon-ramp-stop blazon-rise relative flex min-h-20 min-w-0 flex-1 flex-col justify-end gap-0.5 overflow-hidden p-2 text-left font-mono text-[11px]"
               style={{ background: value, color: inkOn(value) }}
               title={`Copy var(${token.cssVariable})`}
               onClick={() => copyVar(token)}
@@ -100,15 +104,17 @@ function Roles({ tokens }: { tokens: TokenItem[] }) {
 
 function Gradients({ tokens }: { tokens: TokenItem[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
+    <div className="blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
       {tokens.map((token) => (
         <button
           key={token.path}
           type="button"
           data-token={token.path}
-          className="blazon-swatch flex min-h-36 items-end rounded-lg p-5 text-left font-semibold text-white"
+          data-motion-ok=""
+          className="blazon-swatch blazon-rise flex min-h-36 items-end rounded-lg p-5 text-left font-semibold text-white active:scale-[0.97]"
           style={{ background: String(token.value) }}
           title={`Copy var(${token.cssVariable})`}
+          onPointerMove={followPointer}
           onClick={() => copyVar(token)}
         >
           {humanize(token.name)}
@@ -228,7 +234,7 @@ export function ColorsPage({ data }: { data: BlazonData }) {
                   if (isRamp(group)) return <Ramp key={key} data={data} tokens={group} />;
                   if (group.every((t) => t.aliasOf)) return <Roles key={key} tokens={group} />;
                   return (
-                    <div key={key} className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
+                    <div key={key} className="blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
                       {group.map((token) => (
                         <ColorTile key={token.path} data={data} token={token} />
                       ))}

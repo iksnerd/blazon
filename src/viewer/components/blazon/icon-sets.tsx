@@ -1,7 +1,7 @@
-import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ASSET_URL_BASE, type BlazonData, type IconCategory, type IconSet } from '../../../types/index.js';
 import { ChevronRightIcon } from 'lucide-react';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 /** Where the dev server and the static build serve an icon set's SVGs, relative to the page. */
 export function iconSetUrl(set: IconSet, icon: string): string {
@@ -21,22 +21,16 @@ function Missing({ children }: { children: ReactNode }) {
   return <p className="text-[13px] text-destructive">{children}</p>;
 }
 
-/** One category: collapsed until opened, and its icons exist only while it is open, so a set of thousands costs nothing at load. */
+/** One category: collapsed until opened, and its icons exist only while it is open (and while it closes), so a set of thousands costs nothing at load. */
 function Category({ set, category }: { set: IconSet; category: IconCategory }) {
-  const [open, setOpen] = useState(false);
   return (
-    <section data-icon-category={category.name} className="rounded-lg border">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted/50"
-      >
-        <ChevronRightIcon className={`size-4 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
+    <Collapsible render={<section data-icon-category={category.name} className="rounded-lg border" />}>
+      <CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-muted/50 [&[data-panel-open]>svg]:rotate-90">
+        <ChevronRightIcon className="size-4 shrink-0 transition-transform" aria-hidden="true" />
         <span className="flex-1">{category.name}</span>
         <span className="font-mono text-[11px] font-normal text-muted-foreground">{category.icons.length}</span>
-      </button>
-      {open && (
+      </CollapsibleTrigger>
+      <CollapsibleContent data-motion-ok="">
         <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-1 border-t p-2">
           {category.icons.map((icon) => (
             <figure key={icon} data-icon-name={icon} title={icon} className="flex min-w-0 flex-col items-center gap-1.5 rounded-md p-2 text-center">
@@ -51,8 +45,8 @@ function Category({ set, category }: { set: IconSet; category: IconCategory }) {
             </figure>
           ))}
         </div>
-      )}
-    </section>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
