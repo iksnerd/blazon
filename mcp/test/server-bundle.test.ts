@@ -20,7 +20,7 @@ describe.skipIf(!installed)('blazon-mcp on a bundle', () => {
     fs.writeFileSync(path.join(project, 'blazon.json'), JSON.stringify(config, null, 2));
     await runBuild(project, undefined, { plugins: false });
     bundle = path.join(project, 'dist/mcp-bundle');
-    client = await connect({ bin: blazonFromSource(), brand: bundle });
+    client = await connect({ bin: blazonFromSource(), brand: path.join(bundle, 'brand') });
   }, 120_000);
   afterAll(async () => {
     await client?.close();

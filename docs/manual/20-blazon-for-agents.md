@@ -299,7 +299,24 @@ A brand book that is a static site and an MCP server in a container can be built
 { "mcp": { "bundleDir": "dist/mcp-bundle", "url": "https://brand.acme.example/mcp" } }
 ```
 
-With `bundleDir`, `blazon build` empties that folder and writes into it a copy of the source files the server reads (tokens, pages, assets, the resolver, the logo and font files, `blazon.json`) and `blazon-mcp-bundle.json`, which records the blazon version that built it, the list of files and a digest of their paths and bytes. Run `blazon-mcp --brand <bundle>` in the container with that version of blazon, and it answers on exactly the sources that built the book. The same sources give the same bytes. An icon set's package in `node_modules` and `blazon.lock` are not copied: install the package in the image.
+With `bundleDir`, `blazon build` empties that folder and writes into it a copy of the source files the server reads (tokens, pages, assets, the resolver, the logo and font files, `blazon.json`) and `blazon-mcp-bundle.json`, which records the blazon version that built it, the list of files and a digest of their paths and bytes. The sources go in `brand/` inside the folder, and the paths in the manifest are relative to `brand/`. The same sources give the same bytes. An icon set's package in `node_modules` and `blazon.lock` are not copied: install the package in the image.
+
+The folder is also a complete Docker build context. Next to `brand/` the build writes:
+
+- `Dockerfile`: the Dockerfile above, with `ARG BLAZON_PACKAGE` set to `@iksnerd/blazon@<the version that built the book>`, so the image cannot run another version. The token is never in it: it comes from the environment at run time.
+- `.dockerignore`, which leaves `README.txt`, `proxy/` and `pod.example.yaml` out of the build context. The manifest stays.
+- `proxy/Caddyfile.snippet` and `proxy/nginx.conf.snippet`: a route for `/mcp` to the container on port 8081 that passes the original `Host`, allows requests of 300 seconds and switches response buffering off. Caddy passes the client's `Host` to the upstream unchanged by default; the snippet sets `header_up Host {host}` to say so. nginx does not, so its snippet sets `proxy_set_header Host $host;`.
+- `pod.example.yaml`: a Kubernetes Pod that runs the image with `MCP_SERVER_TOKEN` from a Secret (`secretKeyRef`), `/healthz` probes and `runAsNonRoot: true`.
+- `README.txt`: the build and run lines and these notes.
+
+Build the image and run it with the token from your secret store:
+
+```sh
+docker build -t acme-brand-mcp dist/mcp-bundle
+docker run -e MCP_SERVER_TOKEN -p 8081:8081 acme-brand-mcp --allowed-host brand.acme.example
+```
+
+The image installs the pinned blazon from the npm registry unless `--build-arg BLAZON_PACKAGE=` names a tarball in the folder. The generated image has not been built or run in a container yet. One image that runs both Caddy and the MCP server is not built: put the proxy in front of the two.
 
 With `url`, the build writes `api/mcp.json` into the site, so an agent that reads the site finds the server: its address, `"transport": "streamable-http"`, the protocol revision and `"auth": { "scheme": "bearer" }`. The file holds no token.
 

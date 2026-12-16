@@ -5,6 +5,7 @@ import type { BlazonConfig } from '../types/index.js';
 import { inProject } from '../core/confine.js';
 import { projectInputs } from '../core/inputs.js';
 import { BLAZON_VERSION } from '../core/version.js';
+import { MCP_BUNDLE_BRAND_DIR } from './mcp-context.js';
 
 // What `blazon build` writes for the MCP server (RFC 0009): the discovery file in the site, and the bundle, a folder of the brand sources the
 // server's tools read, so a container can run blazon-mcp on exactly the sources and the blazon that built the book. A build plugin only
@@ -51,7 +52,7 @@ export function mcpBundleFiles(config: BlazonConfig, cwd: string): string[] {
   return [...files].sort();
 }
 
-/** Empties `bundleDir` and writes the sources and the manifest into it. The same sources give the same bytes: no date, no absolute path. */
+/** Empties `bundleDir` and writes the sources into its `brand/` folder and the manifest next to it (the files are relative to `brand/`). The same sources give the same bytes: no date, no absolute path. */
 export function writeMcpBundle(config: BlazonConfig, cwd: string): string {
   const bundleDir = path.resolve(cwd, config.mcp!.bundleDir!);
   const files = mcpBundleFiles(config, cwd);
@@ -60,7 +61,7 @@ export function writeMcpBundle(config: BlazonConfig, cwd: string): string {
   for (const file of files) {
     const bytes = fs.readFileSync(path.join(cwd, file));
     digest.update(file).update('\0').update(bytes).update('\0');
-    const dest = path.join(bundleDir, file);
+    const dest = path.join(bundleDir, MCP_BUNDLE_BRAND_DIR, file);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, bytes);
   }

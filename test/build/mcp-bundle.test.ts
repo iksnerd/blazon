@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 describe('a build with mcp.bundleDir', () => {
-  it('writes the sources the tools read and a manifest with the version, the files and a digest', async () => {
+  it('writes the sources the tools read under brand/ and a manifest with the version, the files and a digest', async () => {
     setMcp({ bundleDir: BUNDLE });
     // Things a copy must never take, in the places a copy would look
     fs.writeFileSync(at('.env'), 'TOKEN=secret');
@@ -52,7 +52,8 @@ describe('a build with mcp.bundleDir', () => {
     expect(manifest.files).toEqual(expect.arrayContaining(['blazon.json', 'blazon.resolver.json', 'tokens/colors.json', 'docs/01-intro.md', 'assets/logos/acme-black.svg']));
     for (const left of ['.env', 'tokens/.env.local', 'tokens/node_modules/x.json']) expect(manifest.files, left).not.toContain(left);
     expect(manifest.files.some((file: string) => file.startsWith('dist/'))).toBe(false);
-    expect(filesUnder(at(BUNDLE))).toEqual([...manifest.files, 'blazon-mcp-bundle.json'].sort());
+    expect(filesUnder(at(BUNDLE, 'brand'))).toEqual(manifest.files);
+    expect(fs.existsSync(at(BUNDLE, 'blazon-mcp-bundle.json'))).toBe(true);
 
     const hash = crypto.createHash('sha256');
     for (const file of manifest.files)
