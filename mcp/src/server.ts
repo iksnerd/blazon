@@ -11,6 +11,7 @@ import { buildPageText, INSTRUCTIONS } from './prompts.js';
 import { VERSIONS } from './version.js';
 import {
   answerWith,
+  cutText,
   limitText,
   failure,
   groupByRule,
@@ -136,15 +137,24 @@ function wireTool(op: Operation): Record<string, unknown> {
   };
 }
 
-export function createServer(target: BlazonTarget, runner: BlazonRunner = new BlazonRunner(target)): McpServer {
+/** How a server differs by transport. */
+export interface ServerOptions {
+  /** The most characters a resource returns; a larger one is cut and says so. Unset (stdio) leaves resources whole. */
+  resourceLimit?: number;
+}
+
+/** Said in the notice of a cut resource: the tools that answer a narrower question. */
+const NARROW_RESOURCE = 'call get_rules or get_token for a narrower answer';
+
+export function createServer(target: BlazonTarget, runner: BlazonRunner = new BlazonRunner(target), options: ServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'blazon', version: VERSIONS.blazon }, { instructions: INSTRUCTIONS });
 
   /** Runs a call; blazon's own error message becomes a tool error, and anything else is reported as one too. */
-  async function answer(op: Operation, args: Record<string, unknown>): Promise<ToolResult> {
+  async function answer(op: Operation, args: Record<string, unknown>, signal: AbortSignal): Promise<ToolResult> {
     const { hint, narrow, shape, reword, notes } = LOOKUPS[op.name] ?? {};
     try {
       const { argv, options } = commandFor(op, args);
-      const run = await runner.run(argv, options);
+      const run = await runner.run(argv, { ...options, signal });
       const cleaned = stripInvisible(run.document);
       const extra = notes?.(target.brand) ?? { fields: {}, warnings: [] };
       const warnings = [...run.warnings, ...(cleaned.removed > 0 ? [removedNotice(cleaned.removed)] : []), ...extra.warnings];
@@ -167,14 +177,14 @@ export function createServer(target: BlazonTarget, runner: BlazonRunner = new Bl
   // by the same function, before blazon runs and before the answer leaves.
   server.server.registerCapabilities({ tools: { listChanged: false } });
   server.server.setRequestHandler('tools/list', () => ({ tools: OPERATIONS.map(wireTool) }) as never);
-  server.server.setRequestHandler('tools/call', async (request) => {
+  server.server.setRequestHandler('tools/call', async (request, ctx) => {
     const op = operationNamed(request.params.name);
     if (!op) return failure(`Tool ${request.params.name} not found`);
     try {
       const given = coerceArgs(op, request.params.arguments ?? {});
       const problems = checkAgainst(toolInput(op) as unknown as JsonSchema, given, 'arguments');
       if (problems.length > 0) return failure(`Invalid arguments for tool ${op.name}: ${problems.join('; ')}`);
-      const result = await answer(op, withDefaults(op, given));
+      const result = await answer(op, withDefaults(op, given), ctx.mcpReq.signal);
       if (!result.isError && op.outputSchema) {
         const wrong = checkAgainst(op.outputSchema, result.structuredContent, 'the answer');
         if (wrong.length > 0) return failure(`Output validation error: Tool ${op.name} returned an answer that does not match its output schema: ${wrong.join('; ')}`);
@@ -185,18 +195,27 @@ export function createServer(target: BlazonTarget, runner: BlazonRunner = new Bl
     }
   });
 
-  const resource = (name: string, uri: string, title: string, description: string, args: string[], options?: RunOptions) =>
+  const resource = (name: string, uri: string, title: string, description: string, args: string[], runOptions?: RunOptions) =>
     server.registerResource(name, uri, { title, description, mimeType: 'application/json' }, async (url) => {
-      const run = await runner.run(args, options);
+      const run = await runner.run(args, runOptions);
       const { value: document, removed } = stripInvisible(run.document);
       const warnings = removed > 0 ? [...run.warnings, removedNotice(removed)] : run.warnings;
       // Warnings are a separate entry, so the JSON entry stays a valid document.
       const note = warnings.length > 0 ? [{ uri: url.href, mimeType: 'text/plain', text: `Warning from blazon: ${warnings.join(' ')}` }] : [];
-      return { contents: [...note, { uri: url.href, mimeType: 'application/json', text: JSON.stringify(document) }] };
+      const json = JSON.stringify(document);
+      const { resourceLimit } = options;
+      // A cut document is no longer JSON, so it is plain text with the notice at its end.
+      const body =
+        resourceLimit !== undefined && Array.from(json).length > resourceLimit
+          ? { mimeType: 'text/plain', text: cutText(json, resourceLimit, NARROW_RESOURCE).text }
+          : { mimeType: 'application/json', text: json };
+      return { contents: [...note, { uri: url.href, ...body }] };
     });
 
-  resource('rules', 'blazon://rules', 'Brand rules', 'Every usage, pairs and logo rule of the brand, as blazon rules --json prints them. Not cut to a size limit.', ['rules']);
-  resource('brand', 'blazon://brand', 'Compiled brand', 'The whole brand as brand.json holds it, compiled now (blazon brand). Not cut to a size limit.', ['brand'], {
+  resource('rules', 'blazon://rules', 'Brand rules', 'Every usage, pairs and logo rule of the brand, as blazon rules --json prints them. Cut to a size limit only over HTTP.', [
+    'rules',
+  ]);
+  resource('brand', 'blazon://brand', 'Compiled brand', 'The whole brand as brand.json holds it, compiled now (blazon brand). Cut to a size limit only over HTTP.', ['brand'], {
     json: false,
   });
 

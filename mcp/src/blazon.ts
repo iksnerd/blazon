@@ -15,6 +15,8 @@ export interface BlazonTarget {
   cacheMs?: number;
   /** How many blazon commands may run at once. Default 2. */
   maxParallel?: number;
+  /** How many runs may wait for a free slot before the next is refused with a RunnerBusyError. Default 16. */
+  maxWaiting?: number;
 }
 
 /** A blazon command that ended in an error. The message is blazon's own, so an agent can act on it. */
@@ -26,6 +28,15 @@ export class BlazonError extends Error {
     this.fromBlazon = fromBlazon;
   }
 }
+
+/** The server has as many runs waiting as it allows. The caller can ask again later. */
+export class RunnerBusyError extends BlazonError {
+  constructor() {
+    super('The server is busy with other requests. Try again in a moment.');
+  }
+}
+
+const cancelled = (): BlazonError => new BlazonError('The request was cancelled.');
 
 /**
  * A token path: dot-separated segments of ASCII letters, digits, `_` and `-`. A segment starts with a letter, digit or `_`, so the path
@@ -41,6 +52,8 @@ export const CACHE_MAX = 64;
 export const CACHE_MS = 2000;
 /** The most blazon output the server reads. Beyond this the command is stopped and reported. */
 const MAX_BUFFER = 16 * 1024 * 1024;
+/** The default number of runs that may wait for a free slot. */
+const MAX_WAITING = 16;
 
 /** The environment names a blazon child inherits. No `NODE_*`: blazon reads none, and `NODE_AUTH_TOKEN` is an npm publish token. Everything else (tokens, keys, cloud credentials) stays out of the brand's config code. */
 const ENV_ALLOWED = /^(PATH|HOME|USERPROFILE|TMPDIR|TEMP|TMP|LANG|LC_[A-Z_]+|BLAZON_[A-Z_]+|NO_COLOR|SystemRoot|SYSTEMROOT|windir|COMSPEC|PATHEXT)$/;
@@ -77,6 +90,21 @@ export interface RunOptions {
    * a value may be wrong. `ignore` drops it: with `--json`, `check` prints its human report there and the document says the same.
    */
   stderr?: 'warnings' | 'ignore';
+  /**
+   * Stops this caller's wait when it aborts. The blazon command itself stops only when no caller waits for it any more. Not part of the cache
+   * key: callers with the same arguments share one run.
+   */
+  signal?: AbortSignal;
+}
+
+/** One blazon run, shared by every caller that asked for the same arguments inside the cache window. */
+interface Flight {
+  answer: Promise<BlazonAnswer>;
+  /** Callers still waiting. A caller without a signal never leaves. */
+  callers: number;
+  abort: AbortController;
+  /** The cache key of the run's arguments. */
+  key: string;
 }
 
 /** What a blazon command printed: the JSON document, and the lines it said on standard error. */
@@ -101,31 +129,60 @@ function warningLines(stderr: string): string[] {
 /** Runs blazon commands for one brand: arguments as an array, a time limit, a limit on parallel runs, a short cache, and a way to stop them all. */
 export class BlazonRunner {
   private readonly children = new Set<ChildProcess>();
-  private readonly waiting: (() => void)[] = [];
+  private readonly waiting: { start: () => void; drop: () => void }[] = [];
   private running = 0;
   private closed = false;
-  private readonly cache = new Map<string, { at: number; answer: Promise<BlazonAnswer> }>();
+  private readonly cache = new Map<string, { at: number; flight: Flight }>();
 
   constructor(readonly target: BlazonTarget) {}
 
   /**
    * Runs `blazon <args> --json` in the brand folder and returns the parsed document and what blazon said on standard error. An exit
    * status that is not an answer, or a document with an `error`, becomes a BlazonError carrying blazon's message. The same arguments
-   * within `cacheMs` share one run (a failed run is not kept), so an agent that asks twice in a row does not compile the brand twice.
+   * within `cacheMs` share one run (a failed or cancelled run is not kept), so an agent that asks twice in a row does not compile the brand
+   * twice. A caller whose `signal` aborts is rejected at once; the run itself is stopped when its last caller has left.
    */
   run(args: string[], options: RunOptions = {}): Promise<BlazonAnswer> {
+    const { signal } = options;
+    if (signal?.aborted) return Promise.reject(cancelled());
     const ttl = this.target.cacheMs ?? CACHE_MS;
     const key = JSON.stringify([args, options.answers ?? [], options.json ?? true, options.stderr ?? 'warnings']);
     const hit = this.cache.get(key);
-    if (ttl > 0 && hit && Date.now() - hit.at < ttl) return hit.answer;
-    const answer = this.schedule(() => this.exec(args, options));
-    if (ttl > 0) {
-      this.cache.delete(key);
-      this.cache.set(key, { at: Date.now(), answer });
-      while (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value as string);
-      answer.catch(() => this.cache.delete(key));
+    let flight: Flight;
+    if (ttl > 0 && hit && Date.now() - hit.at < ttl) {
+      flight = hit.flight;
+    } else {
+      const abort = new AbortController();
+      flight = { answer: this.schedule(() => this.exec(args, options, abort.signal), abort.signal), callers: 0, abort, key };
+      if (ttl > 0) {
+        const own = flight;
+        this.cache.delete(key);
+        this.cache.set(key, { at: Date.now(), flight: own });
+        while (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value as string);
+        own.answer.catch(() => this.forget(own));
+      }
     }
-    return answer;
+    flight.callers++;
+    return signal ? this.wait(flight, signal) : flight.answer;
+  }
+
+  private forget(flight: Flight): void {
+    if (this.cache.get(flight.key)?.flight === flight) this.cache.delete(flight.key);
+  }
+
+  /** The answer of a shared run for one caller that can leave. The last one to leave stops the run. */
+  private wait(flight: Flight, signal: AbortSignal): Promise<BlazonAnswer> {
+    return new Promise((resolve, reject) => {
+      const leave = () => {
+        reject(cancelled());
+        if (--flight.callers > 0) return;
+        // dropped at once, so a call that comes next starts a new run and does not join one that is being killed
+        this.forget(flight);
+        flight.abort.abort();
+      };
+      signal.addEventListener('abort', leave, { once: true });
+      flight.answer.then(resolve, reject).finally(() => signal.removeEventListener('abort', leave));
+    });
   }
 
   /** Kills every blazon command in flight and refuses to start another. */
@@ -135,22 +192,39 @@ export class BlazonRunner {
     this.children.clear();
   }
 
-  private async schedule<T>(job: () => Promise<T>): Promise<T> {
+  /** Runs `job` when a slot is free. A run still queued when `signal` aborts is dropped and never starts. */
+  private async schedule<T>(job: () => Promise<T>, signal: AbortSignal): Promise<T> {
     const limit = this.target.maxParallel ?? 2;
-    if (this.running >= limit) await new Promise<void>((resolve) => this.waiting.push(resolve));
-    else this.running++;
+    if (this.running >= limit) {
+      if (this.waiting.length >= (this.target.maxWaiting ?? MAX_WAITING)) throw new RunnerBusyError();
+      await new Promise<void>((resolve, reject) => {
+        const entry = {
+          start: () => {
+            signal.removeEventListener('abort', entry.drop);
+            resolve();
+          },
+          drop: () => {
+            this.waiting.splice(this.waiting.indexOf(entry), 1);
+            reject(cancelled());
+          },
+        };
+        signal.addEventListener('abort', entry.drop, { once: true });
+        this.waiting.push(entry);
+      });
+    } else this.running++;
     try {
       return await job();
     } finally {
       const next = this.waiting.shift();
-      if (next) next();
+      if (next) next.start();
       else this.running--;
     }
   }
 
-  private exec(args: string[], options: RunOptions): Promise<BlazonAnswer> {
+  private exec(args: string[], options: RunOptions, signal: AbortSignal): Promise<BlazonAnswer> {
     const { target } = this;
     if (this.closed) return Promise.reject(new BlazonError('The server is shutting down.'));
+    if (signal.aborted) return Promise.reject(cancelled());
     if (!fs.statSync(target.brand, { throwIfNoEntry: false })?.isDirectory())
       return Promise.reject(new BlazonError(`The brand folder ${target.brand} does not exist. Start the server with --brand <folder> or set BLAZON_BRAND.`));
     const answers = options.answers ?? [];
@@ -162,6 +236,8 @@ export class BlazonRunner {
         { cwd: target.brand, timeout, killSignal: 'SIGKILL', maxBuffer: MAX_BUFFER, env: childEnv(process.env) },
         (error, stdout, stderr) => {
           this.children.delete(child);
+          signal.removeEventListener('abort', stop);
+          if (signal.aborted) return reject(cancelled());
           const status = error ? (typeof error.code === 'number' ? error.code : -1) : 0;
           const code = (error as NodeJS.ErrnoException | null)?.code;
           if (code === 'ENOENT') return reject(new BlazonError(`Cannot run "${target.bin}". Install blazon, or set BLAZON_BIN to the blazon executable.`));
@@ -184,6 +260,8 @@ export class BlazonRunner {
           reject(new BlazonError(said || `blazon exited with status ${status}.`));
         },
       );
+      const stop = () => child.kill('SIGKILL');
+      signal.addEventListener('abort', stop, { once: true });
       this.children.add(child);
     });
   }

@@ -75,6 +75,16 @@ export const hasBrandErrors = (document: Record<string, unknown>, warnings: stri
   typeof document.brandHasErrors === 'boolean' ? document.brandHasErrors : warnings.some((w) => /\b\d+ error\(s\)/.test(w));
 
 /**
+ * `json` cut to `limit` characters, followed by a bracketed notice that says how to narrow the question. Cut on code points, so a surrogate
+ * pair is never split; every length here counts code points.
+ */
+export function cutText(json: string, limit: number, narrow: string): { text: string; notice: string } {
+  const points = Array.from(json);
+  const notice = `Truncated: the answer is ${points.length} characters (Unicode code points) and the limit is ${limit}; ${narrow}.`;
+  return { text: `${points.slice(0, limit).join('')}\n[${notice}]`, notice };
+}
+
+/**
  * A successful answer. `structuredContent` is blazon's document plus `warnings` (what blazon said on standard error) and `brandHasErrors`;
  * the text is the same JSON, compact, as the MCP spec asks for a client that reads only content. Warnings also come first as their own text
  * block, since a model reads that before it reads the value. A document over MAX_TEXT characters is cut in the text, and the
@@ -90,12 +100,10 @@ export function answerWith(
   const json = JSON.stringify(structured);
   const lead: ToolResult['content'] = warnings.length > 0 ? [{ type: 'text', text: `Warning from blazon: ${warnings.join(' ')}` }] : [];
   if (json.length <= MAX_TEXT) return { content: [...lead, { type: 'text', text: json }], structuredContent: structured };
-  // Cut on code points, so a surrogate pair is never split; every length here counts code points.
-  const points = Array.from(json);
-  const notice = `Truncated: the answer is ${points.length} characters (Unicode code points) and the limit is ${MAX_TEXT}; ${narrow}.`;
+  const { text, notice } = cutText(json, MAX_TEXT, narrow);
   const whole = (['counts', 'passed', 'byRule', 'pinMismatch'] as const).filter((key) => key in document).map((key) => [key, document[key]] as const);
   return {
-    content: [...lead, { type: 'text', text: `${points.slice(0, MAX_TEXT).join('')}\n[${notice}]` }],
+    content: [...lead, { type: 'text', text }],
     structuredContent: { ...Object.fromEntries(whole), truncated: true, notice, warnings, brandHasErrors },
   };
 }
