@@ -65,6 +65,8 @@ Over stdio the resources are not cut to the size limit; over HTTP they are. A wa
 
 The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an argument. The server reads it once and removes it from its own environment, so no blazon child sees it. Without a token the server refuses to start unless `--no-auth` is set. Clients send `Authorization: Bearer <token>`.
 
+`BLAZON_MCP_PARENT_PID`: the server exits when that process is gone; `blazon dev --mcp` sets it.
+
 The server checks the `Host` header on every request and the `Origin` header on `/mcp`, answers 413 for a body over 1 MB, and answers 503 above 32 requests in flight. `GET /healthz` answers `{"ok":true}` with no token and no version. Over HTTP the two resources are cut to the same size limit as the tools. A client that disconnects stops its blazon command unless another caller shares the answer, and more than 16 calls waiting for a free slot get a tool error asking the caller to try again. The repository holds an example Dockerfile for a deployment, `examples/mcp-container/Dockerfile`.
 
 ## In a web framework route

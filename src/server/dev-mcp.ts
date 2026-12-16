@@ -24,6 +24,8 @@ export interface McpCompanion {
  */
 export function startMcpCompanion(entry: string, brand: string, options: { port: number; startupTimeoutMs?: number }): Promise<McpCompanion> {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name, value]) => CHILD_ENV.test(name) && value !== undefined));
+  // SIGKILL runs no handler here, so the child watches this process and ends itself when it is gone (mcp/src/parent.ts).
+  env.BLAZON_MCP_PARENT_PID = String(process.pid);
   const child = spawn(process.execPath, [entry, '--brand', brand, '--http', '--port', String(options.port), '--no-auth'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   const stop = (): void => {
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');

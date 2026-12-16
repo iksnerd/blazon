@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { BlazonRunner, httpFlagsFrom, targetFrom, USAGE, type BlazonTarget, type HttpFlags } from './blazon.js';
 import { startHttpServer } from './http/serve.js';
+import { parentPidFrom, watchParent } from './parent.js';
 import { createServer } from './server.js';
 import { versionLine } from './version.js';
 
@@ -54,6 +55,8 @@ async function serveHttp(target: BlazonTarget, flags: HttpFlags): Promise<void> 
   };
   process.on('SIGTERM', shutDown);
   process.on('SIGINT', shutDown);
+  const parentPid = parentPidFrom(process.env.BLAZON_MCP_PARENT_PID);
+  if (parentPid !== undefined) watchParent(parentPid, shutDown);
   console.error(`blazon-mcp listening on ${listener.url}`);
 }
 

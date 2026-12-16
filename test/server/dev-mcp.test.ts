@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import type { ViteDevServer } from 'vite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { REPO } from '../support/paths';
@@ -174,5 +174,38 @@ describe('blazon dev --mcp with the real server', () => {
     expect((await client.listTools()).tools.length).toBeGreaterThan(0);
     await client.close();
     await server.close();
+  }, 120_000);
+
+  it('ends the real blazon-mcp when the dev command is killed with SIGKILL', async () => {
+    const { buildMcp } = await import('../../scripts/build-mcp.mjs');
+    const root = tempDir('blazon-real-mcp-orphan-');
+    await buildMcp(path.join(root, 'mcp/dist'));
+    const main = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'test/support/dev-mcp-main.ts'), brand, root], {
+      cwd: REPO,
+      env: { ...process.env, NO_COLOR: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    children.push(main);
+    let stdout = '';
+    main.stdout!.on('data', (chunk) => (stdout += chunk));
+    const exited = new Promise<void>((done) => main.once('exit', () => done()));
+    await vi.waitFor(() => expect(stdout).toMatch(/MCP:\s+http:/), { timeout: 60_000 });
+    // The pid of whatever listens on the printed MCP port: the first child of the dev command can be another helper (Vite's), which dies with its parent anyway.
+    const mcpPort = /MCP:\s+http:\/\/127\.0\.0\.1:(\d+)\//.exec(stdout)![1]!;
+    const mcpPid = Number(
+      execFileSync('lsof', ['-nP', `-iTCP:${mcpPort}`, '-sTCP:LISTEN', '-t'], { encoding: 'utf-8' })
+        .trim()
+        .split('\n')[0],
+    );
+    expect(mcpPid).toBeGreaterThan(0);
+    expect(mcpPid).not.toBe(main.pid);
+    expect(isAlive(mcpPid)).toBe(true);
+    main.kill('SIGKILL');
+    await exited;
+    try {
+      await vi.waitFor(() => expect(isAlive(mcpPid)).toBe(false), { timeout: 15_000 });
+    } finally {
+      if (isAlive(mcpPid)) process.kill(mcpPid, 'SIGKILL');
+    }
   }, 120_000);
 });

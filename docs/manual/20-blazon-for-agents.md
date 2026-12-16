@@ -228,7 +228,7 @@ This has been run in a test, not on a hosting platform. Three things must hold t
   ➜  MCP:     http://127.0.0.1:52341/mcp
 ```
 
-The server listens on this machine only and asks for no token, which `blazon-mcp --no-auth` allows on a loopback bind. It takes a free port; `--mcp-port <port>` asks for a fixed one, and needs `--mcp`. Point an agent's HTTP client at the printed address. The MCP server is a child process of the dev command: it ends when the dev server does, including on Ctrl-C and on SIGTERM. If the server file `mcp/dist/index.js` is missing, `blazon dev --mcp` exits 2 before it starts anything and says to run `npm run build:mcp`. If the MCP server exits or does not report its address within 10 seconds, the dev server stops too and the command exits 1 with the last line the MCP server wrote.
+The server listens on this machine only and asks for no token, which `blazon-mcp --no-auth` allows on a loopback bind. It takes a free port; `--mcp-port <port>` asks for a fixed one, and needs `--mcp`. Point an agent's HTTP client at the printed address. The MCP server is a child process of the dev command: it ends when the dev server does, including on Ctrl-C and on SIGTERM. It also ends if the dev command is killed with SIGKILL. If the server file `mcp/dist/index.js` is missing, `blazon dev --mcp` exits 2 before it starts anything and says to run `npm run build:mcp`. If the MCP server exits or does not report its address within 10 seconds, the dev server stops too and the command exits 1 with the last line the MCP server wrote.
 
 ## What is not built
 
