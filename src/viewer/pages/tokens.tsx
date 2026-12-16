@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/blazon/empty-state';
 import type { BlazonData, TokenItem } from '../../types/index.js';
 import { search } from '@/lib/brand';
 import { copy } from '@/lib/copy';
-import { GUTTER, PageFooter, PageHeader } from '@/components/blazon/page';
+import { GUTTER, PageFooter, PageHeader, useEntrance } from '@/components/blazon/page';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,11 +19,15 @@ function TokenValue({ token }: { token: TokenItem }) {
 
 /** Every token: a table where there is room, a list of cards on a phone so no column scrolls out of view. */
 function TokenTable({ tokens }: { tokens: TokenItem[] }) {
+  // Only the rows the page opened with rise: a row a filter brings back later appears at once
+  const [openingPaths] = useState(() => new Set(tokens.map((token) => token.path)));
+  const { stagger, rise, ok } = useEntrance();
+  const enters = (token: TokenItem) => openingPaths.has(token.path);
   return (
     <div className={GUTTER}>
-      <ul aria-label="Tokens" className="flex flex-col md:hidden">
+      <ul aria-label="Tokens" className={cn(stagger, 'flex flex-col md:hidden')}>
         {tokens.map((token) => (
-          <li key={token.path} data-token={token.path} className="flex flex-col gap-1 border-b py-3">
+          <li key={token.path} data-token={token.path} {...(enters(token) ? ok : {})} className={cn('flex flex-col gap-1 border-b py-3', enters(token) && rise)}>
             <TokenPath path={token.path} />
             <span className="flex items-center gap-2 text-sm [overflow-wrap:anywhere]">
               <TokenValue token={token} />
@@ -49,9 +55,9 @@ function TokenTable({ tokens }: { tokens: TokenItem[] }) {
             <TableHead>Type</TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={stagger}>
           {tokens.map((token) => (
-            <TableRow key={token.path} data-token={token.path}>
+            <TableRow key={token.path} data-token={token.path} {...(enters(token) ? ok : {})} className={enters(token) ? rise : undefined}>
               <TableCell>
                 <code className="font-mono text-xs">{token.path}</code>
               </TableCell>
@@ -115,7 +121,13 @@ export function TokensPage({ data }: { data: BlazonData }) {
           )}
         </div>
       </PageHeader>
-      {tokens.length > 0 ? <TokenTable tokens={tokens} /> : <p className={`${GUTTER} py-10 text-muted-foreground`}>No tokens match these filters.</p>}
+      {tokens.length > 0 ? (
+        <TokenTable tokens={tokens} />
+      ) : (
+        <div className={GUTTER}>
+          <EmptyState title="No tokens match these filters." description="Clear a type or a group to see them again." />
+        </div>
+      )}
       <PageFooter data={data} title={data.title} trail="Tokens / All tokens" />
     </>
   );

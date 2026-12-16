@@ -34,7 +34,7 @@ const isSmall = (asset: Asset) => asset.format === 'svg' && [asset.width, asset.
 
 function AssetCard({ asset }: { asset: Asset }) {
   return (
-    <figure className="flex flex-col gap-2">
+    <figure data-motion-ok="" className="blazon-rise flex flex-col gap-2">
       {/* SVGs are shown through <img> like raster files, never inlined: an image cannot run script or restyle the page */}
       <div
         data-ground={asset.meta?.background}
@@ -115,7 +115,7 @@ export function AssetsPage({
           </p>
         )}
       </PageHeader>
-      <div className={`${GUTTER} grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 py-10`}>
+      <div className={`${GUTTER} blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 py-10`}>
         {assets.map((asset) => (
           <AssetCard key={asset.filePath} asset={asset} />
         ))}

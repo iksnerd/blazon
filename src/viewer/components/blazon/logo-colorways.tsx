@@ -4,6 +4,7 @@ import { colorwayResults, type ColorwayResult } from '../../../core/logo/colorwa
 import { CONTRAST_MINIMUM, ratioMessage } from '../../../core/checker/contrast.js';
 import { pickRepresentation } from '../../../core/assets/representations.js';
 import { assetKind } from '@/lib/brand';
+import { cn } from '@/lib/utils';
 import { naturalSize } from '@/lib/logo-geometry';
 import { CategoryLabel } from '@/components/blazon/category-label';
 import { assetTitle } from '@/components/blazon/asset-figures';
@@ -26,7 +27,7 @@ function ResultMark({ pass }: { pass: boolean }) {
   );
 }
 
-function ColorwayFigure({ result }: { result: ColorwayResult }) {
+function ColorwayFigure({ result, print }: { result: ColorwayResult; print: boolean }) {
   const captionId = useId();
   const { variant, background, ratio, pass, min, name, on } = result;
   const size = naturalSize(variant);
@@ -36,7 +37,8 @@ function ColorwayFigure({ result }: { result: ColorwayResult }) {
       data-logo-colorway={name}
       data-colorway-pass={pass === undefined ? 'unknown' : String(pass)}
       aria-labelledby={captionId}
-      className="m-0 flex min-w-0 flex-col gap-2 rounded-lg border p-2"
+      {...(print ? {} : { 'data-motion-ok': '' })}
+      className={cn('m-0 flex min-w-0 flex-col gap-2 rounded-lg border p-2', !print && 'blazon-rise')}
     >
       <div data-colorway-stage="" className="flex min-h-32 items-center justify-center rounded-sm border p-6" style={{ background: String(background!.value) }}>
         <img
@@ -63,7 +65,7 @@ const findAsset = (data: BlazonData, id: string | undefined): Asset | undefined 
  * The `<!-- blazon:logo-colorways <logo> -->` directive: each named colorway of the logo's sidecar, the logo (or the variant the
  * colorway names) on its background token, the name as the caption, the measured contrast and whether it reaches the colorway's level.
  */
-export function LogoColorways({ data, args }: { data: BlazonData; args: string[] }) {
+export function LogoColorways({ data, args, print = false }: { data: BlazonData; args: string[]; print?: boolean }) {
   const [logoId] = args;
   const logo = findAsset(data, logoId);
   if (!logo) return <Missing>No asset at {logoId}</Missing>;
@@ -71,9 +73,9 @@ export function LogoColorways({ data, args }: { data: BlazonData; args: string[]
   const results = colorwayResults(logo, data.assets.all, data.tokens.items).filter((r) => r.background !== undefined);
   return (
     <div data-logo-colorways={logo.id} className="not-prose my-4 flex flex-col gap-3">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-2.5">
+      <div className={cn('grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-2.5', !print && 'blazon-stagger')}>
         {results.map((result) => (
-          <ColorwayFigure key={result.name} result={result} />
+          <ColorwayFigure key={result.name} result={result} print={print} />
         ))}
       </div>
       <CategoryLabel kind={assetKind(data, logo)} />

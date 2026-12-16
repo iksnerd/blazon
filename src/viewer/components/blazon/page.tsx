@@ -4,19 +4,54 @@ import { SectionIndex } from '@/components/blazon/section-index';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { BlazonData, DocItem } from '../../../types/index.js';
 import { logoForPage } from '@/lib/brand';
+import { usePrintBook } from '@/lib/print-book';
 
 /** Page gutter shared by headers, sections and footers, as in the deck. */
 export const GUTTER = 'px-[clamp(24px,5vw,72px)]';
 
+/** The cover's staged entrance (motion-b.css): the part's name picks its delay, and `data-motion-ok` keeps an opacity-only fade for a reader who asked for less motion. */
+export type CoverPart = 'label' | 'title' | 'description' | 'logo' | 'ticks';
+export const entrance = (part: CoverPart) => ({ 'data-cover-part': part, 'data-motion-ok': '' });
+
+/**
+ * What a page needs to make its groups enter: the classes and the `data-motion-ok` attribute, or nothing in the print book. The token
+ * pages are drawn in the print book too (`PrintBookContext`), and it never moves, so every one of them asks here instead of writing
+ * the classes itself.
+ */
+export function useEntrance() {
+  const print = usePrintBook();
+  return {
+    stagger: print ? undefined : 'blazon-stagger',
+    rise: print ? undefined : 'blazon-rise',
+    lift: print ? undefined : 'blazon-lift',
+    /** Spread on an element that rises, so a reader who asked for less motion gets a fade */
+    ok: print ? {} : { 'data-motion-ok': '' },
+    /** Spread on a section head that reveals as it scrolls into view */
+    reveal: print ? {} : { 'data-reveal': '', 'data-motion-ok': '' },
+  };
+}
+
 export function PageHeader({ label, title, intro, children }: { label: string; title: string; intro?: string; children?: ReactNode }) {
+  const print = usePrintBook();
+  const enter = (part: CoverPart) => (print ? {} : entrance(part));
   return (
     <>
-      <header className={cn(GUTTER, 'border-b pt-12 pb-10')}>
-        <p className="mb-3 text-[13px] font-semibold">{label}</p>
-        <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)]">
+      {/* Keyed by the page, so a new page replays the entrance even where React keeps the component */}
+      <header key={`${label}/${title}`} className={cn(GUTTER, 'border-b pt-12 pb-10')}>
+        <p {...enter('label')} className="mb-3 text-[13px] font-semibold">
+          {label}
+        </p>
+        <h1
+          {...enter('title')}
+          className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)]"
+        >
           {title}
         </h1>
-        {intro && <p className="mt-4 max-w-[40em] text-muted-foreground">{intro}</p>}
+        {intro && (
+          <p {...enter('description')} className="mt-4 max-w-[40em] text-muted-foreground">
+            {intro}
+          </p>
+        )}
         {children}
       </header>
       <SectionIndex />
@@ -101,8 +136,9 @@ function sectionId(path: string | undefined, heading: ReactNode): string | undef
     : undefined;
 }
 
-export function Section({ heading, path, wide, children }: { heading?: ReactNode; path?: string; wide?: boolean; children: ReactNode }) {
+export function Section({ heading, path, wide, stagger, children }: { heading?: ReactNode; path?: string; wide?: boolean; stagger?: boolean; children: ReactNode }) {
   const id = sectionId(path, heading);
+  const { reveal, stagger: staggerClass } = useEntrance();
   return (
     <section
       id={id}
@@ -110,13 +146,13 @@ export function Section({ heading, path, wide, children }: { heading?: ReactNode
       data-path={path}
       className="blazon-section relative grid scroll-mt-28 grid-cols-1 gap-y-6 border-t py-10 first:border-t-0"
     >
-      <div className="blazon-section-head flex flex-col gap-1">
+      <div {...reveal} className="blazon-section-head flex flex-col gap-1">
         {heading && (
           <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)]">{heading}</h2>
         )}
         {path && <code className="font-mono text-[0.86em] text-muted-foreground">{path}</code>}
       </div>
-      <div className={cn('min-w-0', !wide && 'max-w-[1120px]')}>{children}</div>
+      <div className={cn('min-w-0', !wide && 'max-w-[1120px]', stagger && staggerClass)}>{children}</div>
     </section>
   );
 }

@@ -1,1 +1,151 @@
-/* Owned by task B: page content motion. Every rule sits under prefers-reduced-motion or is a keyframe. */
+/* Page content motion: the cover and header entrance, section heads that reveal as they scroll in, the empty states. Every selector is
+   scoped to `main:not([data-print-book])`, so the print book never animates, and every rule that moves sits under a
+   prefers-reduced-motion query. Elements that enter carry `data-motion-ok`, which the global reduced-motion block in index.css
+   leaves alone; the reduced block below then gives them an opacity-only fade. The helpers `.blazon-rise`, `.blazon-stagger` and
+   `.blazon-lift` live in motion.css. */
+
+@keyframes blazon-cover-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--cover-rise, 16px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes blazon-cover-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes blazon-numerals-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+@keyframes blazon-head-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes blazon-head-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes blazon-tick-grow {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@keyframes blazon-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The one rich entrance: label and title first, then the description, the logo and the ruler. Each part is its own element, so a
+     part that a page leaves out leaves a gap in the sequence, not in the layout. */
+  main:not([data-print-book]) [data-cover-part] {
+    animation: blazon-cover-in 500ms var(--ease-out) both;
+  }
+  main:not([data-print-book]) [data-cover-part='label'] {
+    --cover-rise: 8px;
+  }
+  main:not([data-print-book]) [data-cover-part='title'] {
+    animation-duration: 600ms;
+  }
+  main:not([data-print-book]) [data-cover-part='description'] {
+    animation-delay: 90ms;
+  }
+  main:not([data-print-book]) [data-cover-part='logo'] {
+    animation-delay: 160ms;
+  }
+  main:not([data-print-book]) [data-cover-part='ticks'] {
+    animation: blazon-cover-wipe 500ms var(--ease-out) 220ms both;
+  }
+
+  /* A card that rises and lifts: the animation must not hold its last frame, or it would pin the hover lift's `translate`. The
+     keyframes end on the element's own resting values. */
+  main:not([data-print-book]) .blazon-rise.blazon-lift {
+    animation-fill-mode: backwards;
+  }
+
+  /* Section heads reveal as they scroll into view. Where scroll-driven animation is missing the head simply stays put. */
+  @media screen {
+    @supports (animation-timeline: view()) {
+      main:not([data-print-book]) .blazon-section {
+        timeline-scope: --blazon-head;
+      }
+      main:not([data-print-book]) [data-reveal] {
+        view-timeline: --blazon-head block;
+        animation: blazon-head-in linear both;
+        animation-timeline: --blazon-head;
+        animation-range: entry 0% entry 30%;
+      }
+      /* The 3rem tick above a section follows its head */
+      main:not([data-print-book]) .blazon-section::before {
+        transform-origin: left center;
+        animation: blazon-tick-grow linear both;
+        animation-timeline: --blazon-head;
+        animation-range: entry 0% entry 30%;
+      }
+    }
+  }
+
+  /* Empty states: the strokes draw in, then the words rise (they carry their own `--delay`) */
+  main:not([data-print-book]) .blazon-draw > * {
+    stroke-dasharray: 1;
+    animation: blazon-draw 600ms var(--ease-out) both;
+  }
+  main:not([data-print-book]) .blazon-draw > :nth-child(n + 2) {
+    animation-delay: 180ms;
+  }
+  main:not([data-print-book]) [data-numerals] {
+    animation: blazon-numerals-wipe 600ms var(--ease-out) both;
+  }
+}
+
+/* Reduced motion: opacity only, no delay and no movement. The scroll reveal fades the head and leaves the tick drawn. */
+@media (prefers-reduced-motion: reduce) {
+  main:not([data-print-book]) [data-cover-part][data-motion-ok],
+  main:not([data-print-book]) .blazon-draw > [data-motion-ok],
+  main:not([data-print-book]) [data-numerals][data-motion-ok] {
+    animation: blazon-head-fade var(--dur-3) linear both;
+    animation-delay: 0ms;
+  }
+  @media screen {
+    @supports (animation-timeline: view()) {
+      main:not([data-print-book]) [data-reveal][data-motion-ok] {
+        view-timeline: --blazon-head block;
+        animation: blazon-head-fade linear both;
+        animation-timeline: --blazon-head;
+        animation-range: entry 0% entry 30%;
+      }
+    }
+  }
+}

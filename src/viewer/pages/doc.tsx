@@ -4,7 +4,7 @@ import { type DirectiveName } from '../../core/docs/directives.js';
 import { docGroup, docNeighbours, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, logoReadsOn, themeRoleToken } from '@/lib/brand';
 import type { Mode } from '@/lib/theme/theme';
 import { cn } from '@/lib/utils';
-import { GUTTER, PageFooter } from '@/components/blazon/page';
+import { GUTTER, PageFooter, entrance, type CoverPart } from '@/components/blazon/page';
 import { SectionIndex } from '@/components/blazon/section-index';
 import { TokenPreviews } from '@/components/blazon/token-preview';
 import { AssetFigures, AssetSection } from '@/components/blazon/asset-figures';
@@ -112,7 +112,7 @@ const RENDERERS: Record<Argued, Renderer> = {
   'logo-initiative': LogoInitiative,
   'logo-placement': LogoPlacement,
   'logo-misuse': LogoMisuse,
-  'logo-colorways': LogoColorways,
+  'logo-colorways': ({ data, args, print }) => <LogoColorways data={data} args={args} print={print} />,
   cards: SampleCards,
   strokes: StrokeSamples,
   spots: SpotTiles,
@@ -258,6 +258,8 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
   const description = typeof doc.meta.description === 'string' ? doc.meta.description : undefined;
   const sections = sectionIds(sectionize(expandDirectives(doc.html, data)));
   const part = print ? undefined : partIndex(data, doc);
+  // The cover and the section heads enter on screen only: the print book is cut into pages by what it measures and never moves
+  const enter = (coverPart: CoverPart) => (print ? {} : entrance(coverPart));
   // Cover paint is already a brand pair; the canvas cover rests on the theme's own border colour
   const ruleStyle = { borderBottomColor: cover === 'canvas' ? 'var(--border)' : RULE_MIX };
   // The number of each heading is its place among the page's headings, counted before rendering
@@ -267,6 +269,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
     <>
       {full ? (
         <section
+          key={doc.slug}
           className={cn(
             GUTTER,
             COVERS[cover],
@@ -276,54 +279,61 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           )}
           style={print ? undefined : ruleStyle}
         >
-          <p data-opener-label="" className="absolute top-7 text-[13px] font-semibold">
+          <p data-opener-label="" {...enter('label')} className="absolute top-7 text-[13px] font-semibold">
             {group}
           </p>
           {part && (
-            <p aria-hidden className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums">
+            <p aria-hidden {...enter('label')} className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums">
               {part}
             </p>
           )}
           {/* 44px at the narrowest: a long one-word title (Photography) is wider than a phone at 64px; hyphenation, then a break, is the last resort */}
-          <h1 className="mb-7 font-heading text-[clamp(44px,11vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]">
+          <h1
+            {...enter('title')}
+            className="mb-7 font-heading text-[clamp(44px,11vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]"
+          >
             {doc.title}
           </h1>
           {description && (
-            <p className="max-w-[34em] text-base">
+            <p {...enter('description')} className="max-w-[34em] text-base">
               <ColorText text={description} />
             </p>
           )}
           {logo && (
             <img
               data-opener-mark=""
+              {...enter('logo')}
               className={cn('absolute w-auto', print ? 'bottom-7 h-[22px]' : 'bottom-9 h-[clamp(32px,5vw,56px)] max-w-[40%] object-contain object-left')}
               src={logo}
               alt=""
             />
           )}
-          {!print && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
+          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
         </section>
       ) : (
-        <section className={cn(GUTTER, COVERS[cover], print ? 'pt-12 pb-10' : 'relative min-h-48 border-b-2 pt-12 pb-12')} style={print ? undefined : ruleStyle}>
+        <section key={doc.slug} className={cn(GUTTER, COVERS[cover], print ? 'pt-12 pb-10' : 'relative min-h-48 border-b-2 pt-12 pb-12')} style={print ? undefined : ruleStyle}>
           <div className="mb-3 flex items-baseline justify-between gap-4">
-            <p data-opener-label="" className="text-[13px] font-semibold">
+            <p data-opener-label="" {...enter('label')} className="text-[13px] font-semibold">
               {group}
             </p>
             {part && (
-              <p aria-hidden className="font-mono text-xs tabular-nums">
+              <p aria-hidden {...enter('label')} className="font-mono text-xs tabular-nums">
                 {part}
               </p>
             )}
           </div>
-          <h1 className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)] [overflow-wrap:anywhere]">
+          <h1
+            {...enter('title')}
+            className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)] [overflow-wrap:anywhere]"
+          >
             {doc.title}
           </h1>
           {description && (
-            <p className="mt-4 max-w-[40em] text-base">
+            <p {...enter('description')} className="mt-4 max-w-[40em] text-base">
               <ColorText text={description} />
             </p>
           )}
-          {!print && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
+          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
         </section>
       )}
       {/* The print book is one long flow cut into slides: an index and the room it asks for would only narrow the measure */}
@@ -344,7 +354,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               )}
             >
               {section.heading && (
-                <div className={print ? undefined : 'border-t-2 border-foreground pt-3'}>
+                <div {...(print ? {} : { 'data-reveal': '', 'data-motion-ok': '' })} className={print ? undefined : 'border-t-2 border-foreground pt-3'}>
                   {!print && (
                     <p aria-hidden className="mb-2 font-mono text-xs tabular-nums text-muted-foreground">
                       {String(headingNumbers[index]).padStart(2, '0')}

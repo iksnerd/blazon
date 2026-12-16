@@ -4,7 +4,8 @@ import { cleanFontMeta } from '../../core/font-roles.js';
 import { findingsFor } from '@/lib/brand';
 import { copy } from '@/lib/copy';
 import { firstFamily, humanize, styleLabel } from '@/lib/tokens/format';
-import { Doc, PageFooter, PageHeader, Section } from '@/components/blazon/page';
+import { Doc, PageFooter, PageHeader, Section, useEntrance } from '@/components/blazon/page';
+import { cn } from '@/lib/utils';
 import { ReviewFlag } from '@/components/blazon/review-flag';
 import { ColorText } from '@/components/blazon/color-text';
 
@@ -40,6 +41,7 @@ export function TypographyPage({ data }: { data: BlazonData }) {
   const families = allFamilies.filter((t) => !t.aliasOf || !familyPaths.has(t.aliasOf));
   const styles = data.tokens.items.filter((t) => t.type === 'typography');
   const weights = data.tokens.items.filter((t) => t.type === 'fontWeight');
+  const { stagger, rise, lift, ok } = useEntrance();
 
   return (
     <>
@@ -47,13 +49,14 @@ export function TypographyPage({ data }: { data: BlazonData }) {
       <Doc>
         {families.length > 0 && (
           <Section heading="Typefaces">
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
+            <div className={cn(stagger, 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5')}>
               {families.map((token) => (
                 <button
                   key={token.path}
                   type="button"
                   data-token={token.path}
-                  className="relative flex flex-col gap-1 rounded-lg bg-muted p-6 text-left"
+                  {...ok}
+                  className={cn(rise, lift, 'relative flex flex-col gap-1 rounded-lg bg-muted p-6 text-left')}
                   onClick={() => copy(`var(${token.cssVariable})`)}
                 >
                   {findingsFor(data, token.path).length > 0 && <ReviewFlag className="absolute top-4 right-4" />}
@@ -81,9 +84,9 @@ export function TypographyPage({ data }: { data: BlazonData }) {
         )}
         {styles.length > 0 && (
           <Section heading="Font scale" wide>
-            <ol className="flex flex-col">
+            <ol className={cn(stagger, 'flex flex-col')}>
               {styles.map((token) => (
-                <li key={token.path} data-token={token.path}>
+                <li key={token.path} data-token={token.path} {...ok} className={rise}>
                   <button
                     type="button"
                     className="flex w-full flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b py-4 text-left"
@@ -113,9 +116,9 @@ export function TypographyPage({ data }: { data: BlazonData }) {
         )}
         {weights.length > 0 && (
           <Section heading="Weights">
-            <div className="flex flex-wrap gap-x-8 gap-y-3 text-2xl">
+            <div className={cn(stagger, 'flex flex-wrap gap-x-8 gap-y-3 text-2xl')}>
               {weights.map((token) => (
-                <button key={token.path} type="button" style={{ fontWeight: String(token.value) }} onClick={() => copy(`var(${token.cssVariable})`)}>
+                <button key={token.path} type="button" {...ok} className={rise} style={{ fontWeight: String(token.value) }} onClick={() => copy(`var(${token.cssVariable})`)}>
                   {humanize(token.name)} {String(token.value)}
                 </button>
               ))}

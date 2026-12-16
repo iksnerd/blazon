@@ -1,0 +1,1 @@
+Pages in the brand book now open with a staged cover, section headings that reveal as they scroll in, cards that rise in turn and lift under the pointer, and an animated empty and 404 page. A reader who asks for less motion gets a plain fade, and the print book never moves.
