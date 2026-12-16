@@ -6,6 +6,26 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.18.0 (2026-12-16)
+
+### Added
+
+- The brand MCP server can run as a route of a Next.js brand book in one Docker image, with no second process. The manual's chapter "Blazon for agents" now shows the route, what the image needs (the brand sources, the dependency closure of blazon, a run-time token and host names, a proxy that passes `Host`), and a team `.mcp.json`. It was tried in a Docker image of a Next.js standalone server, not on a serverless platform.
+- `blazon-mcp --http` accepts a second token, `MCP_SERVER_TOKEN_PREVIOUS`, so a
+  deployment can rotate its token without downtime, and `--legacy reject`, which
+  answers a client from before MCP revision 2026-07-28 with the unsupported-version
+  error instead of serving it. `createBrandMcp` takes the same two as `previousToken`
+  and `legacy`.
+
+### Fixed
+
+- `blazon dev --mcp` no longer leaves the MCP server running when the dev command is killed with SIGKILL or its terminal crashes. The server now ends when its parent process is gone.
+- `blazon-mcp --help` prints the usage. The start-up errors of `--http` name the
+  flags (`--allowed-host`, `--no-auth`) as well as the API options. The manual
+  holds the container Dockerfile, says how a hand-built `Request` needs a `Host`
+  header, and no longer says the manual is missing from the installed package.
+- The manual now shows a working curl call to `blazon-mcp --http`, with the headers and `_meta` keys the 2026-07-28 revision needs.
+
 ## 0.17.0 (2026-12-16)
 
 ### Added
