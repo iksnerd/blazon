@@ -88,6 +88,7 @@ metadata:
 spec:
   securityContext:
     runAsNonRoot: true
+    runAsUser: 1000
   containers:
     - name: brand-mcp
       image: registry.acme.example/acme-brand-mcp:${version}

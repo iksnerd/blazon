@@ -306,7 +306,7 @@ The folder is also a complete Docker build context. Next to `brand/` the build w
 - `Dockerfile`: the Dockerfile above, with `ARG BLAZON_PACKAGE` set to `@iksnerd/blazon@<the version that built the book>`, so the image cannot run another version. The token is never in it: it comes from the environment at run time.
 - `.dockerignore`, which leaves `README.txt`, `proxy/` and `pod.example.yaml` out of the build context. The manifest stays.
 - `proxy/Caddyfile.snippet` and `proxy/nginx.conf.snippet`: a route for `/mcp` to the container on port 8081 that passes the original `Host`, allows requests of 300 seconds and switches response buffering off. Caddy passes the client's `Host` to the upstream unchanged by default; the snippet sets `header_up Host {host}` to say so. nginx does not, so its snippet sets `proxy_set_header Host $host;`.
-- `pod.example.yaml`: a Kubernetes Pod that runs the image with `MCP_SERVER_TOKEN` from a Secret (`secretKeyRef`), `/healthz` probes and `runAsNonRoot: true`.
+- `pod.example.yaml`: a Kubernetes Pod that runs the image with `MCP_SERVER_TOKEN` from a Secret (`secretKeyRef`), `/healthz` probes, `runAsNonRoot: true` and `runAsUser: 1000` (the image runs as the `node` user, and Kubernetes cannot check a user name against `runAsNonRoot`).
 - `README.txt`: the build and run lines and these notes.
 
 Build the image and run it with the token from your secret store:
@@ -316,13 +316,13 @@ docker build -t acme-brand-mcp dist/mcp-bundle
 docker run -e MCP_SERVER_TOKEN -p 8081:8081 acme-brand-mcp --allowed-host brand.acme.example
 ```
 
-The image installs the pinned blazon from the npm registry unless `--build-arg BLAZON_PACKAGE=` names a tarball in the folder. The generated image was built and run in Docker on one machine, with a tarball of this blazon named by `--build-arg BLAZON_PACKAGE=`. The install from the registry has not been tried, and the Caddy and nginx snippets and the pod example have not been run. One image that runs both Caddy and the MCP server is not built: put the proxy in front of the two.
+The image installs the pinned blazon from the npm registry unless `--build-arg BLAZON_PACKAGE=/ctx/blazon.tgz` names a tarball you copied into the folder as `blazon.tgz`. The server needs a moment to start, so wait for `GET /healthz` before the first call. The generated image was built and run in Docker on one machine, with a tarball of this blazon named by `--build-arg BLAZON_PACKAGE=`. The install from the registry has not been tried, and the Caddy and nginx snippets and the pod example have not been run. One image that runs both Caddy and the MCP server is not built: put the proxy in front of the two.
 
 With `url`, the build writes `api/mcp.json` into the site, so an agent that reads the site finds the server: its address, `"transport": "streamable-http"`, the protocol revision and `"auth": { "scheme": "bearer" }`. The file holds no token.
 
 > **The bundle holds your source files. Never serve it.** Keep it out of the static site: blazon refuses a `bundleDir` inside `outDir`, or one that is, holds or sits inside an input folder. Copy it into the container image, not to the static host.
 
-`blazon mcp --print-config --url https://brand.acme.example/mcp` prints the matching client entry for Claude Code: the `.mcp.json` form with a `${BRAND_MCP_TOKEN}` header, and the `claude mcp add --transport http --scope user` command. It reads no secret.
+`blazon mcp --print-config --url https://brand.acme.example/mcp` prints the matching client entry for Claude Code, listed under the name `blazon` unless you pass `--name`: the `.mcp.json` form with a `${BRAND_MCP_TOKEN}` header, and the `claude mcp add --transport http --scope user` command. It reads no secret.
 
 ## While you edit the brand
 
