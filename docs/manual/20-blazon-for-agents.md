@@ -316,7 +316,7 @@ docker build -t acme-brand-mcp dist/mcp-bundle
 docker run -e MCP_SERVER_TOKEN -p 8081:8081 acme-brand-mcp --allowed-host brand.acme.example
 ```
 
-The image installs the pinned blazon from the npm registry unless `--build-arg BLAZON_PACKAGE=` names a tarball in the folder. The generated image has not been built or run in a container yet. One image that runs both Caddy and the MCP server is not built: put the proxy in front of the two.
+The image installs the pinned blazon from the npm registry unless `--build-arg BLAZON_PACKAGE=` names a tarball in the folder. The generated image was built and run in Docker on one machine, with a tarball of this blazon named by `--build-arg BLAZON_PACKAGE=`. The install from the registry has not been tried, and the Caddy and nginx snippets and the pod example have not been run. One image that runs both Caddy and the MCP server is not built: put the proxy in front of the two.
 
 With `url`, the build writes `api/mcp.json` into the site, so an agent that reads the site finds the server: its address, `"transport": "streamable-http"`, the protocol revision and `"auth": { "scheme": "bearer" }`. The file holds no token.
 
