@@ -6,7 +6,7 @@ import { applyTheme } from '../../src/viewer/lib/theme/theme';
 import type { BlazonData } from '../../src/types/index.js';
 
 // A brand's own motion (how long a move takes, and its curve) reaches the viewer's transitions through Tailwind's two default transition
-// variables. Without the roles they keep the values Tailwind sets: 150ms and cubic-bezier(0.4, 0, 0.2, 1).
+// variables. Without the roles they fall back to the viewer's own tokens: --dur-2 and --ease-out.
 
 afterEach(() => {
   document.documentElement.removeAttribute('style');
@@ -30,14 +30,16 @@ describe('the motion duration and easing roles', () => {
   });
 
   it('are what the default transition reads, with the values Tailwind sets as the fallback', () => {
-    expect(css).toMatch(/:root\s*\{[^}]*--default-transition-duration:\s*var\(--blazon-motion-duration,\s*150ms\)/);
-    expect(css).toMatch(/:root\s*\{[^}]*--default-transition-timing-function:\s*var\(--blazon-motion-easing,\s*cubic-bezier\(0\.4,\s*0,\s*0\.2,\s*1\)\)/);
+    expect(css).toMatch(/:root\s*\{[^}]*--dur-2:\s*150ms/);
+    expect(css).toMatch(/:root\s*\{[^}]*--ease-out:\s*cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\)/);
+    expect(css).toMatch(/:root\s*\{[^}]*--default-transition-duration:\s*var\(--blazon-motion-duration,\s*var\(--dur-2\)\)/);
+    expect(css).toMatch(/:root\s*\{[^}]*--default-transition-timing-function:\s*var\(--blazon-motion-easing,\s*var\(--ease-out\)\)/);
   });
 
-  it('do not change what reduced motion does: the demo pauses and every other animation and transition finishes at once, whatever the roles say', () => {
+  it('reduced motion is gentler, not zero (changed on purpose from "everything finishes at once"): the demo pauses, popups fade in place, and only opted-in elements, spinners and pulses keep their duration, whatever the roles say', () => {
     const blocks = [...css.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{([^]*?)\n\}/g)].map((match) => match[1]!.replace(/\s+/g, ' ').trim());
     expect(blocks).toEqual([
-      '.blazon-demo-slide { animation-play-state: paused; } *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }',
+      '.blazon-demo-slide { animation-play-state: paused; } *, ::before, ::after { --tw-enter-translate-x: 0; --tw-enter-translate-y: 0; --tw-enter-scale: 1; --tw-enter-rotate: 0; --tw-exit-translate-x: 0; --tw-exit-translate-y: 0; --tw-exit-scale: 1; --tw-exit-rotate: 0; scroll-behavior: auto !important; } *:not(.animate-spin, .animate-pulse), *:not(.animate-spin, .animate-pulse)::before, *:not(.animate-spin, .animate-pulse)::after { animation-iteration-count: 1 !important; } *:not([data-motion-ok], .animate-spin, .animate-pulse), *:not([data-motion-ok], .animate-spin, .animate-pulse)::before, *:not([data-motion-ok], .animate-spin, .animate-pulse)::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }',
     ]);
   });
 });

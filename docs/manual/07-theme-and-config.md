@@ -79,7 +79,7 @@ A square brand with pill buttons sets `buttonRadius` and leaves `radius` alone, 
 
 `displayWeight` and `displayTracking` apply to the titles of the screen book. The print book's cover and chapter titles keep their own weight and tracking, and its body text takes `bodyWeight`.
 
-`motionDuration` and `motionEasing` set the transitions that take Tailwind's default timing: the hover, focus and color changes of buttons, tabs and menus. A transition that names its own duration, such as a dialog opening or a drawer sliding, keeps it. Reduced motion is unchanged: the book pauses its motion demo, and the brand's duration does not alter that.
+`motionDuration` and `motionEasing` set the transitions that take Tailwind's default timing: the hover, focus and color changes of buttons, tabs and menus. A transition that names its own duration, such as a dialog opening or a drawer sliding, keeps it. The brand's duration does not alter reduced motion: the book pauses its motion demo, popups fade in place and other transitions finish at once.
 
 A role that points at a token that does not exist is an error (`theme-unresolved`). A role you leave out takes blazon's neutral default: white, black and grey with an indigo-blue accent.
 

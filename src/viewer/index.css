@@ -2,6 +2,10 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/geist';
+@import './motion.css';
+@import './motion-a.css';
+@import './motion-b.css';
+@import './motion-c.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -157,14 +161,64 @@
   --blazon-link: var(--blazon-link-light, var(--blazon-accent));
 }
 
-/* The brand's motion, through the two variables every `transition` utility without its own duration reads; Tailwind's values are the fallback. */
+/* The viewer's motion tokens. Curves and durations are named once here, and every motion rule reads them.
+   `--ease-out` and `--ease-in-out` also replace Tailwind's own theme values of the same names, so the `ease-out` and `ease-in-out`
+   utilities use these curves. The brand's motion roles still win: the two default-transition variables read them first, and the
+   fallbacks are these tokens. */
 :root {
-  --default-transition-duration: var(--blazon-motion-duration, 150ms);
-  --default-transition-timing-function: var(--blazon-motion-easing, cubic-bezier(0.4, 0, 0.2, 1));
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A damped spring, about 450ms, bounce about 0.2 (damping ratio 0.8, overshoot 1.5%). Generated, not drawn: with z = 0.8,
+     w = 14.7 rad/s and wd = w * sqrt(1 - z^2), x(t) = 1 - e^(-z*w*t) * (cos(wd*t) + (z*w/wd) * sin(wd*t)), sampled at t = 0.45s * i / 30
+     for i = 0..30, rounded to 3 decimals, the last point set to 1. */
+  --ease-spring: linear(
+    0,
+    0.022,
+    0.077,
+    0.153,
+    0.241,
+    0.334,
+    0.427,
+    0.515,
+    0.597,
+    0.671,
+    0.736,
+    0.793,
+    0.841,
+    0.882,
+    0.915,
+    0.942,
+    0.963,
+    0.98,
+    0.992,
+    1.001,
+    1.007,
+    1.011,
+    1.014,
+    1.015,
+    1.015,
+    1.015,
+    1.014,
+    1.013,
+    1.011,
+    1.01,
+    1
+  );
+  --dur-1: 100ms;
+  --dur-2: 150ms;
+  --dur-3: 200ms;
+  --dur-4: 300ms;
+  --dur-5: 500ms;
+  --default-transition-duration: var(--blazon-motion-duration, var(--dur-2));
+  --default-transition-timing-function: var(--blazon-motion-easing, var(--ease-out));
 }
 @layer base {
   * {
     @apply border-border;
+    /* tw-animate-css reads this for every popup's enter and exit animation. Tailwind registers it as a property that does not inherit,
+       so :root cannot carry it; the base layer keeps an `ease-*` utility on an element winning. */
+    --tw-ease: var(--ease-out);
   }
   /* A solid ring, offset so it sits on the surface around the control and not on its own fill. The foreground contrasts with the
      page in both modes, which the brand color (a fill, a link, the page itself) may not. Components with their own ring turn this off. */
@@ -217,15 +271,17 @@ main:not([data-print-book]) .blazon-prose {
     text-underline-offset: 3px;
     transition-property: background-color, color;
   }
-  & a:hover {
-    background: var(--primary);
-    color: var(--primary-foreground);
-    text-decoration-color: transparent;
-  }
-  & a.blazon-token-link:hover,
-  & a:has(> img, > svg, > figure):hover {
-    background: none;
-    color: inherit;
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      text-decoration-color: transparent;
+    }
+    & a.blazon-token-link:hover,
+    & a:has(> img, > svg, > figure):hover {
+      background: none;
+      color: inherit;
+    }
   }
   /* A line of body text is about 70 characters, the measure the page's own intro already keeps (34em); 44em gave 90 to 99. The
      print book keeps 44em, which its page counts were made with. */
@@ -399,9 +455,11 @@ main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
-/* A reader who asked for less motion: the demo pauses, and nothing else moves (popups, the menu sheet, the accordion, the swatch press,
-   the token flash all finish at once). Color changes still happen; only the movement between states goes. The brand's motion roles do not
-   reach this block. */
+/* A reader who asked for less motion gets gentler motion, not none. The demo pauses. Movement goes: a popup fades instead of zooming or
+   sliding (tw-animate-css reads these variables), and every animation and transition finishes at once, except on an element that opts
+   in with `data-motion-ok` (a feature's own opacity-only variant) or is a spinner or a pulse, which tell the reader something is
+   loading. Color changes still happen. The brand's motion roles do not reach this block. A view transition is made of pseudo elements
+   that `*` does not match, so it must set its own reduced variant. */
 @media (prefers-reduced-motion: reduce) {
   .blazon-demo-slide {
     animation-play-state: paused;
@@ -409,10 +467,26 @@ main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
   *,
   ::before,
   ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-rotate: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-rotate: 0;
     scroll-behavior: auto !important;
+  }
+  *:not(.animate-spin, .animate-pulse),
+  *:not(.animate-spin, .animate-pulse)::before,
+  *:not(.animate-spin, .animate-pulse)::after {
+    animation-iteration-count: 1 !important;
+  }
+  *:not([data-motion-ok], .animate-spin, .animate-pulse),
+  *:not([data-motion-ok], .animate-spin, .animate-pulse)::before,
+  *:not([data-motion-ok], .animate-spin, .animate-pulse)::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -483,7 +557,7 @@ main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
   }
   /* A token opened from a link flashes once so the reader finds it */
   .blazon-flash {
-    animation: blazon-flash 1.6s ease-out;
+    animation: blazon-flash 1.6s var(--ease-out);
   }
 }
 @keyframes blazon-flash {
@@ -496,4 +570,22 @@ main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
     outline: 3px solid transparent;
     outline-offset: 3px;
   }
+}
+
+/* The sidebar slides on the strong curve the shadcn component sets to linear */
+[data-slot='sidebar-gap'],
+[data-slot='sidebar-container'] {
+  transition-timing-function: var(--ease-out);
+}
+
+/* The accordion panel animates its own height from Base UI's measured variable, on the shared curve, and not tw-animate's keyframes,
+   which read Radix's variable and so fall back to height: auto. */
+[data-slot='accordion-content'] {
+  animation: none;
+  height: var(--accordion-panel-height);
+  transition: height var(--dur-3) var(--ease-out);
+}
+[data-slot='accordion-content'][data-starting-style],
+[data-slot='accordion-content'][data-ending-style] {
+  height: 0;
 }
