@@ -23,7 +23,10 @@ function withSafeSvg(asset: Asset, run: (svg: string) => void): void {
 }
 
 /** The actions under a card: quiet until pointed at, so a page of cards is not a page of underlined links. The first sits flush with the text above it. */
-const ACTION = 'h-7 px-2 text-[13px] font-normal text-muted-foreground first:-ml-2 hover:text-foreground';
+const ACTION = 'h-7 px-2 text-[13px] font-normal text-muted-foreground first:-ml-2 hover:text-foreground pointer-coarse:h-11';
+
+/** The ground a preview is drawn on: the one the asset's sidecar says it is made for, so a graphite wordmark is not set on a graphite tile and a bone one on bone. */
+const GROUND = { light: 'bg-[var(--blazon-surface-light)]', dark: 'bg-[var(--blazon-surface-dark)]' } as const;
 
 /** A small SVG (an icon, 48px or less) is drawn at twice its size: at its own size it is a speck in the middle of a tile. */
 const SMALL = 48;
@@ -33,7 +36,10 @@ function AssetCard({ asset }: { asset: Asset }) {
   return (
     <figure className="flex flex-col gap-2">
       {/* SVGs are shown through <img> like raster files, never inlined: an image cannot run script or restyle the page */}
-      <div className="flex aspect-[5/4] items-center justify-center rounded-lg bg-muted p-6">
+      <div
+        data-ground={asset.meta?.background}
+        className={`blazon-swatch flex aspect-[5/4] items-center justify-center rounded-lg p-6 ${asset.meta?.background ? GROUND[asset.meta.background] : 'bg-muted'}`}
+      >
         <img className={isSmall(asset) ? 'size-12 object-contain' : 'max-h-full max-w-full object-contain'} src={asset.url} alt={asset.name} loading="lazy" />
       </div>
       <figcaption className="flex flex-col text-sm">

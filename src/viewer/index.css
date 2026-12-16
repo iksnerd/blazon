@@ -279,6 +279,11 @@ main:not([data-print-book]) .blazon-prose {
 main:not([data-print-book]) .blazon-cards {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
 }
+/* A token path in a table cell stays on one line, dot and name together: the table's own box scrolls where the screen is narrower. Not
+   in the print book, whose columns are set by what the text did before. */
+main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
+  white-space: nowrap;
+}
 /* The "On this page" column (section-index.tsx) sits at the right from 1280px: a page that shows it gives its content
    the room, the gutter plus the column's 14rem and a 2.5rem gap */
 @media (width >= 80rem) {
@@ -337,6 +342,11 @@ main:not([data-print-book]) .blazon-cards {
     overflow-wrap: anywhere;
   }
   main:not([data-print-book]) .blazon-prose pre code {
+    overflow-wrap: normal;
+  }
+  /* In a table the box around it scrolls, so a token path keeps its column whole instead of breaking inside the word on a phone */
+  main:not([data-print-book]) .blazon-prose td a,
+  main:not([data-print-book]) .blazon-prose td code {
     overflow-wrap: normal;
   }
   /* A long line of code scrolls inside its block instead of widening the page on a phone */

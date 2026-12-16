@@ -92,7 +92,7 @@ export function TokensPage({ data }: { data: BlazonData }) {
     <>
       <PageHeader label="Tokens" title="All tokens" intro={`${all.length} tokens. Click a variable to copy it.`}>
         <div className="mt-6 flex flex-wrap items-center gap-3 text-[13px]">
-          <NativeSelect size="sm" aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
+          <NativeSelect size="sm" className="pointer-coarse:[&_select]:h-11!" aria-label="Type" value={type} onChange={(e) => setType(e.target.value)}>
             <NativeSelectOption value="">All types</NativeSelectOption>
             {types.map((t) => (
               <NativeSelectOption key={t} value={t}>
@@ -100,7 +100,7 @@ export function TokensPage({ data }: { data: BlazonData }) {
               </NativeSelectOption>
             ))}
           </NativeSelect>
-          <NativeSelect size="sm" aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value)}>
+          <NativeSelect size="sm" className="pointer-coarse:[&_select]:h-11!" aria-label="Group" value={group} onChange={(e) => setGroup(e.target.value)}>
             <NativeSelectOption value="">All groups</NativeSelectOption>
             {groups.map((g) => (
               <NativeSelectOption key={g} value={g}>

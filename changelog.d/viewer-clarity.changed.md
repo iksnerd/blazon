@@ -1,0 +1,1 @@
+The asset pages draw each file on the light or dark surface its sidecar's `background` names, so a dark wordmark is no longer set on a dark tile. On a phone, the Copy and Download buttons and the token filters are 44 px tall, the narrow share label of a proportion bar is no longer cut off, and a token path in a table keeps its name on one line.

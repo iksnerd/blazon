@@ -172,7 +172,7 @@ function Proportions({ data }: { data: BlazonData }) {
                     )}
                   </span>
                   {/* A narrow segment shows only its share; the legend below always has the label */}
-                  <span className="relative mt-auto p-2 text-sm font-semibold @[7rem]:p-3" style={{ color: bucket.tokens.length ? ink : undefined }}>
+                  <span className="relative mt-auto p-1 text-xs font-semibold @[7rem]:p-3 @[7rem]:text-sm" style={{ color: bucket.tokens.length ? ink : undefined }}>
                     {Math.round(bucket.share * 100)}%<span className="hidden @[7rem]:inline"> {bucket.label}</span>
                   </span>
                 </span>
