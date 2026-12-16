@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BlazonData } from '../types/index.js';
 import { useBlazonData } from '@/lib/blazon-data';
 import { headingTarget } from '@/lib/doc-links';
 import { applyTheme, useMode, type Mode } from '@/lib/theme/theme';
+import { consumeFirstLoad, isPrintRoute, routeTransitionIsSkipped, runViewTransition, trackInput } from '@/lib/theme/view-transition';
 import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } from '@/lib/brand';
 import { notify } from '@/lib/copy';
 import { useFavicons, type Favicons } from '@/lib/favicons';
@@ -30,10 +31,18 @@ import { NotFoundPage } from '@/pages/not-found';
 import { PrintBook } from '@/pages/print';
 import { parsePrintHash } from '@/pages/print/selection';
 
+/** The address is the router. A change of page is a view transition (see view-transition.ts), unless it touches the print route. */
 function useHash(): string {
   const [hash, setHash] = useState(() => window.location.hash);
+  const shown = useRef(hash);
   useEffect(() => {
-    const onChange = () => setHash(window.location.hash);
+    const onChange = () => {
+      const next = window.location.hash;
+      // Nothing changes for the same address, so there is nothing to transition
+      const skip = next === shown.current || routeTransitionIsSkipped(shown.current, next);
+      shown.current = next;
+      runViewTransition(() => setHash(next), { kind: 'route', skip });
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -133,7 +142,19 @@ export function App() {
   if (typed.hash !== rawHash) setTyped({ text: '', hash: rawHash });
   const query = typed.text;
   const setQuery = (text: string) => setTyped({ text, hash: rawHash });
-  const [contexts, selectContext] = useSelectedContexts(data);
+  const [contexts, selectStoredContext] = useSelectedContexts(data);
+  const selectContext = useCallback(
+    (modifier: string, context: string) => runViewTransition(() => selectStoredContext(modifier, context), { kind: 'fade' }),
+    [selectStoredContext],
+  );
+  const modeToggle = useRef<HTMLButtonElement>(null);
+  const [isIntro] = useState(consumeFirstLoad);
+  useEffect(() => trackInput(window), []);
+  // The mouse's click reveals the new mode from the button; a key press changes it at once (runViewTransition)
+  const chooseMode = (chosen: Mode) => {
+    const box = modeToggle.current?.getBoundingClientRect();
+    runViewTransition(() => setMode(chosen), { kind: 'reveal', origin: box && { x: box.left + box.width / 2, y: box.top + box.height / 2 } });
+  };
   const favicons = useFavicons();
   // The mode switch also picks the brand's light or dark tokens, when the resolver has them
   const view = useMemo(() => effectiveData(data, withMode(data, contexts, mode)), [data, contexts, mode]);
@@ -183,7 +204,7 @@ export function App() {
   }, [focusToken, hash]);
 
   // The print book has no sidebar: a headless browser prints it as the brand book's PDF
-  if (hash === '#print' || hash.startsWith('#print/')) {
+  if (isPrintRoute(hash)) {
     return <PrintBook data={data} view={view} mode={mode} {...parsePrintHash(rawHash)} favicons={favicons} />;
   }
 
@@ -226,12 +247,28 @@ export function App() {
               <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
               <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
               <ConnectAgent />
-              <Toggle aria-label="Dark mode" pressed={mode === 'dark'} onPressedChange={(pressed) => setMode(pressed ? 'dark' : 'light')} className="size-11 md:size-8">
-                {mode === 'dark' ? <SunIcon /> : <MoonIcon />}
+              <Toggle
+                ref={modeToggle}
+                aria-label="Dark mode"
+                pressed={mode === 'dark'}
+                onPressedChange={(pressed) => chooseMode(pressed ? 'dark' : 'light')}
+                className="size-11 md:size-8"
+              >
+                {/* Both icons stay in the button and swap by turning, so the change is a motion and not a cut (motion-a.css) */}
+                <span className="grid place-items-center *:col-start-1 *:row-start-1">
+                  <SunIcon data-theme-icon data-shown={mode === 'dark'} data-motion-ok />
+                  <MoonIcon data-theme-icon data-shown={mode !== 'dark'} data-motion-ok />
+                </span>
               </Toggle>
             </div>
             {/* The brand's accent as a rule under the bar, fading out toward the right */}
-            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-0.5 bg-linear-to-r from-primary via-primary/40 to-transparent" />
+            <span
+              aria-hidden="true"
+              data-accent-rule
+              data-draw={isIntro || undefined}
+              data-motion-ok={isIntro || undefined}
+              className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-0.5 bg-linear-to-r from-primary via-primary/40 to-transparent"
+            />
           </header>
           <div className="flex flex-1">
             <AppSidebar

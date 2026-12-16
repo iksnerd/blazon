@@ -71,6 +71,30 @@ function withoutAllowedBlocks(text: string): string {
   return rest.trim();
 }
 
+// The app shell (header and sidebar) sits outside `main`, so its motion cannot be scoped by `main:not([data-print-book])`. It needs no
+// scope: the print route returns the print book before the shell is built (App.tsx), never starts a view transition, and the print pages
+// carry none of these attributes. These are the only selectors motion-a.css may use for it.
+const SHELL_SELECTORS = [
+  /^html\[data-vt(='[a-z]+')?\]::view-transition-(old|new|group)\((root|blazon-page)\)$/,
+  /^::view-transition-group\(nav-bar\)$/,
+  /^html\[data-vt='route'\] \[data-nav-bar\]$/,
+  /^\[data-theme-icon\](\[[^\]]+\])*$/,
+  /^\[data-accent-rule\](\[[^\]]+\])*$/,
+  /^html\[data-instant\] \[data-slot='[a-z-]+'\]$/,
+];
+const isShellSelector = (selector: string) => SHELL_SELECTORS.some((pattern) => pattern.test(selector));
+
+function selectorsOf(name: string): string[] {
+  return [
+    ...read(path.join(viewer, name))
+      .replace(/@[^{;]*\{/g, '{')
+      .matchAll(/([^{}]+)\{/g),
+  ]
+    .flatMap((match) => match[1]!.split(','))
+    .map((selector) => selector.trim())
+    .filter((selector) => selector && !/^(from|to|\d+%)/.test(selector));
+}
+
 describe('the motion files', () => {
   for (const name of ['motion.css', 'motion-a.css', 'motion-b.css', 'motion-c.css']) {
     it(`${name} holds only keyframes and prefers-reduced-motion rules`, () => {
@@ -80,15 +104,14 @@ describe('the motion files', () => {
 
   it('every rule in them that moves is scoped away from the print book', () => {
     for (const name of ['motion.css', 'motion-a.css', 'motion-b.css', 'motion-c.css']) {
-      const selectors = [
-        ...read(path.join(viewer, name))
-          .replace(/@[^{;]*\{/g, '{')
-          .matchAll(/([^{}]+)\{/g),
-      ]
-        .map((match) => match[1]!.trim())
-        .filter((selector) => selector && !/^(from|to|\d+%)/.test(selector));
-      const unscoped = selectors.filter((selector) => !selector.includes('main:not([data-print-book])'));
+      const unscoped = selectorsOf(name).filter((selector) => !selector.includes('main:not([data-print-book])') && !isShellSelector(selector));
       expect(unscoped, name).toEqual([]);
+    }
+  });
+
+  it('lets only motion-a.css name the app shell, and only by the selectors it needs', () => {
+    for (const name of ['motion.css', 'motion-b.css', 'motion-c.css']) {
+      expect(selectorsOf(name).filter(isShellSelector), name).toEqual([]);
     }
   });
 
@@ -97,5 +120,20 @@ describe('the motion files', () => {
     const order = ['./motion.css', './motion-a.css', './motion-b.css', './motion-c.css'].map((file) => css.indexOf(`@import '${file}'`));
     expect(order.every((index) => index > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+});
+
+describe('the app shell (header and sidebar) outside main: print has no shell, so its selectors need no print scope', () => {
+  const app = fs.readFileSync(path.join(viewer, 'App.tsx'), 'utf8');
+
+  it('returns the print book before the shell is built', () => {
+    expect(app.indexOf('isPrintRoute(hash)')).toBeGreaterThan(0);
+    expect(app.indexOf('isPrintRoute(hash)')).toBeLessThan(app.indexOf('<SidebarProvider'));
+  });
+
+  it('is not in any print page', () => {
+    const attributes = /data-(nav-bar|theme-icon|accent-rule|instant|vt)\b/;
+    const hits = sources.filter((source) => source.name.startsWith(path.join('pages', 'print') + path.sep) && attributes.test(source.text));
+    expect(hits.map((source) => source.name)).toEqual([]);
   });
 });

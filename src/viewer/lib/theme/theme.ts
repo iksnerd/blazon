@@ -107,6 +107,9 @@ export function useMode(): [Mode, (mode: Mode) => void] {
   }, [mode]);
 
   const chooseMode = (chosen: Mode) => {
+    // Written here as well as by the effect: a view transition takes its new snapshot right after the callback that calls this, so the
+    // class must already be on the page
+    document.documentElement.classList.toggle('dark', chosen === 'dark');
     setMode(chosen);
     try {
       localStorage.setItem(MODE_KEY, chosen);

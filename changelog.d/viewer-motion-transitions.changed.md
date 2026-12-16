@@ -1,0 +1,1 @@
+The brand book fades between pages, glides the sidebar's active bar, reveals the other mode as a circle growing from the switch, and crossfades a change of locale, all as view transitions. A key press and the print book get no transition, and a reader who asks for less motion gets a plain crossfade.

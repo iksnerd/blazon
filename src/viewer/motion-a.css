@@ -1,1 +1,142 @@
-/* Owned by task A: the global layer and view transitions. Every rule sits under prefers-reduced-motion or is a keyframe. */
+/* The global layer: view transitions for a change of page, of mode and of locale, the sidebar's active bar, the mode switch's icons, and
+   the header rule that draws in once. The app shell (header, sidebar) sits outside `main`, so its rules are scoped by attribute; the print
+   book has no shell and never starts a view transition (view-transition.ts), and what is named here is only the viewer's own page.
+   `data-vt` on the root says which change is playing: `route`, `fade` or `reveal`. Easing and durations come from index.css's tokens. */
+
+@keyframes blazon-vt-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes blazon-vt-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes blazon-rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes blazon-rule-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A change of page: only the page container is named, and it fades with no movement. The rest of the window is the same on both sides.
+     The names exist only for a route change: a named element is its own layer, and would crossfade over a circle reveal of the root. */
+  html[data-vt='route'] main:not([data-print-book])[data-slot='sidebar-inset'] {
+    view-transition-name: blazon-page;
+  }
+  html[data-vt='route']::view-transition-old(root),
+  html[data-vt='route']::view-transition-new(root) {
+    animation: none;
+  }
+  html[data-vt='route']::view-transition-group(blazon-page) {
+    animation: none;
+  }
+  html[data-vt='route']::view-transition-old(blazon-page),
+  html[data-vt='route']::view-transition-new(blazon-page) {
+    mix-blend-mode: normal;
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+  }
+  html[data-vt='route']::view-transition-old(blazon-page) {
+    animation-name: blazon-vt-out;
+    animation-duration: 120ms;
+  }
+  html[data-vt='route']::view-transition-new(blazon-page) {
+    animation-name: blazon-vt-in;
+    animation-duration: 160ms;
+  }
+
+  /* The active bar of the sidebar glides from the old row to the new one inside the route transition. Only the active bar carries the
+     attribute, so the name is unique. */
+  html[data-vt='route'] [data-nav-bar] {
+    view-transition-name: nav-bar;
+  }
+  ::view-transition-group(nav-bar) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-in-out);
+  }
+
+  /* A change of locale crossfades the window. */
+  html[data-vt='fade']::view-transition-old(root),
+  html[data-vt='fade']::view-transition-new(root) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: var(--ease-out);
+  }
+
+  /* A change of mode reveals the new window as a circle that view-transition.ts grows from the button; that is the only motion, so the
+     old window stays still under it and the new one does not blend. */
+  html[data-vt='reveal']::view-transition-old(root),
+  html[data-vt='reveal']::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-vt='reveal']::view-transition-new(root) {
+    z-index: 1;
+  }
+
+  /* The mode switch's two icons share a cell and turn into each other. */
+  [data-theme-icon] {
+    transition:
+      rotate 350ms var(--ease-spring),
+      scale 350ms var(--ease-spring),
+      opacity var(--dur-3) var(--ease-out);
+  }
+  [data-theme-icon][data-shown='false'] {
+    rotate: 90deg;
+    scale: 0.6;
+    opacity: 0;
+  }
+
+  /* The accent rule under the header draws from the left, on the first load of a session. */
+  [data-accent-rule][data-draw] {
+    transform-origin: left;
+    animation: blazon-rule-draw 700ms var(--ease-in-out) both;
+  }
+
+  /* A keyboard toggle of the sidebar (Ctrl or Cmd with B) is instant, drawer and rail alike. */
+  html[data-instant] [data-slot='sidebar-container'],
+  html[data-instant] [data-slot='sidebar-gap'],
+  html[data-instant] [data-slot='sheet-content'],
+  html[data-instant] [data-slot='sheet-overlay'] {
+    transition-duration: 0s;
+    animation-duration: 0s;
+  }
+}
+
+/* Reduced motion: every change is a plain 200 ms crossfade of the window, and the icons and the rule only fade. The root's own fade is the
+   browser's default, so a change of page, mode or locale looks the same. View-transition pseudo-elements are not reached by index.css's
+   rule, so their durations are set here. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-vt]::view-transition-old(root),
+  html[data-vt]::view-transition-new(root) {
+    animation-duration: var(--dur-3);
+    animation-timing-function: linear;
+  }
+  [data-theme-icon][data-motion-ok] {
+    transition: opacity var(--dur-3) linear;
+  }
+  [data-theme-icon][data-shown='false'] {
+    opacity: 0;
+  }
+  [data-accent-rule][data-draw][data-motion-ok] {
+    animation: blazon-rule-fade var(--dur-4) linear both;
+  }
+}
