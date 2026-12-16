@@ -164,7 +164,7 @@ export function createGuardedHandler(options: GuardOptions): GuardedHandler {
       const body = await readCapped(request, maxBodyBytes);
       if (body === undefined) return Response.json({ error: 'Request body too large' }, { status: 413 });
       seen.tool = toolNameOf(body);
-      const buffered = new Request(request.url, { method: request.method, headers: request.headers, body });
+      const buffered = new Request(request.url, { method: request.method, headers: request.headers, body, signal: request.signal });
       return await handler.fetch(buffered, { authInfo });
     } finally {
       openRequests -= 1;

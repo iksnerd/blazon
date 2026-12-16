@@ -2,7 +2,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
-import { BlazonRunner, targetFrom } from './blazon.js';
+import { BlazonRunner, httpFlagsFrom, targetFrom, type BlazonTarget, type HttpFlags } from './blazon.js';
+import { startHttpServer } from './http/serve.js';
 import { createServer } from './server.js';
 import { versionLine } from './version.js';
 
@@ -25,18 +26,49 @@ if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
   process.exit(0);
 }
 
+/** Serves over HTTP until a signal: closes the listener, kills the blazon commands in flight and exits. */
+async function serveHttp(target: BlazonTarget, flags: HttpFlags): Promise<void> {
+  // Read once and removed, so no blazon child and no later code can see it.
+  const token = process.env.MCP_SERVER_TOKEN || undefined;
+  delete process.env.MCP_SERVER_TOKEN;
+  const listener = await startHttpServer({
+    target,
+    host: flags.host,
+    port: flags.port,
+    token,
+    noAuth: flags.noAuth,
+    allowedHosts: flags.allowedHosts,
+    allowedOrigins: flags.allowedOrigins,
+    log: (line) => console.error(line),
+  });
+  const shutDown = () => {
+    if (stopping) return;
+    stopping = true;
+    setTimeout(() => process.exit(0), 1000).unref();
+    void listener.close().then(() => process.exit(0));
+  };
+  process.on('SIGTERM', shutDown);
+  process.on('SIGINT', shutDown);
+  console.error(`blazon-mcp listening on ${listener.url}`);
+}
+
 try {
   // Inside @iksnerd/blazon this file is mcp/dist/index.js and the blazon program is bin/blazon.js two folders up.
   const own = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../bin/blazon.js');
   const target = targetFrom(args, process.env, process.cwd(), own);
-  runner = new BlazonRunner(target);
-  const server = createServer(target, runner);
-  server.server.onclose = () => stop(0);
-  process.on('SIGTERM', () => stop(0));
-  process.on('SIGINT', () => stop(0));
-  process.stdin.on('close', () => stop(0));
-  process.stdin.on('end', () => stop(0));
-  await server.connect(new StdioServerTransport());
+  const httpFlags = httpFlagsFrom(args);
+  if (httpFlags) {
+    await serveHttp(target, httpFlags);
+  } else {
+    runner = new BlazonRunner(target);
+    const server = createServer(target, runner);
+    server.server.onclose = () => stop(0);
+    process.on('SIGTERM', () => stop(0));
+    process.on('SIGINT', () => stop(0));
+    process.stdin.on('close', () => stop(0));
+    process.stdin.on('end', () => stop(0));
+    await server.connect(new StdioServerTransport());
+  }
 } catch (error) {
   console.error(`blazon-mcp: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(2);

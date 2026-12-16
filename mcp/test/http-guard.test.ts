@@ -312,6 +312,24 @@ describe.skipIf(!installed)('the guarded handler', () => {
     });
   });
 
+  describe('cancellation', () => {
+    it('stops the blazon child when the request signal aborts', async () => {
+      const dir = tempDir('blazon-mcp-guard-abort-');
+      const started = path.join(dir, 'started');
+      fs.mkdirSync(started);
+      const holding = fakeBlazon(`touch "${started}/$$"\nwhile true; do :; done`);
+      const guarded = await guard({ bin: holding });
+      const controller = new AbortController();
+      const pending = guarded.fetch(new Request(request({ body: callTool('get_token', { path: 'text.primary' }) }), { signal: controller.signal }));
+      pending.catch(() => undefined);
+      await vi.waitFor(() => expect(fs.readdirSync(started)).toHaveLength(1));
+      const pid = Number(fs.readdirSync(started)[0]);
+      controller.abort();
+      await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow());
+      await pending;
+    });
+  });
+
   describe('the log', () => {
     it('writes one line per request with method, path, status and duration', async () => {
       const guarded = await guard();

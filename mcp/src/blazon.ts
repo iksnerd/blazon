@@ -65,19 +65,79 @@ export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...kept, NO_COLOR: '1' };
 }
 
-/** `--brand dir`, `--brand=dir`, or `BLAZON_BRAND`, or the current folder. A value that starts with `--` is a missing value, not a folder. */
-export function targetFrom(argv: string[], env: NodeJS.ProcessEnv, cwd: string = process.cwd(), own?: string): BlazonTarget {
-  let brand: string | undefined;
+const USAGE = 'Usage: blazon-mcp [--brand <folder>] [--http [--port <n>] [--host <addr>] [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth]]';
+
+const OPTIONS = {
+  brand: { type: 'string' },
+  http: { type: 'boolean' },
+  port: { type: 'string' },
+  host: { type: 'string' },
+  'allowed-host': { type: 'string', multiple: true },
+  'allowed-origin': { type: 'string', multiple: true },
+  'no-auth': { type: 'boolean' },
+} as const;
+
+const VALUE_NAMES: Record<string, string> = {
+  '--brand': 'a folder',
+  '--port': 'a number',
+  '--host': 'an address',
+  '--allowed-host': 'a host name',
+  '--allowed-origin': 'an origin',
+};
+
+function parseFlags(argv: string[]) {
   try {
-    const parsed = parseArgs({ args: argv, options: { brand: { type: 'string' } }, strict: true, allowPositionals: false });
-    brand = parsed.values.brand;
+    return parseArgs({ args: argv, options: OPTIONS, strict: true, allowPositionals: false }).values;
   } catch (error) {
     const code = (error as { code?: string }).code;
-    if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') throw new Error('--brand needs a folder.', { cause: error });
-    throw new Error(`${error instanceof Error ? error.message : String(error)} Usage: blazon-mcp [--brand <folder>]`, { cause: error });
+    if (code === 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE') {
+      const flag = /'(--[a-z-]+)/.exec(error instanceof Error ? error.message : '')?.[1] ?? '--brand';
+      throw new Error(`${flag} needs ${VALUE_NAMES[flag] ?? 'a value'}.`, { cause: error });
+    }
+    throw new Error(`${error instanceof Error ? error.message : String(error)} ${USAGE}`, { cause: error });
   }
+}
+
+/** `--brand dir`, `--brand=dir`, or `BLAZON_BRAND`, or the current folder. A value that starts with `--` is a missing value, not a folder. */
+export function targetFrom(argv: string[], env: NodeJS.ProcessEnv, cwd: string = process.cwd(), own?: string): BlazonTarget {
+  const { brand } = parseFlags(argv);
   if (brand !== undefined && (brand === '' || brand.startsWith('--'))) throw new Error('--brand needs a folder.');
   return { bin: env.BLAZON_BIN || (own !== undefined && fs.existsSync(own) ? own : 'blazon'), brand: path.resolve(cwd, brand ?? env.BLAZON_BRAND ?? '.') };
+}
+
+/** The listener flags of `--http`. */
+export interface HttpFlags {
+  port: number;
+  host: string;
+  allowedHosts: string[];
+  allowedOrigins: string[];
+  noAuth: boolean;
+}
+
+export const DEFAULT_HTTP_PORT = 8081;
+export const DEFAULT_HTTP_HOST = '127.0.0.1';
+
+/** The `--http` flags, or undefined for stdio. Any of the other listener flags without `--http` is an error. */
+export function httpFlagsFrom(argv: string[]): HttpFlags | undefined {
+  const flags = parseFlags(argv);
+  if (!flags.http) {
+    const stray = (['port', 'host', 'allowed-host', 'allowed-origin', 'no-auth'] as const).find((name) => flags[name] !== undefined);
+    if (stray) throw new Error(`--${stray} only applies with --http.`);
+    return undefined;
+  }
+  let port = DEFAULT_HTTP_PORT;
+  if (flags.port !== undefined) {
+    port = Number(flags.port);
+    if (!/^\d+$/.test(flags.port) || port > 65535) throw new Error('--port needs a number from 0 to 65535.');
+  }
+  if (flags.host === '' || flags.host?.startsWith('--')) throw new Error('--host needs an address.');
+  return {
+    port,
+    host: flags.host ?? DEFAULT_HTTP_HOST,
+    allowedHosts: flags['allowed-host'] ?? [],
+    allowedOrigins: flags['allowed-origin'] ?? [],
+    noAuth: flags['no-auth'] ?? false,
+  };
 }
 
 export interface RunOptions {
