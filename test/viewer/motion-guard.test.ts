@@ -84,13 +84,32 @@ const SHELL_SELECTORS = [
 ];
 const isShellSelector = (selector: string) => SHELL_SELECTORS.some((pattern) => pattern.test(selector));
 
+// A comma inside parentheses, as in `:not(:disabled, [aria-haspopup])`, does not separate two selectors.
+function splitTopLevel(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of list) {
+    if (char === '(') depth++;
+    if (char === ')') depth--;
+    if (char === ',' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
 function selectorsOf(name: string): string[] {
   return [
     ...read(path.join(viewer, name))
       .replace(/@[^{;]*\{/g, '{')
       .matchAll(/([^{}]+)\{/g),
   ]
-    .flatMap((match) => match[1]!.split(','))
+    .flatMap((match) => splitTopLevel(match[1]!))
     .map((selector) => selector.trim())
     .filter((selector) => selector && !/^(from|to|\d+%)/.test(selector));
 }
@@ -104,7 +123,9 @@ describe('the motion files', () => {
 
   it('every rule in them that moves is scoped away from the print book', () => {
     for (const name of ['motion.css', 'motion-a.css', 'motion-b.css', 'motion-c.css']) {
-      const unscoped = selectorsOf(name).filter((selector) => !selector.includes('main:not([data-print-book])') && !isShellSelector(selector));
+      const unscoped = selectorsOf(name).filter(
+        (selector) => !selector.includes('main:not([data-print-book])') && !/:not\([^)]*\bmain \*\)$/.test(selector) && !isShellSelector(selector),
+      );
       expect(unscoped, name).toEqual([]);
     }
   });

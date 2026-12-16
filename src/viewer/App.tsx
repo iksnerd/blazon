@@ -201,6 +201,11 @@ export function App() {
     target.classList.remove('blazon-flash');
     void target.offsetWidth;
     target.classList.add('blazon-flash');
+    // Reduced motion zeroes durations except on an opted-in element, so the gentle fade of the flash needs the opt-in for its length
+    if (!target.hasAttribute('data-motion-ok')) {
+      target.setAttribute('data-motion-ok', '');
+      window.setTimeout(() => target.removeAttribute('data-motion-ok'), 1200);
+    }
   }, [focusToken, hash]);
 
   // The print book has no sidebar: a headless browser prints it as the brand book's PDF
