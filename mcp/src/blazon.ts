@@ -65,7 +65,7 @@ export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...kept, NO_COLOR: '1' };
 }
 
-const USAGE = 'Usage: blazon-mcp [--brand <folder>] [--http [--port <n>] [--host <addr>] [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth]]';
+export const USAGE = 'Usage: blazon-mcp [--brand <folder>] [--http [--port <n>] [--host <addr>] [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth]]';
 
 const OPTIONS = {
   brand: { type: 'string' },

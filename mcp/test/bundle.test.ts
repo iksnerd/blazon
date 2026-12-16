@@ -85,6 +85,12 @@ describe('the built blazon-mcp file', () => {
     for (const needle of [REPO, os.homedir(), '/Users/']) expect(text).not.toContain(needle);
   });
 
+  it('prints its usage for --help and exits 0', () => {
+    const out = execFileSync(process.execPath, [path.join(run, 'index.js'), '--help'], { encoding: 'utf8', cwd: run });
+    expect(out).toContain('Usage: blazon-mcp');
+    expect(out).toContain('--no-auth');
+  });
+
   it('says what it bundles with --version', () => {
     const out = execFileSync(process.execPath, [path.join(run, 'index.js'), '--version'], { encoding: 'utf8', cwd: run }).trim();
     const sdk = (JSON.parse(fs.readFileSync(path.join(REPO, 'node_modules/@modelcontextprotocol/server/package.json'), 'utf8')) as { version: string }).version;

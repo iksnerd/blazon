@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
-import { BlazonRunner, httpFlagsFrom, targetFrom, type BlazonTarget, type HttpFlags } from './blazon.js';
+import { BlazonRunner, httpFlagsFrom, targetFrom, USAGE, type BlazonTarget, type HttpFlags } from './blazon.js';
 import { startHttpServer } from './http/serve.js';
 import { createServer } from './server.js';
 import { versionLine } from './version.js';
@@ -23,6 +23,11 @@ function stop(code: number): void {
 const args = process.argv.slice(2);
 if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
   console.log(versionLine());
+  process.exit(0);
+}
+
+if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
+  console.log(USAGE);
   process.exit(0);
 }
 

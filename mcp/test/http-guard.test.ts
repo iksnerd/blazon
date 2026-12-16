@@ -212,6 +212,12 @@ describe.skipIf(!installed)('the guarded handler', () => {
       await expect(build({ token: '' })).rejects.toThrow(/token/);
     });
 
+    it('names the command line flags as well as the options in its start-up errors', async () => {
+      await expect(build({ token: undefined })).rejects.toThrow(/--no-auth/);
+      await expect(build({ loopback: false, token: 'Acme-token-123' })).rejects.toThrow(/--allowed-host/);
+      await expect(build({ noAuth: true, loopback: false, allowedHosts: ['brand.acme.example'] })).rejects.toThrow(/--no-auth/);
+    });
+
     it('refuses noAuth on a bind that is not loopback', async () => {
       await expect(build({ noAuth: true, loopback: false, allowedHosts: ['brand.acme.example'] })).rejects.toThrow(/loopback/);
     });

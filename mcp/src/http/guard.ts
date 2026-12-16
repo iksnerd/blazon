@@ -51,17 +51,17 @@ const sha256 = (value: string): Buffer => createHash('sha256').update(value).dig
 function refuseUnsafeStartUp(options: GuardOptions): void {
   const hasLists = (options.allowedHosts?.length ?? 0) > 0 || (options.allowedOrigins?.length ?? 0) > 0;
   if (options.noAuth) {
-    if (!options.loopback) throw new Error('noAuth is only allowed on a loopback bind. Bind to 127.0.0.1, or set MCP_SERVER_TOKEN.');
+    if (!options.loopback) throw new Error('--no-auth (noAuth) is only allowed on a loopback bind. Bind to 127.0.0.1, or set MCP_SERVER_TOKEN.');
     if (hasLists) {
       throw new Error(
-        'noAuth cannot be combined with allowedHosts or allowedOrigins: a proxy that rewrites Host would make an open server public. Drop the allowed lists, or set MCP_SERVER_TOKEN.',
+        '--no-auth (noAuth) cannot be combined with --allowed-host or --allowed-origin (allowedHosts, allowedOrigins): a proxy that rewrites Host would make an open server public. Drop the allowed lists, or set MCP_SERVER_TOKEN.',
       );
     }
   } else if (!options.token) {
-    throw new Error('No token: set MCP_SERVER_TOKEN, or pass noAuth on a loopback bind.');
+    throw new Error('No token: set MCP_SERVER_TOKEN, or pass --no-auth (noAuth) on a loopback bind.');
   }
   if (!options.loopback && (options.allowedHosts?.length ?? 0) === 0) {
-    throw new Error('A bind that is not loopback needs at least one allowedHosts name, the host name clients use to reach the server.');
+    throw new Error('A bind that is not loopback needs at least one --allowed-host (allowedHosts) name, the host name clients use to reach the server.');
   }
 }
 
