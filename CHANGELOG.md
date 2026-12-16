@@ -6,6 +6,12 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.16.10 (2026-12-16)
+
+### Fixed
+
+- The printed book has its page references again ("see Color, p. 118" and the links in the PDF): 0.16.9 gave the print step a web route where it needs the page's file name.
+
 ## 0.16.9 (2026-12-15)
 
 ### Added
