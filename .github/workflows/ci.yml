@@ -214,6 +214,10 @@ jobs:
         run: node scripts/check-pack.mjs --tarball "${{ steps.pack.outputs.tarball }}"
       - name: Install the tarball in an empty folder and run it
         run: node scripts/smoke-tarball.mjs "${{ steps.pack.outputs.tarball }}"
+      - name: Build the example container around the tarball and check it
+        # scripts/smoke-container.mjs: the image builds, /healthz answers, the token and Host checks refuse, a tool call runs, no layer holds the token.
+        run: node scripts/smoke-container.mjs "${{ steps.pack.outputs.tarball }}"
+        timeout-minutes: 10
       - name: Checksums
         run: |
           shasum -a 256 "${{ steps.pack.outputs.tarball }}" > SHA256SUMS
