@@ -67,6 +67,10 @@ The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an 
 
 The server checks the `Host` header on every request and the `Origin` header on `/mcp`, answers 413 for a body over 1 MB, and answers 503 above 32 requests in flight. `GET /healthz` answers `{"ok":true}` with no token and no version. Over HTTP the two resources are cut to the same size limit as the tools. A client that disconnects stops its blazon command unless another caller shares the answer, and more than 16 calls waiting for a free slot get a tool error asking the caller to try again. The repository holds an example Dockerfile for a deployment, `examples/mcp-container/Dockerfile`.
 
+## In a web framework route
+
+`import { createBrandMcp } from '@iksnerd/blazon/mcp'` gives a `fetch(request)` with the guard of `--http`, for a route that serves the server in its own process. It needs `brand`, `token` and `allowedHosts`. It has been run in a test, not on a hosting platform: the function must be allowed to start a process, the brand sources and the package must be in its bundle, and its time limit must be above the 30 seconds a tool call may take. The manual's chapter 20 has an example.
+
 ## Not built
 
 - No separate npm package: the server is part of `@iksnerd/blazon`.

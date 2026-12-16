@@ -20,33 +20,43 @@ export function bundledVersions() {
   };
 }
 
-/** Builds into `outDir` (default mcp/dist) and returns the path of the file. */
+/** The files built from a source entry: `index.js` is the `blazon-mcp` bin, `handler.js` is `@iksnerd/blazon/mcp`. */
+const ENTRIES = [
+  { source: 'mcp/src/index.ts', output: 'index.js' },
+  { source: 'mcp/src/handler.ts', output: 'handler.js' },
+];
+
+/** Builds into `outDir` (default mcp/dist) and returns the path of the bin, index.js. handler.js and handler.d.ts are written beside it. */
 export async function buildMcp(outDir = path.join(root, 'mcp/dist')) {
   const versions = bundledVersions();
   fs.mkdirSync(outDir, { recursive: true });
-  await build({
-    configFile: false,
-    logLevel: 'warn',
-    define: { __BLAZON_MCP_VERSIONS__: JSON.stringify(versions) },
-    ssr: { noExternal: true },
-    build: {
-      target: 'node24',
-      outDir,
-      emptyOutDir: false,
-      copyPublicDir: false,
-      minify: false,
-      sourcemap: false,
-      reportCompressedSize: false,
-      // An ssr build resolves the `node` export condition: the lib build resolves `browser`, and the SDK's stdio transport throws there.
-      ssr: path.join(root, 'mcp/src/index.ts'),
-      rollupOptions: {
-        external: [...builtinModules.flatMap((name) => [name, `node:${name}`]), /^node:/],
-        // The default adds a `// <module path>` comment to each module, which would put this machine's folders in the file.
-        experimental: { attachDebugInfo: 'none' },
-        output: { entryFileNames: 'index.js', codeSplitting: false },
+  for (const { source, output } of ENTRIES) {
+    await build({
+      configFile: false,
+      logLevel: 'warn',
+      define: { __BLAZON_MCP_VERSIONS__: JSON.stringify(versions) },
+      ssr: { noExternal: true },
+      build: {
+        target: 'node24',
+        outDir,
+        emptyOutDir: false,
+        copyPublicDir: false,
+        minify: false,
+        sourcemap: false,
+        reportCompressedSize: false,
+        // An ssr build resolves the `node` export condition: the lib build resolves `browser`, and the SDK's stdio transport throws there.
+        ssr: path.join(root, source),
+        rollupOptions: {
+          external: [...builtinModules.flatMap((name) => [name, `node:${name}`]), /^node:/],
+          // The default adds a `// <module path>` comment to each module, which would put this machine's folders in the file.
+          experimental: { attachDebugInfo: 'none' },
+          // Each entry is one self-contained file: a consumer resolves nothing from node_modules, and no chunk is shared between them.
+          output: { entryFileNames: output, codeSplitting: false },
+        },
       },
-    },
-  });
+    });
+  }
+  fs.copyFileSync(path.join(root, 'mcp/src/handler.d.ts'), path.join(outDir, 'handler.d.ts'));
   const file = path.join(outDir, 'index.js');
   fs.chmodSync(file, 0o755);
   return file;

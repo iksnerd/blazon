@@ -187,7 +187,8 @@ As of 2026-12-16:
 | `blazon-mcp --http`, the token, the `Host` and `Origin` checks, `/healthz`, body cap, open-request bound | Built: `mcp/src/http/guard.ts`, `mcp/src/http/serve.ts` |
 | Cancellation on disconnect, bound on waiting calls, resource cut over HTTP | Built: `mcp/src/blazon.ts`, `mcp/src/server.ts` |
 | Container image | Built as an example, checked by `scripts/smoke-container.mjs`: `examples/mcp-container/Dockerfile` |
-| `blazon dev --mcp`, a package entry for a framework route | Not built |
+| Package entry `@iksnerd/blazon/mcp` (`createBrandMcp`) | Built: `mcp/src/handler.ts`, `mcp/dist/handler.js`. Not tried on a hosting platform |
+| `blazon dev --mcp` | Not built |
 | Mount inside a web framework | Not tried |
 
 ## Open questions
@@ -198,7 +199,7 @@ As of 2026-12-16:
 4. ~~**A queue bound and its value.**~~ Decided on 2026-12-16: 16 waiting calls, refused with a tool error. The 503 is kept for the bound on open requests.
 5. **Where the token comes from for a deployment with several.** One token per deployment is enough for the first user. A list of tokens, so one can be rotated without downtime, is a small change if someone needs it.
 6. ~~**A published schema for `/healthz`.**~~ Decided on 2026-12-16: `/healthz` answers `{"ok":true}` and no version, so a probe learns nothing it can use against the server. The version is in the server info an authenticated client receives.
-7. **A second package entry.** How a framework route imports the guarded `fetch`: a subpath export of `@iksnerd/blazon`, or a small separate package. The first keeps one version number and one release; the second keeps the framework's dependencies out of the main package. Decide before the route is built.
+7. ~~**A second package entry.**~~ Decided on 2026-12-16: a subpath export, `@iksnerd/blazon/mcp`, which keeps one version number and one release. The entry imports no framework.
 8. **`blazon dev --mcp` and the dev server's port.** Should the listener pick a free port and print it, or take `--mcp-port`? A fixed default would collide with a second dev server on the same machine.
 
 ## References

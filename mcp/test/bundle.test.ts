@@ -62,7 +62,8 @@ describe('the built blazon-mcp file', () => {
     const text = fs.readFileSync(built, 'utf8');
     expect(text.startsWith('#!/usr/bin/env node\n')).toBe(true);
     expect(fs.statSync(built).mode & 0o111).not.toBe(0);
-    expect(fs.readdirSync(path.dirname(built))).toEqual(['index.js']);
+    // The bin is one file; the in-process entry is one more file and its declarations. Nothing else, no chunk and no map.
+    expect(fs.readdirSync(path.dirname(built)).sort()).toEqual(['handler.d.ts', 'handler.js', 'index.js']);
     expect(text).not.toContain('sourceMappingURL');
     const imports = [...text.matchAll(/^import .* from "([^"]+)";$/gm)].map((m) => m[1]);
     expect(imports.length).toBeGreaterThan(0);
@@ -72,6 +73,16 @@ describe('the built blazon-mcp file', () => {
 
   it('is the same bytes from two builds', () => {
     expect(fs.readFileSync(built).equals(fs.readFileSync(second))).toBe(true);
+  });
+
+  it('builds the in-process entry handler.js the same way, with no import it cannot resolve and no folder of this machine', () => {
+    const handler = (name: string) => path.join(path.dirname(name), 'handler.js');
+    const text = fs.readFileSync(handler(built), 'utf8');
+    expect(fs.readFileSync(handler(built)).equals(fs.readFileSync(handler(second)))).toBe(true);
+    expect(text).not.toMatch(/^#!/);
+    expect(text).toContain('createBrandMcp');
+    for (const [, spec] of text.matchAll(/^import .*? from ["']([^"']+)["']/gm)) expect(spec).toMatch(/^node:/);
+    for (const needle of [REPO, os.homedir(), '/Users/']) expect(text).not.toContain(needle);
   });
 
   it('says what it bundles with --version', () => {

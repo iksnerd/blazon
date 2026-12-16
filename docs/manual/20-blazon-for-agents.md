@@ -162,6 +162,34 @@ The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an 
 
 The server checks the `Host` header on every request and the `Origin` header on `/mcp`, answers 413 for a body over 1 MB, and answers 503 above 32 requests in flight. `GET /healthz` answers `{"ok":true}` with no token and no version. Over HTTP the two resources are cut to the same size limit as the tools. A client that disconnects stops its blazon command unless another caller shares the answer, and more than 16 calls waiting for a free slot get a tool error asking the caller to try again. The repository holds an example Dockerfile for a deployment, `examples/mcp-container/Dockerfile`.
 
+## In a web framework route
+
+A framework route can serve the server in its own process, with no listener of its own. `@iksnerd/blazon/mcp` exports `createBrandMcp`, which returns a web-standard `fetch(request)` with the same checks as `blazon-mcp --http`: the token, the `Host` check, the size limit and the bound on open requests. A route is never served open, so `token` and `allowedHosts` are required, and the function reads no environment variable itself.
+
+```ts
+// app/mcp/route.ts, in a Next.js app
+import path from 'node:path';
+import { createBrandMcp } from '@iksnerd/blazon/mcp';
+
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+
+const mcp = createBrandMcp({
+  brand: path.join(process.cwd(), 'brand'),
+  token: process.env.BRAND_MCP_TOKEN!,
+  allowedHosts: ['brand.acme.example'],
+});
+
+export const POST = (request: Request) => mcp.fetch(request);
+export const GET = (request: Request) => mcp.fetch(request);
+```
+
+This has been run in a test, not on a hosting platform. Three things must hold there, and each is checked on the platform before you rely on it:
+
+- The function may start a process, because every tool call runs the blazon command line.
+- The brand sources and the `@iksnerd/blazon` package are in the function's bundle. On Vercel, name them in `outputFileTracingIncludes`.
+- A tool call is stopped after 30 seconds, so the route's `maxDuration` must be higher.
+
 ## What is not built
 
 There is no separate npm package: the server ships inside `@iksnerd/blazon`. The server has no sign-in: HTTP uses one shared token, and OAuth is not built. No tool writes, builds or runs a plugin. A list has no paging: it is cut to whole items and says how many were left out. An `offset` argument is proposed, not built.

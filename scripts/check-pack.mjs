@@ -22,6 +22,8 @@ export function requiredFiles(pluginNames) {
     'dist/ui/index.html',
     'dist/ui/assets/geist-OFL.txt',
     'mcp/dist/index.js',
+    'mcp/dist/handler.js',
+    'mcp/dist/handler.d.ts',
     'template/blazon.json',
     'THIRD-PARTY-NOTICES.md',
     'CHANGELOG.md',

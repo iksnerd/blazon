@@ -14,7 +14,7 @@ const SCRIPT = path.join(ROOT_DIR, 'scripts/check-pack.mjs');
 /** A package folder with one plugin, holding the files `present` names (relative paths) and nothing else. */
 function pkg(
   present: (name: string) => string[],
-  listed: string[] = ['dist', 'bin', 'plugins', 'template', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md', 'mcp/dist/index.js'],
+  listed: string[] = ['dist', 'bin', 'plugins', 'template', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md', 'mcp/dist/index.js', 'mcp/dist/handler.js', 'mcp/dist/handler.d.ts'],
 ): string {
   const dir = tempDir('blazon-check-pack-');
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'x', version: '1.0.0', files: listed }));
@@ -40,6 +40,8 @@ describe('which files the package must hold', () => {
       'plugins/shipped.lock',
       'plugins/acme.two/bin/blazon-acme.two.🔌',
       'mcp/dist/index.js',
+      'mcp/dist/handler.js',
+      'mcp/dist/handler.d.ts',
       'CHANGELOG.md',
     ]) {
       expect(required).toContain(file);
@@ -118,7 +120,7 @@ describe('a path the manifest lists and the package does not hold', () => {
   it('fails the check of a tree whose `files` lists a folder it does not ship', () => {
     const dir = pkg(
       (name) => requiredFiles(name === undefined ? [] : [name]),
-      ['dist', 'bin', 'plugins', 'template', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md', 'mcp/dist/index.js', 'extras'],
+      ['dist', 'bin', 'plugins', 'template', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md', 'mcp/dist/index.js', 'mcp/dist/handler.js', 'mcp/dist/handler.d.ts', 'extras'],
     );
     const result = check(dir);
     expect(result.status).toBe(1);

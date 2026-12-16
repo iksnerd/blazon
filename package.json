@@ -16,6 +16,11 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./mcp": {
+      "types": "./mcp/dist/handler.d.ts",
+      "import": "./mcp/dist/handler.js",
+      "default": "./mcp/dist/handler.js"
+    },
     "./package.json": "./package.json"
   },
   "engines": {
@@ -25,6 +30,8 @@
     "dist",
     "bin",
     "mcp/dist/index.js",
+    "mcp/dist/handler.js",
+    "mcp/dist/handler.d.ts",
     "plugins",
     "skills",
     "docs/manual",
