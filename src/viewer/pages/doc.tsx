@@ -157,7 +157,8 @@ function DocBody({ html, data, print = false }: { html: string; data: BlazonData
             key={`${i}-${j}`}
             data-print-split=""
             dangerouslySetInnerHTML={{
-              __html: badgeColorCodes(linkTokenPaths(linkDocPages(print ? alignNumericColumns(piece.html) : scrollTables(alignNumericColumns(piece.html)), data), data)),
+              // The print step turns a link to a page file (`03-color.md`) into ", p. N" and a PDF link, and it can only read the file name: the route `linkDocPages` writes for the web book has none, so the print book keeps the link as written
+              __html: badgeColorCodes(linkTokenPaths(print ? alignNumericColumns(piece.html) : linkDocPages(scrollTables(alignNumericColumns(piece.html)), data), data)),
             }}
           />,
         );

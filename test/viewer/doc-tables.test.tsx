@@ -88,3 +88,30 @@ describe('scrollTables', () => {
     expect(scrollTables('<p>no table</p>')).toBe('<p>no table</p>');
   });
 });
+
+describe('links to other pages', () => {
+  const link = (print: boolean) => {
+    const doc: DocItem = {
+      slug: 'guide',
+      filePath: 'docs/guide.md',
+      title: 'Guide',
+      order: 99,
+      meta: {},
+      sections: [],
+      markdown: '',
+      html: '<p>See <a href="03-color.md">Color</a>.</p>',
+    };
+    return render(<DocPage data={data} doc={doc} mode="light" print={print} />)
+      .container.querySelector('p a')!
+      .getAttribute('href');
+  };
+
+  // The print step reads the file name to write "see Color, p. 118" and the PDF link: 0.16.9 gave it a web route, and 24 references became 1
+  it('keep the file name in the print book, so the print step can number them', () => {
+    expect(link(true)).toBe('03-color.md');
+  });
+
+  it('become the page route in the web book', () => {
+    expect(link(false)).toBe('#doc/color');
+  });
+});
