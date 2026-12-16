@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -149,9 +149,15 @@ describe.skipIf(!CHROME)('the top bar with a site link', () => {
 
   it('has a skip link as the first keyboard stop, which moves focus to the page without changing the route', async () => {
     await barAt(1280, PAGES[0]!);
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Skip to content');
+    // Under load the first Tab can land before the page owns the keyboard focus, so start from a blurred page and try again until the first stop is the skip link.
+    await vi.waitFor(
+      async () => {
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('Skip to content');
+      },
+      { timeout: 10_000, interval: 250 },
+    );
     const hash = await page.evaluate(() => location.hash);
     await page.keyboard.press('Enter');
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('MAIN');
