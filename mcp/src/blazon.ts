@@ -65,7 +65,8 @@ export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return { ...kept, NO_COLOR: '1' };
 }
 
-export const USAGE = 'Usage: blazon-mcp [--brand <folder>] [--http [--port <n>] [--host <addr>] [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth]]';
+export const USAGE =
+  'Usage: blazon-mcp [--brand <folder>] [--http [--port <n>] [--host <addr>] [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth] [--legacy <stateless|reject>]]';
 
 const OPTIONS = {
   brand: { type: 'string' },
@@ -75,6 +76,7 @@ const OPTIONS = {
   'allowed-host': { type: 'string', multiple: true },
   'allowed-origin': { type: 'string', multiple: true },
   'no-auth': { type: 'boolean' },
+  legacy: { type: 'string' },
 } as const;
 
 const VALUE_NAMES: Record<string, string> = {
@@ -83,6 +85,7 @@ const VALUE_NAMES: Record<string, string> = {
   '--host': 'an address',
   '--allowed-host': 'a host name',
   '--allowed-origin': 'an origin',
+  '--legacy': 'stateless or reject',
 };
 
 function parseFlags(argv: string[]) {
@@ -112,6 +115,7 @@ export interface HttpFlags {
   allowedHosts: string[];
   allowedOrigins: string[];
   noAuth: boolean;
+  legacy: 'stateless' | 'reject';
 }
 
 export const DEFAULT_HTTP_PORT = 8081;
@@ -121,7 +125,7 @@ export const DEFAULT_HTTP_HOST = '127.0.0.1';
 export function httpFlagsFrom(argv: string[]): HttpFlags | undefined {
   const flags = parseFlags(argv);
   if (!flags.http) {
-    const stray = (['port', 'host', 'allowed-host', 'allowed-origin', 'no-auth'] as const).find((name) => flags[name] !== undefined);
+    const stray = (['port', 'host', 'allowed-host', 'allowed-origin', 'no-auth', 'legacy'] as const).find((name) => flags[name] !== undefined);
     if (stray) throw new Error(`--${stray} only applies with --http.`);
     return undefined;
   }
@@ -131,12 +135,14 @@ export function httpFlagsFrom(argv: string[]): HttpFlags | undefined {
     if (!/^\d+$/.test(flags.port) || port > 65535) throw new Error('--port needs a number from 0 to 65535.');
   }
   if (flags.host === '' || flags.host?.startsWith('--')) throw new Error('--host needs an address.');
+  if (flags.legacy !== undefined && flags.legacy !== 'stateless' && flags.legacy !== 'reject') throw new Error('--legacy needs stateless or reject.');
   return {
     port,
     host: flags.host ?? DEFAULT_HTTP_HOST,
     allowedHosts: flags['allowed-host'] ?? [],
     allowedOrigins: flags['allowed-origin'] ?? [],
     noAuth: flags['no-auth'] ?? false,
+    legacy: flags.legacy ?? 'stateless',
   };
 }
 

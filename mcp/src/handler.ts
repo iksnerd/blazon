@@ -14,12 +14,16 @@ export interface BrandMcpOptions {
   brand: string;
   /** The shared bearer token. A route is never served open, so it is required. Read it from your platform's secret store. */
   token: string;
+  /** The token being retired. A request that carries it is accepted as well as `token`, so you can rotate without downtime. It must differ from `token`. */
+  previousToken?: string;
   /** The host names the route is served under. A request with another Host is refused with 403. */
   allowedHosts: string[];
   /** Origins a browser client may send. By default none is allowed, and requests without an Origin pass. */
   allowedOrigins?: string[];
   /** The blazon program. Default: the one inside this package. */
   blazonBin?: string;
+  /** What a client from before MCP revision 2026-07-28 gets: `stateless` serves it, `reject` answers with an unsupported-version error. Default `stateless`. */
+  legacy?: 'stateless' | 'reject';
   /** One line per request: method, path, status, time and tool name. Never the token or the body. */
   log?: (line: string) => void;
 }
@@ -45,8 +49,10 @@ export function createBrandMcp(options: BrandMcpOptions): BrandMcp {
   const guarded = createGuardedHandler({
     createServer: () => createServer(target, runner, { resourceLimit: MAX_TEXT }),
     token: options.token,
+    previousToken: options.previousToken,
     allowedHosts: options.allowedHosts,
     allowedOrigins: options.allowedOrigins,
+    legacy: options.legacy,
     loopback: false,
     log: options.log,
   });

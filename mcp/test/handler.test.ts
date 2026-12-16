@@ -59,6 +59,18 @@ function behaviour(label: string, load: () => Promise<Create>, ready: () => bool
       expect(() => create({ brand, token: TOKEN, allowedHosts: [] })).toThrow(/allowedHosts/);
     });
 
+    it('accepts the previous token as well as the current one', async () => {
+      const route = await make({ previousToken: 'Acme-previous-token-456' });
+      expect((await route.fetch(request())).status).toBe(200);
+      expect((await route.fetch(request({ token: 'Acme-previous-token-456' }))).status).toBe(200);
+      expect((await route.fetch(request({ token: 'Acme-third-token-789' }))).status).toBe(401);
+    });
+
+    it('refuses a previous token equal to the token', async () => {
+      const create = await load();
+      expect(() => create({ brand, token: TOKEN, previousToken: TOKEN, allowedHosts: [HOST] })).toThrow(/previous/i);
+    });
+
     it('answers 401 without the token and 403 for a host that is not listed', async () => {
       const route = await make();
       expect((await route.fetch(request({ token: null }))).status).toBe(401);

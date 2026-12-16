@@ -14,9 +14,11 @@ export interface HttpServerOptions {
   /** 0 picks a free port. */
   port: number;
   token?: string;
+  previousToken?: string;
   noAuth?: boolean;
   allowedHosts?: string[];
   allowedOrigins?: string[];
+  legacy?: 'stateless' | 'reject';
   /** One line per request. */
   log?: (line: string) => void;
 }
@@ -65,9 +67,11 @@ export async function startHttpServer(options: HttpServerOptions): Promise<HttpS
   const guarded = createGuardedHandler({
     createServer: () => createServer(options.target, runner, { resourceLimit: MAX_TEXT }),
     token: options.token,
+    previousToken: options.previousToken,
     noAuth: options.noAuth,
     allowedHosts: options.allowedHosts,
     allowedOrigins: options.allowedOrigins,
+    legacy: options.legacy,
     loopback: LOOPBACK_HOSTS.has(options.host),
     log: options.log,
   });

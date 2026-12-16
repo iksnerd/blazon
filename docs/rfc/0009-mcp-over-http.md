@@ -1,11 +1,11 @@
 # RFC 0009: The brand MCP server over HTTP
 
-Status: draft 1, nothing implemented · Scope: how `blazon-mcp` is served to clients that connect to a URL instead of starting a process, which SDK and protocol revision it follows, and what protects it
+Status: implemented in 0.17.0 and later, except what the Status table lists as not built or not tried · Scope: how `blazon-mcp` is served to clients that connect to a URL instead of starting a process, which SDK and protocol revision it follows, and what protects it
 Numbering: blazon RFCs, starting at 0001. Builds on [RFC 0001](0001-data-model.md) (the data model, whose `brand.json` the tools read). The server itself is described in `mcp/README.md` and in the manual's chapter 20.
 
 ## Summary
 
-`blazon-mcp` answers a coding agent's questions about a brand as read-only tool calls. It speaks stdio only, so a client has to start it on the machine that holds the brand folder. A team that deploys its brand book wants a client to connect to a URL instead. This RFC proposes:
+`blazon-mcp` answers a coding agent's questions about a brand as read-only tool calls. Before this RFC it spoke stdio only, so a client had to start it on the machine that holds the brand folder. A team that deploys its brand book wants a client to connect to a URL instead. This RFC proposes:
 
 1. **Move the server to the official TypeScript SDK v2** (`@modelcontextprotocol/server`), which implements the MCP revision **2026-07-28**. The server pins `@modelcontextprotocol/sdk` 1.32.2 today, the v1 line, which has no stateless HTTP entry for that revision.
 2. **Add an HTTP mode to the same program**: `blazon-mcp --http`, built on the SDK's `createMcpHandler`, stateless, one fresh server instance per request, bound to loopback unless told otherwise.
@@ -60,6 +60,7 @@ The HTTP mode is a flag of the existing program, so there is one bundle and one 
 ```
 blazon-mcp --brand <dir> --http [--port 8081] [--host 127.0.0.1]
            [--allowed-host <name>]... [--allowed-origin <origin>]... [--no-auth]
+           [--legacy <stateless|reject>]
 ```
 
 | Part | Rule |
@@ -67,7 +68,7 @@ blazon-mcp --brand <dir> --http [--port 8081] [--host 127.0.0.1]
 | Endpoint | `POST /mcp`. Any other method on `/mcp`, `OPTIONS` included, answers 405: there is no CORS, so a browser client is not supported (section 4). `GET /healthz` answers 200 with `{"ok":true}` and nothing else, no version, and needs no token |
 | Bind | `127.0.0.1` by default. A `--host` that is not a loopback address MUST come with at least one `--allowed-host`, and the server refuses to start without it. `--allowed-host` is also accepted on a loopback bind, for a reverse proxy that forwards the public name |
 | Instances | The SDK calls the factory once per request. The server MUST build the tool list and the runner once at start, and the factory MUST only wrap them. In particular the runner's limit of 2 commands at once and its 2-second answer reuse live in the process, so they hold across requests and across clients. The factory MUST NOT set `onclose` on the instance it returns: the stdio entry stops the process when its one instance closes, and per-request instances close all the time. The server advertises `tools.listChanged: false` |
-| Protocol | The SDK default: 2026-07-28, and a 2025-era client served statelessly from the same factory (`legacy: 'stateless'`). Every tool is read-only and independent, so a client that expects a session loses nothing. `--legacy reject` is not proposed; see open question 2 |
+| Protocol | The SDK default: 2026-07-28, and a 2025-era client served statelessly from the same factory (`legacy: 'stateless'`). Every tool is read-only and independent, so a client that expects a session loses nothing. `--legacy reject` answers such a client with the SDK's unsupported-version error, for a deployment that serves only the tested revision (open question 2) |
 | Response shape | The SDK default (a JSON body, upgraded to SSE only when a handler sends progress). No tool sends progress today |
 | Body | A request body over 1 MB is refused with 413 before it is read in full, after the `Host`, `Origin` and token checks |
 | Streams | The list never changes, so no client has a reason to hold a stream open. The server MUST bound the open connections, and answers 503 above the bound (proposed: 32) |
@@ -78,10 +79,10 @@ blazon-mcp --brand <dir> --http [--port 8081] [--host 127.0.0.1]
 
 ### 3. Authentication
 
-**Proposed:** a shared bearer token, refused-to-start without one, and nothing wider.
+A shared bearer token, refused-to-start without one, and nothing wider. Built: `mcp/src/http/guard.ts`.
 
-- The token comes from the environment variable `MCP_SERVER_TOKEN` and never from an argument, so it is not in a process listing or a shell history. The name is deliberately outside the `BLAZON_*` family, which the server hands to every blazon child (`ENV_ALLOWED` in `mcp/src/blazon.ts`); the server also deletes the variable from `process.env` once it has read it, and a test searches a child's environment for the token. An unset or empty variable is a start-up error, unless `--no-auth` is given **and** the bind is loopback **and** no `--allowed-host` or `--allowed-origin` is set. Any other `--no-auth` is refused, because a reverse proxy that rewrites `Host` to the upstream's would otherwise turn an unauthenticated loopback server into a public one.
-- The check is `requireBearerAuth` from the SDK, with a verifier that hashes the presented and the configured token and compares the digests in constant time (`timingSafeEqual` throws on unequal lengths), and returns an `AuthInfo` with a fixed client id, the scope `mcp` and an `expiresAt` set to now plus a short interval on every request (the SDK answers 401 for a token whose `expiresAt` is unset, and a fixed value would expire for everyone). A missing or wrong token answers 401 with a `WWW-Authenticate: Bearer` challenge; the body names no part of the expected token.
+- The token comes from the environment variable `MCP_SERVER_TOKEN` and never from an argument, so it is not in a process listing or a shell history. The name is deliberately outside the `BLAZON_*` family, which the server hands to every blazon child (`ENV_ALLOWED` in `mcp/src/blazon.ts`); the server also deletes the variable from `process.env` once it has read it, and a test searches a child's environment for the token. A second variable, `MCP_SERVER_TOKEN_PREVIOUS`, is read and removed the same way, so one token can be rotated without downtime (open question 5): a request is accepted when it carries either, and the server refuses to start with a previous token and no current one, or with two equal tokens. The previous token never makes `--no-auth` legal. An unset or empty variable is a start-up error, unless `--no-auth` is given **and** the bind is loopback **and** no `--allowed-host` or `--allowed-origin` is set. Any other `--no-auth` is refused, because a reverse proxy that rewrites `Host` to the upstream's would otherwise turn an unauthenticated loopback server into a public one.
+- The check is `requireBearerAuth` from the SDK, with a verifier that hashes the presented token and each configured token and compares the digests in constant time (`timingSafeEqual` throws on unequal lengths); it compares every digest and does not stop at the first match, and returns an `AuthInfo` with a fixed client id, the scope `mcp` and an `expiresAt` set to now plus a short interval on every request (the SDK answers 401 for a token whose `expiresAt` is unset, and a fixed value would expire for everyone). A missing or wrong token answers 401 with a `WWW-Authenticate: Bearer` challenge; the body names no part of the expected token.
 - A token is read from the `Authorization` header only. It is never accepted in the URL or the body, and never written to a log, an error message or a finding.
 - This is not the OAuth flow the specification describes for public servers. A client that can only discover and run OAuth cannot use it; a client that lets the user set a header can (`claude mcp add --transport http <name> <url> --header "Authorization: Bearer ..."` is the documented shape for Claude Code, to be confirmed against its current docs when this is built). The verifier is a single function in the SDK, so a deployment that needs real sign-in replaces it with a JWT or introspection check without changing the rest. Blazon does not become an authorization server and does not ship an identity provider.
 - A token proves a caller may read the brand the server holds. It does not name a person. If a deployment needs to know who asked, it needs the OAuth step, and that is a different RFC.
@@ -185,6 +186,7 @@ As of 2026-12-16:
 |---|---|
 | Stdio server on `@modelcontextprotocol/server` 2.5.0, tested with a client on 2026-07-28 | Built, in `mcp/` (`mcp/test/server-modern.test.ts`) |
 | `blazon-mcp --http`, the token, the `Host` and `Origin` checks, `/healthz`, body cap, open-request bound | Built: `mcp/src/http/guard.ts`, `mcp/src/http/serve.ts` |
+| A second token for rotation (`MCP_SERVER_TOKEN_PREVIOUS`, `previousToken`) and `--legacy <stateless\|reject>` (`legacy`) | Built: `mcp/src/http/guard.ts` |
 | Cancellation on disconnect, bound on waiting calls, resource cut over HTTP | Built: `mcp/src/blazon.ts`, `mcp/src/server.ts` |
 | Container image | Built as an example, checked by `scripts/smoke-container.mjs`: `examples/mcp-container/Dockerfile` |
 | Package entry `@iksnerd/blazon/mcp` (`createBrandMcp`) | Built: `mcp/src/handler.ts`, `mcp/dist/handler.js`. Not tried on a hosting platform |
@@ -194,10 +196,10 @@ As of 2026-12-16:
 ## Open questions
 
 1. ~~**How large is the migration?**~~ Decided on 2026-12-16: the codemod made 6 changes in two files, and the repository's own tooling and 14 tests need hand changes (section 1). The migration ships alone, as a stdio-only release, before the HTTP mode.
-2. **Legacy clients over HTTP.** The SDK default serves a 2025-era client statelessly. Should the HTTP mode instead answer them with the unsupported-version error (`legacy: 'reject'`), so a deployment never serves a revision nobody tests? The tools are read-only, so serving them costs little; the cost is a second revision in the test matrix.
+2. ~~**Legacy clients over HTTP.**~~ Decided on 2026-12-16: the default stays `legacy: 'stateless'`, so a 2025-era client is served. `--legacy reject` (option `legacy` of `createBrandMcp`) answers such a client with the SDK's unsupported-version error, for a deployment that serves only the revision that is tested. Original question: should the HTTP mode answer them with the unsupported-version error, so a deployment never serves a revision nobody tests? The tools are read-only, so serving them costs little; the cost is a second revision in the test matrix.
 3. **Serverless mount.** Can the server run inside a Node function on the platform the project website uses (brand sources and the blazon program in the bundle, a spawn allowed, a cold start under the limit)? A prototype answers it; this RFC does not assume it.
 4. ~~**A queue bound and its value.**~~ Decided on 2026-12-16: 16 waiting calls, refused with a tool error. The 503 is kept for the bound on open requests.
-5. **Where the token comes from for a deployment with several.** One token per deployment is enough for the first user. A list of tokens, so one can be rotated without downtime, is a small change if someone needs it.
+5. ~~**Where the token comes from for a deployment with several.**~~ Decided on 2026-12-16: accept two, the current token in `MCP_SERVER_TOKEN` and the one being retired in `MCP_SERVER_TOKEN_PREVIOUS` (option `previousToken`), not a list. Rotation is four steps: set both, redeploy, move the clients, drop the previous token at the next deploy. Original question: a list of tokens, so one can be rotated without downtime, is a small change if someone needs it.
 6. ~~**A published schema for `/healthz`.**~~ Decided on 2026-12-16: `/healthz` answers `{"ok":true}` and no version, so a probe learns nothing it can use against the server. The version is in the server info an authenticated client receives.
 7. ~~**A second package entry.**~~ Decided on 2026-12-16: a subpath export, `@iksnerd/blazon/mcp`, which keeps one version number and one release. The entry imports no framework.
 8. ~~**`blazon dev --mcp` and the dev server's port.**~~ Decided on 2026-12-16: a free port by default, printed on the `MCP:` line, and `--mcp-port <n>` for a fixed one. Original question: Should the listener pick a free port and print it, or take `--mcp-port`? A fixed default would collide with a second dev server on the same machine.

@@ -14,6 +14,7 @@ import { blazonFromSource, fakeBlazon, structured } from './support.js';
 // Fake blazon programs are held on a file the test writes, never on a timer.
 
 const TOKEN = 'Acme-secret-token-123';
+const PREVIOUS = 'Acme-previous-token-456';
 const MODERN = '2026-07-28';
 
 let run: string;
@@ -188,7 +189,7 @@ describe('blazon-mcp --http, the built program', () => {
 
   it('never shows the token on standard error, in a response, or in a blazon child environment', async () => {
     const dump = path.join(tempDir('blazon-mcp-listener-env-'), 'env.txt');
-    const server = await startHttp({ BLAZON_BIN: recordingBlazon(dump), MCP_SERVER_TOKEN: TOKEN });
+    const server = await startHttp({ BLAZON_BIN: recordingBlazon(dump), MCP_SERVER_TOKEN: TOKEN, MCP_SERVER_TOKEN_PREVIOUS: PREVIOUS });
     const bodies: string[] = [];
     for (const init of [
       { token: null },
@@ -206,9 +207,24 @@ describe('blazon-mcp --http, the built program', () => {
     expect(fs.readFileSync(dump, 'utf8')).toMatch(/^NO_COLOR=1$/m);
     expect(fs.readFileSync(dump, 'utf8')).not.toContain(TOKEN);
     expect(fs.readFileSync(dump, 'utf8')).not.toContain('MCP_SERVER_TOKEN');
+    expect(fs.readFileSync(dump, 'utf8')).not.toContain(PREVIOUS);
     expect(bodies.join('\n')).not.toContain(TOKEN);
+    expect(bodies.join('\n')).not.toContain(PREVIOUS);
     expect(server.stderr()).not.toContain(TOKEN);
+    expect(server.stderr()).not.toContain(PREVIOUS);
     expect(server.stderr()).toMatch(/POST \/mcp 401 \d+ms/);
+  }, 60_000);
+
+  it('accepts the previous token over the real listener, and refuses a third', async () => {
+    const server = await startHttp({ BLAZON_BIN: source, MCP_SERVER_TOKEN: TOKEN, MCP_SERVER_TOKEN_PREVIOUS: PREVIOUS });
+    expect((await send(server.port, { token: PREVIOUS }).result).status).toBe(200);
+    expect((await send(server.port, { token: TOKEN }).result).status).toBe(200);
+    expect((await send(server.port, { token: 'Acme-third-token-789' }).result).status).toBe(401);
+  }, 60_000);
+
+  it('serves with --legacy reject', async () => {
+    const server = await startHttp({ BLAZON_BIN: source, MCP_SERVER_TOKEN: TOKEN }, ['--legacy', 'reject']);
+    expect((await send(server.port).result).status).toBe(200);
   }, 60_000);
 
   it('answers 403 for a Host that is not listed', async () => {
@@ -274,6 +290,18 @@ describe('blazon-mcp --http start-up refusals', () => {
 
   it('refuses a bind that is not loopback with no --allowed-host', async () => {
     await refuses(['--http', '--port', '0', '--host', '0.0.0.0'], { MCP_SERVER_TOKEN: TOKEN }, /^blazon-mcp: .*allowedHosts/m);
+  }, 30_000);
+
+  it('refuses a previous token with no current token, and one equal to it', async () => {
+    await refuses(['--http', '--port', '0'], { MCP_SERVER_TOKEN_PREVIOUS: PREVIOUS }, /^blazon-mcp: .*previous/im);
+    await refuses(['--http', '--port', '0', '--no-auth'], { MCP_SERVER_TOKEN_PREVIOUS: PREVIOUS }, /^blazon-mcp: .*previous/im);
+    await refuses(['--http', '--port', '0'], { MCP_SERVER_TOKEN: TOKEN, MCP_SERVER_TOKEN_PREVIOUS: TOKEN }, /^blazon-mcp: .*previous/im);
+  }, 30_000);
+
+  it('refuses --legacy with another value, and without --http', async () => {
+    await refuses(['--http', '--port', '0', '--legacy', 'x'], { MCP_SERVER_TOKEN: TOKEN }, /^blazon-mcp: --legacy needs stateless or reject\.$/m);
+    await refuses(['--http', '--port', '0', '--legacy'], { MCP_SERVER_TOKEN: TOKEN }, /^blazon-mcp: --legacy needs/m);
+    await refuses(['--legacy', 'reject'], { MCP_SERVER_TOKEN: TOKEN }, /^blazon-mcp: --legacy only applies with --http\.$/m);
   }, 30_000);
 
   it('refuses the HTTP flags without --http', async () => {

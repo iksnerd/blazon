@@ -62,8 +62,16 @@ Over stdio the resources are not cut to the size limit; over HTTP they are. A wa
 | `--allowed-host <name>` | a host name clients use to reach the server; repeat for several. Required with a bind that is not loopback |
 | `--allowed-origin <origin>` | an Origin a browser client may send; repeat for several |
 | `--no-auth` | serve with no token. Only on a loopback bind, and not with an allow-list |
+| `--legacy <stateless\|reject>` | what a client from before revision 2026-07-28 gets. `stateless` (default) serves it; `reject` answers with the unsupported-version error, so the server serves only the revision that is tested |
 
 The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an argument. The server reads it once and removes it from its own environment, so no blazon child sees it. Without a token the server refuses to start unless `--no-auth` is set. Clients send `Authorization: Bearer <token>`.
+
+To rotate the token without downtime, the server accepts a second one, `MCP_SERVER_TOKEN_PREVIOUS`, read and removed the same way. A request passes with either. The server refuses to start with a previous token and no current one, or with two equal tokens, and `--no-auth` is never allowed because of it.
+
+1. Set the new token as `MCP_SERVER_TOKEN` and the old one as `MCP_SERVER_TOKEN_PREVIOUS`.
+2. Redeploy.
+3. Move the clients to the new token.
+4. Remove `MCP_SERVER_TOKEN_PREVIOUS` at the next deploy.
 
 `BLAZON_MCP_PARENT_PID`: the server exits when that process is gone; `blazon dev --mcp` sets it.
 
@@ -71,7 +79,7 @@ The server checks the `Host` header on every request and the `Origin` header on 
 
 ## In a web framework route
 
-`import { createBrandMcp } from '@iksnerd/blazon/mcp'` gives a `fetch(request)` with the guard of `--http`, for a route that serves the server in its own process. It needs `brand`, `token` and `allowedHosts`. It has been run in a test, not on a hosting platform: the function must be allowed to start a process, the brand sources and the package must be in its bundle, and its time limit must be above the 30 seconds a tool call may take. The manual's chapter 20 has an example.
+`import { createBrandMcp } from '@iksnerd/blazon/mcp'` gives a `fetch(request)` with the guard of `--http`, for a route that serves the server in its own process. It needs `brand`, `token` and `allowedHosts`. `previousToken` accepts a second token while you rotate, and `legacy` (`'stateless'` or `'reject'`) is the `--legacy` flag. It has been run in a test, not on a hosting platform: the function must be allowed to start a process, the brand sources and the package must be in its bundle, and its time limit must be above the 30 seconds a tool call may take. The manual's chapter 20 has an example.
 
 ## Not built
 

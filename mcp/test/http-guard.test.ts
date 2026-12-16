@@ -8,7 +8,9 @@ import { tempDir } from '../../test/support/project.js';
 import { fakeBlazon, installed, loadServer } from './support.js';
 
 const TOKEN = 'Acme-secret-token-123';
+const PREVIOUS = 'Acme-previous-token-456';
 const MODERN = '2026-07-28';
+const LEGACY = '2025-11-25';
 const HOST = 'localhost:8081';
 
 type Guarded = { fetch: (request: Request) => Promise<Response>; close: () => Promise<void> };
@@ -116,6 +118,33 @@ describe.skipIf(!installed)('the guarded handler', () => {
       }
     });
 
+    it('accepts the current token and the previous token, and refuses a third', async () => {
+      const guarded = await guard({ previousToken: PREVIOUS });
+      expect((await guarded.fetch(request({ token: TOKEN }))).status).toBe(200);
+      expect((await guarded.fetch(request({ token: PREVIOUS }))).status).toBe(200);
+      expect((await guarded.fetch(request({ token: 'Acme-third-token-789' }))).status).toBe(401);
+      expect((await guarded.fetch(request({ token: `${PREVIOUS}x` }))).status).toBe(401);
+    });
+
+    it('refuses the previous token when none is configured', async () => {
+      const guarded = await guard();
+      expect((await guarded.fetch(request({ token: PREVIOUS }))).status).toBe(401);
+    });
+
+    it('never puts either token in a 401 body, a challenge or a log line', async () => {
+      const guarded = await guard({ previousToken: PREVIOUS });
+      const seen: string[] = [];
+      for (const token of [null, 'Acme-third-token-789']) {
+        const response = await guarded.fetch(request({ token }));
+        expect(response.status).toBe(401);
+        seen.push(await response.text(), ...[...response.headers.values()]);
+      }
+      const everything = [...seen, ...logs].join('\n');
+      expect(logs.length).toBeGreaterThan(0);
+      expect(everything).not.toContain(TOKEN);
+      expect(everything).not.toContain(PREVIOUS);
+    });
+
     it('answers 401 for a token that differs only in length or in the last character', async () => {
       const guarded = await guard();
       for (const token of [TOKEN.slice(0, -1), `${TOKEN}x`, `${TOKEN.slice(0, -1)}4`, '']) {
@@ -218,6 +247,15 @@ describe.skipIf(!installed)('the guarded handler', () => {
       await expect(build({ noAuth: true, loopback: false, allowedHosts: ['brand.acme.example'] })).rejects.toThrow(/--no-auth/);
     });
 
+    it('refuses a previous token with no current token', async () => {
+      await expect(build({ token: undefined, previousToken: PREVIOUS })).rejects.toThrow(/previous/i);
+      await expect(build({ token: undefined, noAuth: true, previousToken: PREVIOUS })).rejects.toThrow(/previous/i);
+    });
+
+    it('refuses a previous token equal to the current one', async () => {
+      await expect(build({ token: TOKEN, previousToken: TOKEN })).rejects.toThrow(/previous.*(differ|same|equal)/i);
+    });
+
     it('refuses noAuth on a bind that is not loopback', async () => {
       await expect(build({ noAuth: true, loopback: false, allowedHosts: ['brand.acme.example'] })).rejects.toThrow(/loopback/);
     });
@@ -236,6 +274,39 @@ describe.skipIf(!installed)('the guarded handler', () => {
       const guarded = await guard({ token: undefined, noAuth: true });
       const response = await guarded.fetch(request({ token: null }));
       expect(response.status).toBe(200);
+    });
+  });
+
+  describe('legacy clients', () => {
+    // A client of revision 2025-11-25 opens with `initialize` and sends no per-request envelope.
+    const legacyInitialize = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: LEGACY, capabilities: {}, clientInfo: { name: 'test', version: '0.0.0' } },
+    });
+    const legacyRequest = () => request({ body: legacyInitialize, headers: { 'mcp-protocol-version': LEGACY } });
+
+    it('serves a client from before 2026-07-28 by default', async () => {
+      const guarded = await guard();
+      const response = await guarded.fetch(legacyRequest());
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain('"serverInfo"');
+    });
+
+    it('serves it with legacy stateless', async () => {
+      const guarded = await guard({ legacy: 'stateless' });
+      expect((await guarded.fetch(legacyRequest())).status).toBe(200);
+    });
+
+    it('answers it with an error and no server info with legacy reject, and still serves a current client', async () => {
+      const guarded = await guard({ legacy: 'reject' });
+      const response = await guarded.fetch(legacyRequest());
+      expect(response.status).toBeGreaterThanOrEqual(400);
+      const text = await response.text();
+      expect(text).not.toContain('"serverInfo"');
+      expect(text).toContain('2026-07-28');
+      expect((await guarded.fetch(request())).status).toBe(200);
     });
   });
 

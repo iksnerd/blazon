@@ -26,6 +26,8 @@ export interface GuardOptions {
   createServer: () => McpServer;
   /** The shared bearer token. Required unless `noAuth` is set. */
   token?: string;
+  /** The token being retired: a request that carries it is accepted as well, so a deployment can rotate `token` without downtime. Needs `token`, and must differ from it. */
+  previousToken?: string;
   /** Serve with no token. Only on a loopback bind with no `allowedHosts` and no `allowedOrigins`. */
   noAuth?: boolean;
   /** Host names a request may carry. Replaces the loopback names when given. */
@@ -37,6 +39,8 @@ export interface GuardOptions {
   maxBodyBytes?: number;
   /** Requests that may be in flight at once; one more answers 503. */
   maxOpenStreams?: number;
+  /** What a client from before revision 2026-07-28 gets: `stateless` serves it, `reject` answers with the SDK's unsupported-version error. Default `stateless`. */
+  legacy?: 'stateless' | 'reject';
   /** One line per request: method, path, status, duration and the tool name. Never the token, the body or an argument. */
   log?: (line: string) => void;
 }
@@ -50,6 +54,11 @@ const sha256 = (value: string): Buffer => createHash('sha256').update(value).dig
 
 function refuseUnsafeStartUp(options: GuardOptions): void {
   const hasLists = (options.allowedHosts?.length ?? 0) > 0 || (options.allowedOrigins?.length ?? 0) > 0;
+  if (options.previousToken) {
+    if (!options.token) throw new Error('A previous token (MCP_SERVER_TOKEN_PREVIOUS, previousToken) needs a current token: set MCP_SERVER_TOKEN.');
+    if (options.previousToken === options.token)
+      throw new Error('The previous token (MCP_SERVER_TOKEN_PREVIOUS, previousToken) must differ from the current one: there is nothing to rotate.');
+  }
   if (options.noAuth) {
     if (!options.loopback) throw new Error('--no-auth (noAuth) is only allowed on a loopback bind. Bind to 127.0.0.1, or set MCP_SERVER_TOKEN.');
     if (hasLists) {
@@ -112,15 +121,18 @@ export function createGuardedHandler(options: GuardOptions): GuardedHandler {
   const maxOpenStreams = options.maxOpenStreams ?? DEFAULT_MAX_OPEN_STREAMS;
   const allowedHosts = options.allowedHosts?.length ? options.allowedHosts : localhostAllowedHostnames();
   const allowedOrigins = options.allowedOrigins?.length ? options.allowedOrigins : options.allowedHosts?.length ? [] : localhostAllowedOrigins();
-  const handler = createMcpHandler(options.createServer, { maxRequestBodySize: maxBodyBytes });
+  const handler = createMcpHandler(options.createServer, { maxRequestBodySize: maxBodyBytes, legacy: options.legacy });
   const log = options.log ?? (() => {});
 
-  const expectedDigest = options.token === undefined ? undefined : sha256(options.token);
+  const acceptedDigests = [options.token, options.previousToken].filter((token): token is string => !!token).map(sha256);
   const requireToken = requireBearerAuth({
     requiredScopes: [SCOPE],
     verifier: {
       async verifyAccessToken(presented): Promise<AuthInfo> {
-        if (expectedDigest === undefined || !timingSafeEqual(sha256(presented), expectedDigest)) {
+        const presentedDigest = sha256(presented);
+        // Every digest is compared, so the time taken does not say which token matched.
+        const matches = acceptedDigests.map((digest) => timingSafeEqual(presentedDigest, digest));
+        if (!matches.includes(true)) {
           throw new OAuthError(OAuthErrorCode.InvalidToken, 'Invalid token');
         }
         // The SDK refuses a token with no expiry, and a fixed one would run out for everyone, so every request gets a fresh one.

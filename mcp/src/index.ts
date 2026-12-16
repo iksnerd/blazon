@@ -37,14 +37,18 @@ async function serveHttp(target: BlazonTarget, flags: HttpFlags): Promise<void> 
   // Read once and removed, so no blazon child and no later code can see it.
   const token = process.env.MCP_SERVER_TOKEN || undefined;
   delete process.env.MCP_SERVER_TOKEN;
+  const previousToken = process.env.MCP_SERVER_TOKEN_PREVIOUS || undefined;
+  delete process.env.MCP_SERVER_TOKEN_PREVIOUS;
   const listener = await startHttpServer({
     target,
     host: flags.host,
     port: flags.port,
     token,
+    previousToken,
     noAuth: flags.noAuth,
     allowedHosts: flags.allowedHosts,
     allowedOrigins: flags.allowedOrigins,
+    legacy: flags.legacy,
     log: (line) => console.error(line),
   });
   const shutDown = () => {

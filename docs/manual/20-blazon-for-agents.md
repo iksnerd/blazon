@@ -157,8 +157,16 @@ A blazon command is stopped after 30 seconds and its output is capped at 16 MB. 
 | `--allowed-host <name>` | a host name clients use to reach the server; repeat for several. Required with a bind that is not loopback |
 | `--allowed-origin <origin>` | an Origin a browser client may send; repeat for several |
 | `--no-auth` | serve with no token. Only on a loopback bind, and not with an allow-list |
+| `--legacy <stateless\|reject>` | what a client from before revision 2026-07-28 gets. `stateless` (default) serves it; `reject` answers with the unsupported-version error, so the server serves only the revision that is tested |
 
 The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an argument. The server reads it once and removes it from its own environment, so no blazon child sees it. Without a token the server refuses to start unless `--no-auth` is set. Clients send `Authorization: Bearer <token>`.
+
+To rotate the token without downtime, the server accepts a second one, `MCP_SERVER_TOKEN_PREVIOUS`, read and removed the same way. A request passes with either. The server refuses to start with a previous token and no current one, or with two equal tokens, and `--no-auth` is never allowed because of it.
+
+1. Set the new token as `MCP_SERVER_TOKEN` and the old one as `MCP_SERVER_TOKEN_PREVIOUS`.
+2. Redeploy.
+3. Move the clients to the new token.
+4. Remove `MCP_SERVER_TOKEN_PREVIOUS` at the next deploy.
 
 The server checks the `Host` header on every request and the `Origin` header on `/mcp`, answers 413 for a body over 1 MB, and answers 503 above 32 requests in flight. `GET /healthz` answers `{"ok":true}` with no token and no version. Over HTTP the two resources are cut to the same size limit as the tools. A client that disconnects stops its blazon command unless another caller shares the answer, and more than 16 calls waiting for a free slot get a tool error asking the caller to try again. Here is a Dockerfile for a deployment. Put your brand folder next to it as `brand/`, and build it as the first comment says.
 
@@ -192,7 +200,7 @@ CMD ["--allowed-host", "localhost"]
 
 ## In a web framework route
 
-A framework route can serve the server in its own process, with no listener of its own. `@iksnerd/blazon/mcp` exports `createBrandMcp`, which returns a web-standard `fetch(request)` with the same checks as `blazon-mcp --http`: the token, the `Host` check, the size limit and the bound on open requests. A route is never served open, so `token` and `allowedHosts` are required, and the function reads no environment variable itself.
+A framework route can serve the server in its own process, with no listener of its own. `@iksnerd/blazon/mcp` exports `createBrandMcp`, which returns a web-standard `fetch(request)` with the same checks as `blazon-mcp --http`: the token, the `Host` check, the size limit and the bound on open requests. A route is never served open, so `token` and `allowedHosts` are required, and the function reads no environment variable itself. The options `previousToken` (a second token accepted while you rotate, which must differ from `token`) and `legacy` (`'stateless'` or `'reject'`, as the `--legacy` flag) are optional.
 
 ```ts
 // app/mcp/route.ts, in a Next.js app
