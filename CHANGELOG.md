@@ -6,6 +6,27 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.17.0 (2026-12-16)
+
+### Added
+
+- `blazon dev --mcp` also serves the brand over MCP (HTTP, this machine only, no token)
+  while you edit it, and prints its address; `--mcp-port <port>` fixes the port. The MCP
+  server ends with the dev server. Nothing starts without the flag.
+- `@iksnerd/blazon/mcp` exports `createBrandMcp`, the guarded handler of
+  `blazon-mcp --http` as a web-standard `fetch`, for a framework route that
+  serves the brand MCP in its own process. It needs a token and a list of host
+  names.
+- `blazon-mcp --http` serves the same tools over Streamable HTTP, on loopback by
+  default, with a token from `MCP_SERVER_TOKEN`, `Host` and `Origin` checks, a
+  request size limit and a bound on open requests.
+
+### Changed
+
+- The MCP server now runs on the official SDK v2 and the 2026-07-28 revision of
+  the protocol. A client from 2025 is still served. The tool list no longer
+  carries the removed `execution` field.
+
 ## 0.16.10 (2026-12-16)
 
 ### Fixed
