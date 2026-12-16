@@ -200,33 +200,81 @@ CMD ["--allowed-host", "localhost"]
 
 ## In a web framework route
 
-A framework route can serve the server in its own process, with no listener of its own. `@iksnerd/blazon/mcp` exports `createBrandMcp`, which returns a web-standard `fetch(request)` with the same checks as `blazon-mcp --http`: the token, the `Host` check, the size limit and the bound on open requests. A route is never served open, so `token` and `allowedHosts` are required, and the function reads no environment variable itself. The options `previousToken` (a second token accepted while you rotate, which must differ from `token`) and `legacy` (`'stateless'` or `'reject'`, as the `--legacy` flag) are optional.
+A framework route can serve the server in its own process, with no listener of its own. `@iksnerd/blazon/mcp` exports `createBrandMcp`, which returns a web-standard `fetch(request)` with the same checks as `blazon-mcp --http`: the token, the `Host` check, the size limit and the bound on open requests. A route is never served open, so `token` and `allowedHosts` are required, and the function reads no environment variable itself: the route below reads them. The options `previousToken` (a second token accepted while you rotate, which must differ from `token`) and `legacy` (`'stateless'` or `'reject'`, as the `--legacy` flag) are optional.
 
 ```ts
-// app/mcp/route.ts, in a Next.js app
+// lib/mcp.ts, in a Next.js app
 import path from 'node:path';
-import { createBrandMcp } from '@iksnerd/blazon/mcp';
+import { createBrandMcp, type BrandMcp } from '@iksnerd/blazon/mcp';
 
-export const runtime = 'nodejs';
-export const maxDuration = 60;
+let server: BrandMcp | undefined;
 
-const mcp = createBrandMcp({
-  brand: path.join(process.cwd(), 'brand'),
-  token: process.env.BRAND_MCP_TOKEN!,
-  allowedHosts: ['brand.acme.example'],
-});
-
-export const POST = (request: Request) => mcp.fetch(request);
-export const GET = (request: Request) => mcp.fetch(request);
+/** Made on the first request. Undefined when no token is set: a route is never served open. */
+export function brandMcp(env = process.env): BrandMcp | undefined {
+  const token = env.BRAND_MCP_TOKEN;
+  if (!token) return undefined;
+  server ??= createBrandMcp({
+    brand: path.join(process.cwd(), 'brand-book'),
+    blazonBin: path.join(process.cwd(), 'node_modules/@iksnerd/blazon/bin/blazon.js'),
+    token,
+    allowedHosts: (env.BRAND_MCP_HOSTS ?? '')
+      .split(',')
+      .map((host) => host.trim())
+      .filter(Boolean),
+    log: console.error,
+  });
+  return server;
+}
 ```
 
-`fetch` checks the `Host` header of each request against `allowedHosts`. A framework passes that header on with every request. A `Request` you build by hand has none, so set one: `new Request(url, { headers: { host: 'brand.acme.example' } })`.
+```ts
+// app/mcp/route.ts
+import { brandMcp } from '@/lib/mcp';
 
-This has been run in a test, not on a hosting platform. Three things must hold there, and each is checked on the platform before you rely on it:
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
-- The function may start a process, because every tool call runs the blazon command line.
-- The brand sources and the `@iksnerd/blazon` package are in the function's bundle. On Vercel, name them in `outputFileTracingIncludes`.
-- A tool call is stopped after 30 seconds, so the route's `maxDuration` must be higher.
+const handle = (request: Request) => {
+  const server = brandMcp();
+  return server ? server.fetch(request) : new Response(null, { status: 404 });
+};
+
+export const GET = handle;
+export const POST = handle;
+```
+
+`allowedHosts` are bare host names without a port (`brand.acme.example`). `fetch` checks the `Host` header of each request against them. A framework passes that header on with every request. A `Request` you build by hand has none, so set one: `new Request(url, { headers: { host: 'brand.acme.example' } })`.
+
+### In one Docker image with the site
+
+The project website runs this as its `/mcp` route in a Docker image of a Next.js standalone server (`output: 'standalone'`), so a company that deploys its brand book as one container also gets the MCP, with no second process. What that needs:
+
+- **The brand sources are in the image.** Every tool call runs the blazon command line on a folder of sources (tokens, `blazon.json`, assets), not on the built site. Keep them in the repository, in `brand-book/`, and name that folder in `outputFileTracingIncludes` for `/mcp`.
+- **Blazon's own dependencies are in the image.** The standalone trace copies `@iksnerd/blazon` but not the packages the command line imports, because the route starts it as a child process and nothing imports them by name. Without them a tool call fails with `Cannot find package 'cac'`. Add the package's dependency closure, taken from `package-lock.json`, to `outputFileTracingIncludes` for `/mcp`.
+- **The token comes from the environment at run time.** Pass `BRAND_MCP_TOKEN` to `docker run` from your secret store. Never put it in a build argument or an `ENV` line: an image layer keeps both. With no token the route answers 404, so the site runs and nothing else is served.
+- **The host names are read at run time.** Set `BRAND_MCP_HOSTS` to the names clients use, separated by commas. Do not build them from a `NEXT_PUBLIC_` variable: Next.js inlines those at build time, so one image would serve one host name only.
+- **A reverse proxy passes the original `Host` header** (nginx: `proxy_set_header Host $host;`), and allows requests of 300 seconds or more with response buffering off. nginx's default sends its upstream's name as `Host`, which answers 403. `maxDuration` does nothing in a container; the proxy's read timeout and Node's own request timeout apply.
+- **The process is not root.** The website's image runs as the `node` user. That user also owns the copied sources, so make them root-owned and read-only if you want a compromised process unable to rewrite the brand.
+
+On 2026-12-16 the website's smoke test (`npm run smoke:docker` in that repository) built the image (616 MiB) and checked, against the real brand, that the page answers, `/mcp` without a token header answers 401, a container without the token answers 404, `tools/list` names the tools, a real tool call runs blazon on the brand, and the token is in no container log line, no image history and no image layer.
+
+A team connects a client with a shared `.mcp.json` that holds only the name of the variable each developer exports:
+
+```json
+{
+  "mcpServers": {
+    "brand-acme": {
+      "type": "http",
+      "url": "https://brand.acme.example/mcp",
+      "headers": { "Authorization": "Bearer ${BRAND_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+Claude Code adds the same server for one user with `claude mcp add --transport http --scope user brand-acme https://brand.acme.example/mcp --header "Authorization: Bearer $BRAND_MCP_TOKEN"`. Use the user scope for that command: the shell fills in the token, so a project scope would write it into a file you commit.
+
+This has been run in a container on one machine. It has not been run on a serverless platform or behind a reverse proxy, and cancellation when a client disconnects has not been checked under `next start`. On a serverless platform, check that the function may start a process, that the sources and the dependency closure fit its bundle limit, and that a cold start fits its time limit.
 
 ## While you edit the brand
 
