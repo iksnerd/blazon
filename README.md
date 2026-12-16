@@ -110,7 +110,8 @@ A plugin is a program, in any language, that blazon runs for a check or a build 
   [0005 plugin protocol](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0005-plugin-protocol.md),
   [0006 copy rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0006-copy-rules.md),
   [0007 recommended contents](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0007-recommended-contents.md),
-  [0008 print units and brand rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0008-print-units-and-brand-rules.md).
+  [0008 print units and brand rules](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0008-print-units-and-brand-rules.md),
+  [0009 the brand MCP server over HTTP](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0009-mcp-over-http.md).
 
 ## Versioning and stability
 
