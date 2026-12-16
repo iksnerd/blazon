@@ -161,6 +161,21 @@ A blazon command is stopped after 30 seconds and its output is capped at 16 MB. 
 
 The token comes from the environment variable `MCP_SERVER_TOKEN`, never from an argument. The server reads it once and removes it from its own environment, so no blazon child sees it. Without a token the server refuses to start unless `--no-auth` is set. Clients send `Authorization: Bearer <token>`.
 
+A client that is not an MCP client library makes the same call with curl. The protocol revision 2026-07-28 has no `initialize` step: every request names the revision in a header and in `params._meta`, and names its method (and, for `tools/call`, the tool) in a header. A request without one of these is refused with a message that names it.
+
+```sh
+curl -s http://127.0.0.1:3100/mcp \
+  -H "Authorization: Bearer $MCP_SERVER_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' \
+  -H 'MCP-Protocol-Version: 2026-07-28' \
+  -H 'Mcp-Method: tools/call' \
+  -H 'Mcp-Name: get_token' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_token","arguments":{"path":"color.signal.orange"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"curl","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}'
+```
+
+For `tools/list` send `Mcp-Method: tools/list`, leave out `Mcp-Name`, and use `"method":"tools/list"` with `"params":{"_meta":{...}}`. An answer can come back as a plain JSON body or as an event stream (`event: message`), so the `Accept` header lists both.
+
 To rotate the token without downtime, the server accepts a second one, `MCP_SERVER_TOKEN_PREVIOUS`, read and removed the same way. A request passes with either. The server refuses to start with a previous token and no current one, or with two equal tokens, and `--no-auth` is never allowed because of it.
 
 1. Set the new token as `MCP_SERVER_TOKEN` and the old one as `MCP_SERVER_TOKEN_PREVIOUS`.
