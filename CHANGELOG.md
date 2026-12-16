@@ -6,6 +6,19 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.19.0 (2026-12-16)
+
+### Added
+
+- The `mcp` key in `blazon.json`. `mcp.bundleDir` makes `blazon build` write a folder of the brand sources the MCP server reads, with `blazon-mcp-bundle.json` recording the blazon version and a digest, so a container can run `blazon-mcp` on exactly what built the book. `mcp.url` makes it write `api/mcp.json` into the site, where an agent finds the server. `blazon mcp --print-config --url <https-url>` prints the HTTP client entry. A build with neither key is unchanged.
+- The MCP bundle folder (`mcp.bundleDir`) is now a Docker build context. The brand sources move into `brand/` inside it, and `blazon build` also writes a `Dockerfile` that pins the blazon version that built the book, a `.dockerignore`, Caddy and nginx snippets for a `/mcp` route, a Kubernetes pod example that takes the token from a Secret, and a `README.txt`. `docker build` on the folder gives a server on exactly those sources. The image was built and run in Docker once, from a tarball of the checkout: the token, host and rotation checks and three tools passed.
+
+### Changed
+
+- A color written in text, such as a hex code in a caption or a table, is now a small color square in the brand book, with its value in a tooltip on hover and keyboard focus; the printed book keeps the pill with the value inside.
+- A token name written in text, such as `color.primary`, is now plain code behind a round dot in its color, with its value in a tooltip; the printed book keeps the pill.
+- The asset pages draw each file on the light or dark surface its sidecar's `background` names, so a dark wordmark is no longer set on a dark tile. On a phone, the Copy and Download buttons and the token filters are 44 px tall, the narrow share label of a proportion bar is no longer cut off, and a token path in a table keeps its name on one line.
+
 ## 0.18.0 (2026-12-16)
 
 ### Added
