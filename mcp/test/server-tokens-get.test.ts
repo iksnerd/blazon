@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installed, jsonOf, startShared, textOf } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
     ({ client } = await startShared());

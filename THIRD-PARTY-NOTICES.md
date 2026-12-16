@@ -22,7 +22,8 @@ These are blazon's direct dependencies and the packages bundled into the viewer 
 |---|---|---|
 | `@base-ui/react` | 1.9.0 | MIT |
 | `@clack/prompts` | 1.9.0 | MIT |
-| `@modelcontextprotocol/sdk` | 1.32.2 | MIT |
+| `@modelcontextprotocol/server` | 2.5.0 | Apache-2.0 |
+| `@opentelemetry/api` | 1.9.1 | Apache-2.0 |
 | `@shadcn/react` | 0.3.1 | MIT |
 | `cac` | 7.1.1 | MIT |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 |

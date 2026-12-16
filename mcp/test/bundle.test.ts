@@ -48,8 +48,8 @@ beforeAll(async () => {
 afterAll(() => undefined);
 
 const connect = async (env: Record<string, string>, entry = path.join(run, 'index.js'), brandDir = brand) => {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+  const { Client } = await import('@modelcontextprotocol/client');
+  const { StdioClientTransport } = await import('@modelcontextprotocol/client/stdio');
   const transport = new StdioClientTransport({ command: process.execPath, args: [entry, '--brand', brandDir], env, cwd: path.dirname(entry) });
   const client = new Client({ name: 'test', version: '0.0.0' });
   await client.connect(transport);
@@ -76,10 +76,10 @@ describe('the built blazon-mcp file', () => {
 
   it('says what it bundles with --version', () => {
     const out = execFileSync(process.execPath, [path.join(run, 'index.js'), '--version'], { encoding: 'utf8', cwd: run }).trim();
-    const sdk = (JSON.parse(fs.readFileSync(path.join(REPO, 'node_modules/@modelcontextprotocol/sdk/package.json'), 'utf8')) as { version: string }).version;
+    const sdk = (JSON.parse(fs.readFileSync(path.join(REPO, 'node_modules/@modelcontextprotocol/server/package.json'), 'utf8')) as { version: string }).version;
     const zod = (JSON.parse(fs.readFileSync(path.join(REPO, 'node_modules/zod/package.json'), 'utf8')) as { version: string }).version;
     const own = (JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string }).version;
-    expect(out).toBe(`blazon-mcp ${own} (bundles @modelcontextprotocol/sdk ${sdk}, zod ${zod})`);
+    expect(out).toBe(`blazon-mcp ${own} (bundles @modelcontextprotocol/server ${sdk}, zod ${zod})`);
   });
 
   it('serves the nine tools over stdio from a folder with no node_modules, and answers real calls', async () => {

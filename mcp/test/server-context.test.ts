@@ -5,7 +5,7 @@ import { surfaceProject } from '../../test/support/surface-project.js';
 import { blazonFromSource, connect, installed, structured, textOf } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp context', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
     client = await connect({ bin: blazonFromSource(), brand: surfaceProject() });

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { installed, startShared, structured } from './support.js';
 
 describe.skipIf(!installed)('get_fonts css', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
     ({ client } = await startShared());

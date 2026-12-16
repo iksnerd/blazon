@@ -12,7 +12,7 @@ import { starterProject } from '../../test/support/init-project.js';
 
 export const installed = (() => {
   try {
-    createRequire(import.meta.url).resolve('@modelcontextprotocol/sdk/package.json');
+    createRequire(import.meta.url).resolve('@modelcontextprotocol/server');
     return true;
   } catch {
     return false;
@@ -53,8 +53,7 @@ export function fakeBlazon(body: string): string {
 
 /** A client on a server built over `target`, for a test that needs its own blazon program or limits. */
 export async function connect(target: Record<string, unknown>) {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+  const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
   const [a, b] = InMemoryTransport.createLinkedPair();
   const createServer = await loadServer();
   await createServer(target as never).connect(b);
@@ -72,8 +71,7 @@ export const refused = (promise: Promise<unknown>): Promise<boolean> =>
 
 /** The client, brand folder and blazon program that a file's tests share: one server for the file, started in its `beforeAll`. */
 export async function startShared() {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+  const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
   const brand = await starterProject();
   const bin = blazonFromSource();
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();

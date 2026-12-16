@@ -18,7 +18,7 @@ Expect an acknowledgement within a few days, best effort and not a guarantee. A 
 
 ## The MCP server's dependencies
 
-`blazon-mcp` ships in the package as one built file with the MCP SDK and zod bundled in at build time (`mcp/dist/index.js`); they are not dependencies of `@iksnerd/blazon`, so `npm audit` on an installed blazon does not list them and cannot flag them. The bundle freezes their versions: `blazon-mcp --version` prints the ones in the file you have, and `mcp/package.json` pins them. A vulnerability in either is fixed by a new blazon release with the bumped pin, not by `npm update` in your project. If you run the server, update blazon. The server runs no plugin and hands blazon only an allowlist of its environment (see [the manual](docs/manual/20-blazon-for-agents.md)); both hold from the installed copy, and a test runs them against the built file.
+`blazon-mcp` ships in the package as one built file with the MCP SDK (`@modelcontextprotocol/server`) and zod bundled in at build time (`mcp/dist/index.js`); they are not dependencies of `@iksnerd/blazon`, so `npm audit` on an installed blazon does not list them and cannot flag them. The bundle freezes their versions: `blazon-mcp --version` prints the ones in the file you have, and `mcp/package.json` pins them. A vulnerability in either is fixed by a new blazon release with the bumped pin, not by `npm update` in your project. If you run the server, update blazon. The server runs no plugin and hands blazon only an allowlist of its environment (see [the manual](docs/manual/20-blazon-for-agents.md)); both hold from the installed copy, and a test runs them against the built file.
 
 ## What counts
 

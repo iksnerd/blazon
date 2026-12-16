@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { BlazonError, BlazonRunner, type BlazonTarget, type RunOptions } from './blazon.js';
 import { checkAgainst } from './generated/check.js';
@@ -124,7 +123,7 @@ const wireSchema = (schema: object): JsonSchema => {
   return { ...rest, $schema: 'http://json-schema.org/draft-07/schema#', additionalProperties };
 };
 
-/** The tool as `tools/list` sends it. Everything but the dialect and `execution` is the operation's. */
+/** The tool as `tools/list` sends it. Everything but the dialect is the operation's. */
 function wireTool(op: Operation): Record<string, unknown> {
   const tool = toolOf(op);
   return {
@@ -134,7 +133,6 @@ function wireTool(op: Operation): Record<string, unknown> {
     inputSchema: wireSchema(tool.inputSchema),
     ...(tool.outputSchema && { outputSchema: wireSchema(tool.outputSchema) }),
     annotations: tool.annotations,
-    execution: { taskSupport: 'forbidden' },
   };
 }
 
@@ -167,9 +165,9 @@ export function createServer(target: BlazonTarget, runner: BlazonRunner = new Bl
 
   // The tools are the operations that have one. The arguments are checked against the operation's input and the answer against its output,
   // by the same function, before blazon runs and before the answer leaves.
-  server.server.registerCapabilities({ tools: { listChanged: true } });
-  server.server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: OPERATIONS.map(wireTool) }) as never);
-  server.server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  server.server.registerCapabilities({ tools: { listChanged: false } });
+  server.server.setRequestHandler('tools/list', () => ({ tools: OPERATIONS.map(wireTool) }) as never);
+  server.server.setRequestHandler('tools/call', async (request) => {
     const op = operationNamed(request.params.name);
     if (!op) return failure(`Tool ${request.params.name} not found`);
     try {
@@ -207,7 +205,7 @@ export function createServer(target: BlazonTarget, runner: BlazonRunner = new Bl
     {
       title: 'Build a page with the brand',
       description: 'The workflow for building a page that follows the brand: check first, read the rules, never hard-code a value, and list what the brand does not answer.',
-      argsSchema: { description: z.string().min(1).max(500).describe('A short description of the page to build') },
+      argsSchema: z.object({ description: z.string().min(1).max(500).describe('A short description of the page to build') }),
     },
     ({ description }) => ({ messages: [{ role: 'user', content: { type: 'text', text: buildPageText(description) } }] }),
   );

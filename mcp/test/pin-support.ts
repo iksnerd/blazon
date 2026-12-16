@@ -27,8 +27,8 @@ export function pinHarness() {
   fs.writeFileSync(bin, `#!/bin/sh\nexec "${process.execPath}" --import ${TSX} "${path.join(REPO, 'scripts/blazon-src.ts')}" "$@"\n`, { mode: 0o755 });
 
   async function session(brand: string) {
-    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-    const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+    const { Client } = await import('@modelcontextprotocol/client');
+    const { StdioClientTransport } = await import('@modelcontextprotocol/client/stdio');
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: ['--import', TSX, path.join(import.meta.dirname, '../src/index.ts'), '--brand', brand],

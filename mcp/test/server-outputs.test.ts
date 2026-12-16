@@ -8,7 +8,7 @@ import { MAX_TEXT } from '../src/result.js';
 import { installed, lastText, startShared, structured } from './support.js';
 
 describe.skipIf(!installed)('get_outputs text', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
   let folder: string;
 
   beforeAll(async () => {

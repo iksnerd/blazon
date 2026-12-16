@@ -11,7 +11,7 @@ import { BlazonRunner, CACHE_MAX, childEnv, targetFrom } from '../src/blazon.js'
 import { blazonFromSource, connect, fakeBlazon, installed, jsonOf, startShared, structured, textOf, TSX, loadServer } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
   let brand: string;
   let bin: string;
 
@@ -41,8 +41,7 @@ describe.skipIf(!installed)('blazon-mcp', () => {
   });
 
   it('says what is wrong when the blazon program is missing', async () => {
-    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-    const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+    const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
     const [a, b] = InMemoryTransport.createLinkedPair();
     const createServer = await loadServer();
     await createServer({ bin: path.join(brand, 'no-such-blazon'), brand }).connect(b);
@@ -86,8 +85,8 @@ describe.skipIf(!installed)('blazon-mcp', () => {
   );
 
   it('serves over stdio, with the brand from --brand and the program from BLAZON_BIN', async () => {
-    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-    const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+    const { Client } = await import('@modelcontextprotocol/client');
+    const { StdioClientTransport } = await import('@modelcontextprotocol/client/stdio');
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: ['--import', TSX, path.join(import.meta.dirname, '../src/index.ts'), '--brand', brand],

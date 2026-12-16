@@ -20,9 +20,9 @@ export const VERSIONS: BundledVersions =
     ? __BLAZON_MCP_VERSIONS__
     : {
         blazon: readVersion('../../package.json'),
-        sdk: readVersion('../../node_modules/@modelcontextprotocol/sdk/package.json'),
+        sdk: readVersion('../../node_modules/@modelcontextprotocol/server/package.json'),
         zod: readVersion('../../node_modules/zod/package.json'),
       };
 
 /** The line `blazon-mcp --version` prints. */
-export const versionLine = (): string => `blazon-mcp ${VERSIONS.blazon} (bundles @modelcontextprotocol/sdk ${VERSIONS.sdk}, zod ${VERSIONS.zod})`;
+export const versionLine = (): string => `blazon-mcp ${VERSIONS.blazon} (bundles @modelcontextprotocol/server ${VERSIONS.sdk}, zod ${VERSIONS.zod})`;

@@ -15,7 +15,7 @@ const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf-8'
 export function bundledVersions() {
   return {
     blazon: read('package.json').version,
-    sdk: read('node_modules/@modelcontextprotocol/sdk/package.json').version,
+    sdk: read('node_modules/@modelcontextprotocol/server/package.json').version,
     zod: read('node_modules/zod/package.json').version,
   };
 }
@@ -28,6 +28,7 @@ export async function buildMcp(outDir = path.join(root, 'mcp/dist')) {
     configFile: false,
     logLevel: 'warn',
     define: { __BLAZON_MCP_VERSIONS__: JSON.stringify(versions) },
+    ssr: { noExternal: true },
     build: {
       target: 'node24',
       outDir,
@@ -36,7 +37,8 @@ export async function buildMcp(outDir = path.join(root, 'mcp/dist')) {
       minify: false,
       sourcemap: false,
       reportCompressedSize: false,
-      lib: { entry: path.join(root, 'mcp/src/index.ts'), formats: ['es'] },
+      // An ssr build resolves the `node` export condition: the lib build resolves `browser`, and the SDK's stdio transport throws there.
+      ssr: path.join(root, 'mcp/src/index.ts'),
       rollupOptions: {
         external: [...builtinModules.flatMap((name) => [name, `node:${name}`]), /^node:/],
         // The default adds a `// <module path>` comment to each module, which would put this machine's folders in the file.

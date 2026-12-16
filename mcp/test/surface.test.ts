@@ -11,7 +11,7 @@ import { DEFAULT_LIMIT, MAX_LIMIT, MAX_TEXT } from '../src/result.js';
 
 const installed = (() => {
   try {
-    createRequire(import.meta.url).resolve('@modelcontextprotocol/sdk/package.json');
+    createRequire(import.meta.url).resolve('@modelcontextprotocol/server');
     return true;
   } catch {
     return false;
@@ -55,8 +55,7 @@ function walk(schema: Schema | undefined, at: string, found: { undescribed: stri
 }
 
 async function listTools(): Promise<ListedTool[]> {
-  const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-  const { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js');
+  const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
   const { createServer } = await import('../src/server.js');
   const [a, b] = InMemoryTransport.createLinkedPair();
   await createServer({ bin: 'blazon', brand: import.meta.dirname }).connect(b);

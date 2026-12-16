@@ -9,7 +9,7 @@ import { MAX_TEXT } from '../src/result.js';
 import { connect, fakeBlazon, installed, jsonOf, lastText, refused, startShared, structured, textOf } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
     ({ client } = await startShared());

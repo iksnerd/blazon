@@ -8,7 +8,7 @@ let tsc;
 try {
   // the package's exports map hides bin/tsc, so find the folder through package.json
   tsc = path.join(path.dirname(createRequire(path.join(mcp, 'package.json')).resolve('typescript7/package.json')), 'bin/tsc');
-  createRequire(path.join(mcp, 'package.json')).resolve('@modelcontextprotocol/sdk/package.json');
+  createRequire(path.join(mcp, 'package.json')).resolve('@modelcontextprotocol/server');
 } catch {
   console.error('The MCP SDK or TypeScript 7 is not installed: mcp/ is not typechecked (run npm install at the repo root).');
   // A developer checkout without an install is skipped; CI always installs, so there a missing compiler is a failure, not a pass.

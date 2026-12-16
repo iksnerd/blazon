@@ -208,9 +208,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -388,9 +385,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -521,9 +515,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -620,9 +611,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -815,9 +803,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -1005,9 +990,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -1109,9 +1091,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -1209,9 +1188,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   },
   {
@@ -1367,9 +1343,6 @@
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false
-    },
-    "execution": {
-      "taskSupport": "forbidden"
     }
   }
 ]

@@ -9,7 +9,7 @@ import { starterProject } from '../../test/support/init-project.js';
 import { connect, installed, startShared, structured, textOf } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp', () => {
-  let client: import('@modelcontextprotocol/sdk/client/index.js').Client;
+  let client: import('@modelcontextprotocol/client').Client;
   let bin: string;
 
   beforeAll(async () => {
