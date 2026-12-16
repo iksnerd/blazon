@@ -6,6 +6,15 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.20.0 (2026-12-16)
+
+### Changed
+
+- The viewer's popups and transitions now share one set of easing and duration tokens, and reduced motion softens movement instead of switching all of it off.
+- The brand book answers a click to copy with a ring and a check on the token, lifts color tiles on a spring with a sheen that follows the pointer, and opens sidebar groups and icon categories with a short height and fade. The arrival flash and the section index bar move on gentler curves, and a reader who asked for less motion gets fades only.
+- Pages in the brand book now open with a staged cover, section headings that reveal as they scroll in, cards that rise in turn and lift under the pointer, and an animated empty and 404 page. A reader who asks for less motion gets a plain fade, and the print book never moves.
+- The brand book fades between pages, glides the sidebar's active bar, reveals the other mode as a circle growing from the switch, and crossfades a change of locale, all as view transitions. A key press and the print book get no transition, and a reader who asks for less motion gets a plain crossfade.
+
 ## 0.19.0 (2026-12-16)
 
 ### Added

@@ -1,1 +1,0 @@
-The brand book answers a click to copy with a ring and a check on the token, lifts color tiles on a spring with a sheen that follows the pointer, and opens sidebar groups and icon categories with a short height and fade. The arrival flash and the section index bar move on gentler curves, and a reader who asked for less motion gets fades only.
