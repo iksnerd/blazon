@@ -50,6 +50,8 @@
       "--key <path>",
       "--lockup <name>",
       "--logo <file>",
+      "--mcp",
+      "--mcp-port <port>",
       "--minimal",
       "--name <name>",
       "--name <text>",

@@ -79,11 +79,16 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     .option('-p, --port <port>', 'Port number to listen on (default: the port in blazon.json, else 3000)')
     .option('--strict-port', 'Exit 2 when the port is in use, instead of taking the next free one')
     .option('--host [address]', 'Listen on this address, or on every network interface with no address (default: localhost only)')
-    .action(async (dir?: string, options?: { port?: number; strictPort?: boolean; host?: string | boolean }) => {
+    .option('--mcp', 'Also serve the brand over MCP (HTTP, this machine only, no token) for an agent to query while you edit; needs the built blazon-mcp')
+    .option('--mcp-port <port>', 'With --mcp: the port for the MCP server (default: a free port)')
+    .action(async (dir?: string, options?: { port?: number; strictPort?: boolean; host?: string | boolean; mcp?: boolean; mcpPort?: number }) => {
       try {
         const port = portOf('dev', options?.port);
+        if (options?.mcpPort !== undefined && !options.mcp)
+          refuse('blazon dev: --mcp-port needs --mcp, which starts the MCP server.', 'conflicting-options', { fix: 'Add --mcp, or leave out --mcp-port.' });
+        const mcpPort = portOf('dev', options?.mcpPort);
         const { runDev } = await import('./commands/dev.js');
-        await runDev(dir ? dir : process.cwd(), port, { strictPort: options?.strictPort, host: hostOf(options?.host) });
+        await runDev(dir ? dir : process.cwd(), port, { strictPort: options?.strictPort, host: hostOf(options?.host), ...(options?.mcp && { mcp: { port: mcpPort ?? 0 } }) });
       } catch (err) {
         failed('dev', err, debug);
       }

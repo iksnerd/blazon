@@ -98,7 +98,7 @@ The specification makes `Origin` validation a MUST, and the SDK's handler does n
 
 | Place | Fit |
 |---|---|
-| Local development, beside `blazon dev` | `blazon-mcp --http --no-auth` on loopback fits as written. Each call runs the blazon command line against the brand folder, so an agent sees an edit as soon as it is saved; only the 2-second answer reuse sits between. A client that can start a process already has stdio, so this is for clients that connect to a URL and for several agents sharing one server. **Proposed:** `blazon dev --mcp` starts the same listener on loopback beside the dev server, prints its URL, and stops with it. It is off unless the flag is given: blazon starts nothing by itself |
+| Local development, beside `blazon dev` | `blazon-mcp --http --no-auth` on loopback fits as written. Each call runs the blazon command line against the brand folder, so an agent sees an edit as soon as it is saved; only the 2-second answer reuse sits between. A client that can start a process already has stdio, so this is for clients that connect to a URL and for several agents sharing one server. `blazon dev --mcp` starts the same listener on loopback beside the dev server, prints its URL, and stops with it. It is off unless the flag is given: blazon starts nothing by itself |
 | A container image built and deployed by a pipeline (for example Azure DevOps), with the static site in an nginx image | Needs a second container, because the site's runner has no Node. On Kubernetes that is a sidecar in the same pod with the reverse proxy forwarding `/mcp` to its loopback port (response buffering off, a read timeout longer than the 30 s command limit). On a platform without pods (App Service, Container Apps) it is a separate small app and a separate URL. The image is a Dockerfile stage on `node:24` that installs `@iksnerd/blazon` at the version the site build used, copies the brand folder and runs `blazon-mcp --http` as a non-root user. The token comes from the platform's secret store at run time (a Key Vault reference or a pipeline variable group), never from a build argument or an `ENV` line, which an image layer keeps. The pipeline compares the MCP image's blazon version with the one the static site published, so they cannot drift |
 | A route inside a web framework on a serverless platform, as in a project website built on Next.js (a route that exports one guarded `fetch`, the checks of sections 3 and 4 around `handler.fetch`, never the bare handler) | **Not settled.** The handler is a `fetch` function and mounts there. The tools, though, spawn `bin/blazon.js` in a brand folder, so the function needs a Node runtime that may spawn a child process, the brand sources and blazon in its bundle, and a cold start that fits the platform's limit. None of this was tried. A prototype on the project website is the way to learn it |
 | In-process, with no child process | Needs the tools to call blazon's core directly. `mcp/` does not import `src/` today: its README says it must stay a thin client of the command line, and `npm run gen:mcp` copies the operations list because the package cannot import `src/`. Changing that is its own decision, not part of this RFC |
@@ -188,7 +188,7 @@ As of 2026-12-16:
 | Cancellation on disconnect, bound on waiting calls, resource cut over HTTP | Built: `mcp/src/blazon.ts`, `mcp/src/server.ts` |
 | Container image | Built as an example, checked by `scripts/smoke-container.mjs`: `examples/mcp-container/Dockerfile` |
 | Package entry `@iksnerd/blazon/mcp` (`createBrandMcp`) | Built: `mcp/src/handler.ts`, `mcp/dist/handler.js`. Not tried on a hosting platform |
-| `blazon dev --mcp` | Not built |
+| `blazon dev --mcp`, `--mcp-port` | Built: `src/server/dev-mcp.ts` (the child process of `blazon-mcp --http --no-auth` on loopback) |
 | Mount inside a web framework | Not tried |
 
 ## Open questions
@@ -200,7 +200,7 @@ As of 2026-12-16:
 5. **Where the token comes from for a deployment with several.** One token per deployment is enough for the first user. A list of tokens, so one can be rotated without downtime, is a small change if someone needs it.
 6. ~~**A published schema for `/healthz`.**~~ Decided on 2026-12-16: `/healthz` answers `{"ok":true}` and no version, so a probe learns nothing it can use against the server. The version is in the server info an authenticated client receives.
 7. ~~**A second package entry.**~~ Decided on 2026-12-16: a subpath export, `@iksnerd/blazon/mcp`, which keeps one version number and one release. The entry imports no framework.
-8. **`blazon dev --mcp` and the dev server's port.** Should the listener pick a free port and print it, or take `--mcp-port`? A fixed default would collide with a second dev server on the same machine.
+8. ~~**`blazon dev --mcp` and the dev server's port.**~~ Decided on 2026-12-16: a free port by default, printed on the `MCP:` line, and `--mcp-port <n>` for a fixed one. Original question: Should the listener pick a free port and print it, or take `--mcp-port`? A fixed default would collide with a second dev server on the same machine.
 
 ## References
 
