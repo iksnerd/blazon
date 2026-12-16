@@ -122,6 +122,17 @@ What this RFC adds is one more thing to keep single: the guarded `fetch` of sect
 - The npm package keeps its single entry, so a consumer sees a bigger bundle and no new install step. The bundle size before and after is measured when the migration lands and recorded in the changelog fragment.
 - A client on an old SDK talks to the stdio server through the legacy posture. That posture is the SDK's, not blazon's, so its limits (no resumable sessions, no server-initiated requests) are the SDK's.
 
+### 8. The bundle and the discovery file
+
+A deployment that serves the brand book as a static site and runs `blazon-mcp` in a container needs the same sources and the same blazon in both. Two optional keys of `blazon.json` (RFC 0001 section 14) make `blazon build` write what the container needs. A build plugin cannot do it: it receives `brand.json`, never the source files.
+
+- `mcp.bundleDir`, a folder of the project, is emptied and rewritten by every `blazon build` (not `blazon tokens`), after the site and the build plugins. It holds a copy of each file the build reads (the inputs of RFC 0001 section 4: the config file, the token, doc and asset folders, the resolver and the files it names, the logo and font files, an icon set's categories file) and `blazon-mcp-bundle.json`: `{ "blazon": "<version>", "files": [sorted paths], "digest": "<sha256 over the sorted paths and bytes>" }`. It leaves out `.git`, `node_modules`, `.env*`, anything outside the project, the build outputs and `blazon.lock`, which pins a commit that a container running the recorded version cannot be at. An icon set's package in `node_modules` is not copied: the container installs it. The same sources give the same bytes: the manifest has no date and no absolute path. The container runs `blazon-mcp --brand <bundle>` with the blazon version the manifest names.
+- The bundle holds private source files. `blazon build` refuses a `bundleDir` that is, holds or sits inside an input folder, that sits inside the site folder (a static host would serve it), or that holds the site or the token outputs (`output-dirs-overlap`).
+- `mcp.url`, the public address of the server (https, ending in `/mcp`; http for localhost), makes `blazon build` write `api/mcp.json` into the site: `{ "auth": { "scheme": "bearer" }, "format": "blazon-mcp", "protocolVersion": "2026-07-28", "transport": "streamable-http", "url": "<url>", "version": 1 }`. It holds no token. An agent that reads the site finds the server from it.
+- `blazon mcp --print-config --url <url>` prints the HTTP client entry for Claude Code (`.mcp.json` with `"type": "http"` and an `Authorization: Bearer ${BRAND_MCP_TOKEN}` header, and the `claude mcp add --transport http --scope user` command). It reads no secret.
+
+With neither key a build writes none of this.
+
 ## Security considerations and threat model
 
 A network listener is new for this package, and so is a caller that is not the user who owns the brand folder.
@@ -191,6 +202,9 @@ As of 2026-12-16:
 | Container image | Built as an example, checked by `scripts/smoke-container.mjs`: `examples/mcp-container/Dockerfile` |
 | Package entry `@iksnerd/blazon/mcp` (`createBrandMcp`) | Built: `mcp/src/handler.ts`, `mcp/dist/handler.js`. Not tried on a hosting platform |
 | `blazon dev --mcp`, `--mcp-port` | Built: `src/server/dev-mcp.ts` (the child process of `blazon-mcp --http --no-auth` on loopback) |
+| `mcp.bundleDir`: the bundle of sources and `blazon-mcp-bundle.json` (section 8) | Built: `src/builder/mcp-bundle.ts`, refusals in `src/core/outputs.ts` (`test/build/mcp-bundle.test.ts`). The server answers the handshake and a tool call on a bundle (`mcp/test/server-bundle.test.ts`). Not tried in a container image |
+| `mcp.url`: `api/mcp.json` in the site (section 8) | Built: `src/builder/mcp-bundle.ts`, `src/builder/site-builder.ts`. No client reads the file yet |
+| `blazon mcp --print-config --url` (section 8) | Built: `src/core/mcp-config.ts`. Claude Code only |
 | Mount inside a web framework | Built and tried in a Docker image of a Next.js standalone server (the project website, `npm run smoke:docker` there; image 616 MiB). Not tried on a serverless platform, behind a reverse proxy, or for cancellation on disconnect under `next start` |
 
 ## Open questions

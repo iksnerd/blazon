@@ -162,6 +162,22 @@ export function buildMcpConfig(client: McpClient, launch: McpLaunch, brand?: str
   }
 }
 
+/** What registers a brand's MCP server that runs elsewhere (`blazon-mcp --http`, RFC 0009) in Claude Code: the `.mcp.json` entry and the command for the user's own config. */
+export function buildMcpHttpConfig(url: string, name: string = DEFAULT_MCP_NAME): McpConfig {
+  // The shell fills in the token when the person runs the command: double quotes, so it is not stored as a placeholder and not printed here
+  const add = `${['claude', 'mcp', 'add', '--transport', 'http', '--scope', 'user', name, url, '--header'].map(shell).join(' ')} "Authorization: Bearer $BRAND_MCP_TOKEN"`;
+  const entry = { type: 'http', url, headers: { Authorization: 'Bearer ${BRAND_MCP_TOKEN}' } };
+  return {
+    client: 'claude-code',
+    title: 'Claude Code',
+    built: true,
+    snippets: [
+      { kind: 'command', label: 'Command (adds it to your user config, not a file you commit; BRAND_MCP_TOKEN must be set in your shell)', text: add },
+      { kind: 'json', label: '.mcp.json (shared: it holds only the variable name, each developer exports BRAND_MCP_TOKEN)', text: json('mcpServers', name, entry) },
+    ],
+  };
+}
+
 /** Every client's config, in the order of {@link MCP_CLIENTS}. What the dev server hands the brand book's "Connect your agent" panel. */
 export function allMcpConfigs(launch: McpLaunch, brand?: string, name: string = DEFAULT_MCP_NAME): McpConfig[] {
   return MCP_CLIENTS.map((client) => buildMcpConfig(client, launch, brand, name));

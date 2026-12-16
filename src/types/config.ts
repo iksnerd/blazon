@@ -61,8 +61,18 @@ export interface BlazonConfig {
   contextSelectors?: Record<string, string>;
   /** Lists of resolver modifier names whose contexts are also compiled together, e.g. [["theme", "product"]]: one extra CSS block per combination of their non-default contexts (RFC 0001 §3) */
   combinations?: string[][];
+  /** The brand's MCP server (RFC 0009): where `blazon build` writes a bundle of the sources the server reads, and the address it is served at. Without either, a build writes neither */
+  mcp?: McpSettings;
   /** The email signature the `<!-- blazon:email-signature -->` directive generates: the hosted logo, the accepted domains and the fixed lines */
   emailSignature?: EmailSignatureConfig;
+}
+
+/** What a build writes for the MCP server. Both fields are optional and independent. */
+export interface McpSettings {
+  /** A folder of the project where `blazon build` writes the brand sources the server reads and `blazon-mcp-bundle.json`. It holds private source files: it may not be, hold or sit inside an input folder or the built site */
+  bundleDir?: string;
+  /** The public address of the server, an https URL ending in `/mcp` (http for localhost): `blazon build` writes it to `api/mcp.json` in the site */
+  url?: string;
 }
 
 /** What every signature the brand book generates shares; the person fills in the rest. */

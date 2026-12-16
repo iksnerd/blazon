@@ -291,6 +291,22 @@ Claude Code adds the same server for one user with `claude mcp add --transport h
 
 This has been run in a container on one machine. It has not been run on a serverless platform or behind a reverse proxy, and cancellation when a client disconnects has not been checked under `next start`. On a serverless platform, check that the function may start a process, that the sources and the dependency closure fit its bundle limit, and that a cold start fits its time limit.
 
+### In one image next to the static site
+
+A brand book that is a static site and an MCP server in a container can be built from one `blazon build`. Two optional keys in `blazon.json` ask for it:
+
+```json
+{ "mcp": { "bundleDir": "dist/mcp-bundle", "url": "https://brand.acme.example/mcp" } }
+```
+
+With `bundleDir`, `blazon build` empties that folder and writes into it a copy of the source files the server reads (tokens, pages, assets, the resolver, the logo and font files, `blazon.json`) and `blazon-mcp-bundle.json`, which records the blazon version that built it, the list of files and a digest of their paths and bytes. Run `blazon-mcp --brand <bundle>` in the container with that version of blazon, and it answers on exactly the sources that built the book. The same sources give the same bytes. An icon set's package in `node_modules` and `blazon.lock` are not copied: install the package in the image.
+
+With `url`, the build writes `api/mcp.json` into the site, so an agent that reads the site finds the server: its address, `"transport": "streamable-http"`, the protocol revision and `"auth": { "scheme": "bearer" }`. The file holds no token.
+
+> **The bundle holds your source files. Never serve it.** Keep it out of the static site: blazon refuses a `bundleDir` inside `outDir`, or one that is, holds or sits inside an input folder. Copy it into the container image, not to the static host.
+
+`blazon mcp --print-config --url https://brand.acme.example/mcp` prints the matching client entry for Claude Code: the `.mcp.json` form with a `${BRAND_MCP_TOKEN}` header, and the `claude mcp add --transport http --scope user` command. It reads no secret.
+
 ## While you edit the brand
 
 `blazon dev --mcp` starts the dev server as usual and also starts the MCP server over HTTP for the same brand folder, so an agent can query the brand while you edit it. Nothing starts without the flag. After the dev server's own address it prints one line:

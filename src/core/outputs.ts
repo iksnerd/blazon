@@ -89,5 +89,40 @@ export function outputDirProblems(config: BlazonConfig, cwd: string): string[] {
         `the folder of the plugin ${id} ("${path.join(config.tokensOutDir, id)}") holds ${inside.map((i) => quoted(i.name, i.as)).join(', ')}: blazon empties it before the plugin runs and would delete ${inside.length === 1 ? 'it' : 'them'}. Move the file, or move tokensOutDir`,
       );
   }
+  if (typeof config.mcp?.bundleDir === 'string') problems.push(...bundleDirProblems(config, cwd, all, site));
+  return problems;
+}
+
+/**
+ * The bundle (`mcp.bundleDir`) holds copies of private source files and is emptied by every build. It may not be, hold or sit inside an input
+ * (the build would delete the brand, or read the copy back), may not hold either output folder (the build would delete the site), and may not sit
+ * inside the site, which a static host serves.
+ */
+function bundleDirProblems(config: BlazonConfig, cwd: string, all: Input[], site: string): string[] {
+  const as = config.mcp!.bundleDir!;
+  const bundle = canonical(path.resolve(cwd, as));
+  const problems: string[] = [];
+  const held = all.filter((i) => isWithin(bundle, i.path));
+  if (held.length > 0)
+    problems.push(
+      `mcp.bundleDir ("${as}") ${held.length === 1 && held[0]!.path === bundle ? 'is' : 'holds'} ${held.map((i) => quoted(i.name, i.as)).join(', ')}: blazon build empties it and would delete ${held.length === 1 ? 'it' : 'them'}. Put the bundle in its own folder, such as "dist/mcp-bundle"`,
+    );
+  const around = all.filter((i) => i.folder && !i.holdsOnly && isWithin(i.path, bundle));
+  if (around.length > 0)
+    problems.push(
+      `mcp.bundleDir ("${as}") is inside ${around.map((i) => quoted(i.name, i.as)).join(', ')}: the next build would read the bundle as part of the brand. Put it in its own folder, such as "dist/mcp-bundle"`,
+    );
+  if (isWithin(site, bundle))
+    problems.push(
+      `mcp.bundleDir ("${as}") is inside outDir ("${config.outDir}"): the bundle holds the brand's source files, and a static host serves everything in the site. Put the bundle outside the site, such as "dist/mcp-bundle"`,
+    );
+  for (const [key, out] of [
+    ['outDir', site],
+    ['tokensOutDir', canonical(path.resolve(cwd, config.tokensOutDir))],
+  ] as const)
+    if (isWithin(bundle, out))
+      problems.push(
+        `mcp.bundleDir ("${as}") ${bundle === out ? 'is' : 'holds'} ${key} ("${config[key]}"): blazon build empties the bundle and would delete it. Put the bundle in its own folder, such as "dist/mcp-bundle"`,
+      );
   return problems;
 }

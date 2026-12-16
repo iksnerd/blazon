@@ -2,12 +2,22 @@ import path from 'node:path';
 import { instanceIdTooLong, isPluginName, isTokenOutputName } from '../plugin-name.js';
 import { shippedNames } from '../shipped-names.js';
 import { closest } from '../suggest.js';
-import { STANDARD_LOGO_LOCKUPS, STANDARD_SECTION_IDS, STANDARD_USAGE_ROLES, type Finding, type BlazonConfig, type SiteLink, type SiteMeta } from '../../types/index.js';
+import {
+  STANDARD_LOGO_LOCKUPS,
+  STANDARD_SECTION_IDS,
+  STANDARD_USAGE_ROLES,
+  type Finding,
+  type BlazonConfig,
+  type McpSettings,
+  type SiteLink,
+  type SiteMeta,
+} from '../../types/index.js';
 import { CONVENTIONAL_ROLES } from '../tokens/theme.js';
 import { isFamilyName } from '../fonts.js';
 import { DEFAULT_CONFIG } from './defaults.js';
 import { REMOVED_KEYS } from './removed-keys.js';
 import { finding } from '../checker/catalogue.js';
+import { mcpUrlProblem } from '../mcp-url.js';
 
 // blazon.json is plain JSON written by hand, so it is checked (RFC 0001 §14): an unknown key and a
 // value of the wrong type are errors, and the value is left out so the rest of the compile does not crash on it.
@@ -39,6 +49,7 @@ export const CONFIG_KEYS = [
   'contextSelectors',
   'combinations',
   'emailSignature',
+  'mcp',
 ] as const satisfies readonly (keyof BlazonConfig)[];
 
 type ConfigKey = (typeof CONFIG_KEYS)[number];
@@ -172,6 +183,26 @@ function site(value: unknown): { kept: SiteMeta | undefined; mistakes: Mistake[]
     else kept.image = value.image;
   }
   return { kept: mistakes.length > 0 && kept.url === undefined ? undefined : kept, mistakes };
+}
+
+/** The valid parts of `mcp`, and one mistake for each that is not. */
+function mcp(value: unknown): { kept: McpSettings | undefined; mistakes: Mistake[] } {
+  if (!isObject(value)) return { kept: undefined, mistakes: [{ message: 'mcp must be {"bundleDir"?: path, "url"?: https URL ending in /mcp}' }] };
+  const mistakes: Mistake[] = [];
+  const wrong = (field: string, message: string) => mistakes.push({ path: `mcp.${field}`, message: `mcp.${field} ${message}` });
+  const unknownField = Object.keys(value).find((field) => field !== 'bundleDir' && field !== 'url');
+  if (unknownField) wrong(unknownField, 'is not a known field; known: bundleDir, url');
+  const kept: McpSettings = {};
+  if (value.bundleDir !== undefined) {
+    if (isText(value.bundleDir)) kept.bundleDir = value.bundleDir;
+    else wrong('bundleDir', 'must be a path: a non-empty string');
+  }
+  if (value.url !== undefined) {
+    const problem = typeof value.url === 'string' ? mcpUrlProblem(value.url) : 'must be a string';
+    if (problem === undefined) kept.url = value.url as string;
+    else wrong('url', problem);
+  }
+  return { kept, mistakes };
 }
 
 const PLUGIN_FIELDS = ['name', 'as', 'options', 'env'];
@@ -359,6 +390,7 @@ const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake
     when(isObject(v) && Object.values(v).every((entry) => typeof entry === 'string'), 'contextSelectors must be an object of selector strings, one per modifier'),
   combinations: (v) => combinations(v),
   emailSignature,
+  mcp: (v) => mcp(v).mistakes,
 };
 
 function distance(a: string, b: string): number {
@@ -423,6 +455,7 @@ export function resolveConfig(input: Record<string, unknown>): ResolvedConfig {
         else if (key === 'customSections') config.customSections = customSections(value).kept;
         else if (key === 'siteLinks') config.siteLinks = siteLinks(value).kept as SiteLink[];
         else if (key === 'site') config.site = site(value).kept;
+        else if (key === 'mcp') config.mcp = mcp(value).kept;
         else if (key === 'vocabulary') config.vocabulary = vocabulary(value).kept;
         else if (key === 'plugins') config.plugins = plugins(value).kept;
         else if (key === 'combinations' && Array.isArray(value))

@@ -34,6 +34,28 @@ describe('blazon mcp', () => {
     expect(JSON.parse(out.snippets[1].text).servers.blazon.type).toBe('stdio');
   }, 60_000);
 
+  it('prints the HTTP client entry for --url, with a token placeholder and nothing secret', () => {
+    const ran = blazon('mcp', '--print-config', '--url', 'https://brand.acme.example/mcp', '--name', 'acme-brand');
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(ran.stdout).toContain('claude mcp add --transport http --scope user acme-brand https://brand.acme.example/mcp');
+    expect(ran.stdout).toContain('--header "Authorization: Bearer $BRAND_MCP_TOKEN"');
+    expect(ran.stdout).toContain('"Authorization": "Bearer ${BRAND_MCP_TOKEN}"');
+    const json = JSON.parse(ran.stdout.slice(ran.stdout.indexOf('\n  {'), ran.stdout.lastIndexOf('}') + 1));
+    expect(json.mcpServers['acme-brand']).toEqual({ type: 'http', url: 'https://brand.acme.example/mcp', headers: { Authorization: 'Bearer ${BRAND_MCP_TOKEN}' } });
+  }, 60_000);
+
+  it('refuses a --url that is not an https address ending in /mcp, and --url with --check or another client', () => {
+    for (const args of [
+      ['--url', 'http://brand.acme.example/mcp'],
+      ['--url', 'https://brand.acme.example/'],
+      ['--url', 'https://brand.acme.example/mcp', '--client', 'cursor'],
+    ]) {
+      const ran = blazon('mcp', '--print-config', ...args);
+      expect(ran.status, args.join(' ')).toBe(2);
+    }
+    expect(blazon('mcp', '--check', '--url', 'https://brand.acme.example/mcp').status).toBe(2);
+  }, 60_000);
+
   const brandWith = (config: string | undefined) => {
     const dir = tempDir('blazon-brand-');
     if (config !== undefined) fs.writeFileSync(path.join(dir, 'blazon.json'), config);

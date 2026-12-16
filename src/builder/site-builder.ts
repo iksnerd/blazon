@@ -9,6 +9,7 @@ import { assetSourcePath, categoryDirs } from '../core/assets/categories.js';
 import { formatBrandJson } from '../core/brand/export.js';
 import { BRAND_SCHEMA_FILE, formatBrandSchema } from '../core/brand/schema.js';
 import { resolvePrebuiltViewerDir } from '../server/dev-server.js';
+import { writeMcpDiscovery } from './mcp-bundle.js';
 import { injectBlazonData } from '../server/data-script.js';
 
 export async function buildSite(
@@ -40,6 +41,8 @@ export async function buildSite(
   // The whole brand in one file, with the files it names beside it: for tools in any language
   fs.writeFileSync(path.join(outDir, 'brand.json'), formatBrandJson(data, config, cwd));
   fs.writeFileSync(path.join(outDir, BRAND_SCHEMA_FILE), formatBrandSchema());
+
+  if (config.mcp?.url) writeMcpDiscovery(config, outDir);
 
   console.log(`  ${pc.green('✔')} Wrote ${pc.bold(path.join(outDir, 'brand.json'))}`);
   console.log(`  ${pc.green('✔')} Built static brand book site to ${pc.bold(outDir)}`);

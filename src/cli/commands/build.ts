@@ -6,6 +6,7 @@ import { blazonPinFindings } from '../../core/blazon-pin.js';
 import { compileBlazonData } from '../../core/index.js';
 import { summarizeFindings } from '../../core/checker/index.js';
 import { buildSite } from '../../builder/site-builder.js';
+import { writeMcpBundle } from '../../builder/mcp-bundle.js';
 import { FAVICONS_FILE, withFaviconsFlag } from '../../server/data-script.js';
 import { applyBuildPlugins, applyCheckPlugins } from '../../plugins/roles/integrate.js';
 import { PluginRun } from '../../plugins/roles/roles.js';
@@ -45,6 +46,7 @@ export async function runBuild(cwd: string = process.cwd(), outDirOverride?: str
 
   const found = pluginsOff(options) ? [] : await applyBuildPlugins(data, config, cwd, plugins, siteOutDir);
   if (!pluginsOff(options)) printPluginOutputs(config, cwd, buildStarted);
+  if (config.mcp?.bundleDir) console.log(`  ${pc.green('✔')} Wrote the MCP bundle to ${pc.bold(writeMcpBundle(config, cwd))}`);
   // The viewer is built before the plugins run, so it learns afterwards whether blazon.favicons left its copy in the site
   const indexPath = path.join(siteOutDir, 'index.html');
   fs.writeFileSync(indexPath, withFaviconsFlag(fs.readFileSync(indexPath, 'utf-8'), fs.existsSync(path.join(siteOutDir, FAVICONS_FILE))));

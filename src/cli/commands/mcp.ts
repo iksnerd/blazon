@@ -1,7 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import pc from '../../core/colors.js';
-import { buildMcpConfig, isMcpClient, isMcpName, MCP_CLIENTS, INCOMPLETE_INSTALL, isSourceCheckout, resolveMcpLaunch, type McpClient } from '../../core/mcp-config.js';
+import {
+  buildMcpConfig,
+  buildMcpHttpConfig,
+  DEFAULT_MCP_NAME,
+  isMcpClient,
+  isMcpName,
+  MCP_CLIENTS,
+  INCOMPLETE_INSTALL,
+  isSourceCheckout,
+  resolveMcpLaunch,
+  type McpClient,
+} from '../../core/mcp-config.js';
+import { mcpUrlProblem } from '../../core/mcp-url.js';
 import { brandServerName } from './mcp-name.js';
 import { UsageError } from '../errors.js';
 import { printJson } from '../read.js';
@@ -14,7 +26,7 @@ import { runMcpCheck } from './mcp-check.js';
  * Exits 0, or 2 for an unknown client, both flags or neither. `--check` exits 1 when the server is not ready; `--print-config` exits 1 when an install has lost its server file, because there is no command that works.
  */
 export async function runMcp(
-  options: { printConfig?: boolean; check?: boolean; client?: string; brand?: string; name?: string; json?: boolean; root?: string } = {},
+  options: { printConfig?: boolean; check?: boolean; client?: string; brand?: string; name?: string; url?: string; json?: boolean; root?: string } = {},
 ): Promise<number> {
   if (options.printConfig && options.check) throw new UsageError('give --print-config or --check, not both. See blazon mcp --help.', undefined, 'conflicting-options');
   if (!options.printConfig && !options.check)
@@ -33,6 +45,23 @@ export async function runMcp(
       undefined,
       'invalid-option-value',
     );
+  if (options.url !== undefined) {
+    if (options.check) throw new UsageError('--url goes with --print-config: --check tests the stdio server on this machine.', undefined, 'conflicting-options');
+    if (client !== 'claude-code')
+      throw new UsageError('--url prints the Claude Code entry only; give --client claude-code or leave --client out.', undefined, 'invalid-option-value');
+    if (options.brand !== undefined) throw new UsageError('--url names a server that runs elsewhere, so --brand does not apply. Leave it out.', undefined, 'conflicting-options');
+    const problem = mcpUrlProblem(options.url);
+    if (problem) throw new UsageError(`--url ${problem}.`, undefined, 'invalid-option-value');
+    const config = buildMcpHttpConfig(options.url, options.name);
+    if (options.json) {
+      printJson('mcp', true, { client, name: options.name ?? DEFAULT_MCP_NAME, built: true, url: options.url, snippets: config.snippets });
+      return 0;
+    }
+    console.log(`\n  ${pc.bold(config.title)}`);
+    for (const snippet of config.snippets) console.log(`\n  ${pc.dim(snippet.label)}\n\n${snippet.text.replace(/^/gm, '  ')}`);
+    console.log('');
+    return 0;
+  }
   if (options.check) {
     const folder = brand ?? process.cwd();
     if (!fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) throw new UsageError(`the brand folder ${folder} does not exist.`, undefined, 'no-folder');
