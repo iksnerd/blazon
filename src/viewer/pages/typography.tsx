@@ -146,7 +146,7 @@ function TypefaceCard({ data, token }: { data: BlazonData; token: TokenItem }) {
       <CardHeader>
         <CardTitle className="truncate">{firstFamily(token.value)}</CardTitle>
         {token.description && (
-          <CardDescription className="text-[13px]">
+          <CardDescription>
             <ColorText text={token.description} />
           </CardDescription>
         )}
@@ -257,7 +257,7 @@ export function TypographyPage({ data }: { data: BlazonData }) {
                     <TableCell className="text-2xl" style={{ fontWeight: String(token.value) }}>
                       {humanize(token.name)}
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{String(token.value)}</TableCell>
+                    <TableCell className="font-mono">{String(token.value)}</TableCell>
                     <TableCell>
                       <span className="flex items-center gap-1">
                         <TokenPath path={token.path} className="text-muted-foreground" />

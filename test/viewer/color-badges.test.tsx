@@ -418,7 +418,7 @@ describe('color chips in the viewer', () => {
 
   it("show each semantic color's value on the Colors page as a chip in its own color, not a second tab stop in the row", () => {
     open('#tokens/colors');
-    const roles = [...document.querySelectorAll<HTMLElement>('main tr[data-token]')].filter((row) => chips(row).length > 0 && row.querySelector('.font-mono.text-sm'));
+    const roles = [...document.querySelectorAll<HTMLElement>('main tr[data-token]')].filter((row) => chips(row).length > 0 && row.querySelector('td.font-mono'));
     expect(roles.length).toBeGreaterThan(0);
     for (const role of roles) {
       const token = data.tokens.items.find((t) => t.path === role.dataset.token)!;

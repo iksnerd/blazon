@@ -84,7 +84,7 @@ export function SiblingTable({ label, groups, names }: { label: string; groups: 
                   <Thumbnail width={toPx(valueOf('width').value) ?? 1} height={toPx(valueOf('height').value) ?? 1} />
                 </TableCell>
               )}
-              <TableCell className="font-medium">{lastSegment(parent)}</TableCell>
+              <TableCell>{lastSegment(parent)}</TableCell>
               {tokens.map((token) => (
                 <TableCell key={token.path}>
                   <Button
@@ -133,7 +133,7 @@ export function ScaleTable({ tokens }: { tokens: TokenItem[] }) {
                   <CopyButton value={variable} />
                 </span>
               </TableCell>
-              <TableCell className="font-mono text-xs">{String(token.value)}</TableCell>
+              <TableCell className="font-mono">{String(token.value)}</TableCell>
               <TableCell>
                 <Progress
                   value={Math.abs(toPx(token.value) ?? 0)}

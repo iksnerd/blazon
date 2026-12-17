@@ -145,8 +145,8 @@ function Roles({ tokens }: { tokens: TokenItem[] }) {
       <TableBody>
         {tokens.map((token) => (
           <TableRow key={token.path} data-token={token.path} className="cursor-pointer" title={`Copy var(${token.cssVariable})`} onClick={() => copyVar(token)}>
-            <TableCell className="font-mono text-sm">{token.path}</TableCell>
-            <TableCell className="font-mono text-xs text-muted-foreground">{token.aliasOf ?? ''}</TableCell>
+            <TableCell className="font-mono">{token.path}</TableCell>
+            <TableCell className="font-mono text-muted-foreground">{token.aliasOf ?? ''}</TableCell>
             <TableCell>
               <span className="flex items-center gap-2">
                 <ColorBadge paint={String(token.value)} isFocusable={false} />

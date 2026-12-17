@@ -76,7 +76,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
         <TableBody>
           {files.map((row) => (
             <TableRow key={row.file}>
-              <TableCell className="font-mono text-[13px] [overflow-wrap:anywhere] whitespace-normal">{row.file}</TableCell>
+              <TableCell className="font-mono [overflow-wrap:anywhere] whitespace-normal">{row.file}</TableCell>
               <TableCell>
                 <Badge variant="secondary" className="max-w-full">
                   {row.size}
@@ -91,7 +91,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
         {files.map((row) => (
           <Item key={row.file} variant="outline" size="sm">
             <ItemContent>
-              <ItemTitle className="font-mono text-[13px]">{row.file}</ItemTitle>
+              <ItemTitle className="font-mono">{row.file}</ItemTitle>
               <ItemDescription>{row.use}</ItemDescription>
             </ItemContent>
             <Badge variant="secondary">{row.size}</Badge>
@@ -122,7 +122,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
               <Card data-favicons-view={view.id}>
                 {noteFor(view, favicons) && (
                   <CardContent>
-                    <CardDescription className="text-[13px]">{noteFor(view, favicons)}</CardDescription>
+                    <CardDescription>{noteFor(view, favicons)}</CardDescription>
                   </CardContent>
                 )}
                 <CardContent>
@@ -132,7 +132,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
                   </ScrollX>
                 </CardContent>
                 <CardFooter className="sm:hidden">
-                  <CardDescription className="text-xs">Scroll sideways to see the whole picture.</CardDescription>
+                  <CardDescription>Scroll sideways to see the whole picture.</CardDescription>
                 </CardFooter>
               </Card>
             )}
@@ -169,7 +169,7 @@ export function FaviconsPage({ data, favicons, print = false }: { data: BlazonDa
                         </ItemMedia>
                         <ItemContent>
                           <ItemTitle>{label}</ItemTitle>
-                          <ItemDescription className="font-mono text-[13px]">{value}</ItemDescription>
+                          <ItemDescription className="font-mono">{value}</ItemDescription>
                         </ItemContent>
                       </Item>
                     ))}

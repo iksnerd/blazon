@@ -117,7 +117,7 @@ export function TokenList({ tokens, resetKey }: { tokens: TokenItem[]; resetKey:
             >
               <ItemContent className="min-w-0">
                 {/* The path, not the name: on a phone two tokens can share a name ("Primary") and only the path tells them apart */}
-                <ItemTitle className="max-w-full truncate font-mono text-xs">
+                <ItemTitle className="max-w-full truncate font-mono">
                   <TokenName token={token} label={token.path} />
                 </ItemTitle>
               </ItemContent>

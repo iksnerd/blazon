@@ -159,8 +159,8 @@ export function AssetCard({ asset }: { asset: Asset }) {
         <Preview asset={asset} className="aspect-[5/4] p-6" />
       </CardContent>
       <CardHeader>
-        <CardTitle className="text-sm [overflow-wrap:anywhere]">{asset.name}</CardTitle>
-        <CardDescription className="text-[13px]">{assetMeta(asset)}</CardDescription>
+        <CardTitle className="[overflow-wrap:anywhere]">{asset.name}</CardTitle>
+        <CardDescription>{assetMeta(asset)}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-2">
         <RuleBadges rules={ruleBadges(asset)} />
@@ -180,8 +180,8 @@ export function WideAssetCard({ asset }: { asset: Asset }) {
   return (
     <Card data-asset={asset.id} {...entrance} className={`${entrance.className ?? ''} col-span-full`}>
       <CardHeader>
-        <CardTitle className="text-sm [overflow-wrap:anywhere]">{asset.name}</CardTitle>
-        <CardDescription className="text-[13px]">{assetMeta(asset)}</CardDescription>
+        <CardTitle className="[overflow-wrap:anywhere]">{asset.name}</CardTitle>
+        <CardDescription>{assetMeta(asset)}</CardDescription>
         <CardAction>
           <AssetActions asset={asset} />
         </CardAction>
@@ -233,8 +233,8 @@ export function AssetTile({ asset, shared }: { asset: Asset; shared: string[] })
         <Preview asset={asset} className="aspect-square" />
       </CardContent>
       <CardHeader>
-        <CardTitle className="truncate text-sm">{asset.name}</CardTitle>
-        <CardDescription className="truncate text-xs">{own.join(', ') || 'Same as the others'}</CardDescription>
+        <CardTitle className="truncate">{asset.name}</CardTitle>
+        <CardDescription className="truncate">{own.join(', ') || 'Same as the others'}</CardDescription>
         <CardAction>
           <TileMenu asset={asset} />
         </CardAction>

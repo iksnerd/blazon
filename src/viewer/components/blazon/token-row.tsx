@@ -27,11 +27,11 @@ export function TokenRow({ token, demo, detail, enter = false }: { token: TokenI
     >
       <ItemMedia className="min-h-12 w-full justify-start sm:w-40 sm:shrink-0">{demo}</ItemMedia>
       <ItemContent className="min-w-0 basis-0 gap-1 max-sm:basis-full">
-        <ItemTitle className="line-clamp-none font-semibold">{humanize(token.name)}</ItemTitle>
+        <ItemTitle className="line-clamp-none">{humanize(token.name)}</ItemTitle>
         <TokenPath path={token.path} className="text-muted-foreground" />
         <div className="font-mono text-xs">{typeof detail === 'string' || detail === undefined ? <ColorText text={detail ?? String(token.value)} /> : detail}</div>
         {token.description && (
-          <ItemDescription className="line-clamp-none text-[13px] [overflow-wrap:anywhere]">
+          <ItemDescription className="line-clamp-none [overflow-wrap:anywhere]">
             <ColorText text={token.description} />
           </ItemDescription>
         )}

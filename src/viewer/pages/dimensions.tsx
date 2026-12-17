@@ -28,7 +28,7 @@ function RadiusCard({ token }: { token: TokenItem }) {
           {humanize(token.name)} {String(token.value)}
         </CardTitle>
         {token.description && (
-          <CardDescription className="text-[13px] [overflow-wrap:anywhere]">
+          <CardDescription className="[overflow-wrap:anywhere]">
             <ColorText text={token.description} />
           </CardDescription>
         )}

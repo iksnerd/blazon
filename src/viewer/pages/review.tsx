@@ -36,7 +36,7 @@ function FindingRow({
     <Item variant="outline" size="sm" role="listitem" {...attributes}>
       <ItemContent>
         <ItemTitle className="line-clamp-none [overflow-wrap:anywhere]">{path}</ItemTitle>
-        <ItemDescription className="line-clamp-none text-[13px]">{children}</ItemDescription>
+        <ItemDescription className="line-clamp-none">{children}</ItemDescription>
       </ItemContent>
       <ItemActions>
         {badge}

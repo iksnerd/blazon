@@ -97,21 +97,16 @@ export function SectionIndex() {
         <>
           <div className="xl:hidden">
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 w-full justify-between gap-3 rounded-none px-[clamp(24px,5vw,72px)] text-[13px] font-normal" />}>
+              <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 w-full justify-between gap-3 rounded-none px-[clamp(24px,5vw,72px)]" />}>
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="shrink-0 text-xs text-muted-foreground">On this page</span>
-                  <span className="truncate font-medium">{markedLabel}</span>
+                  <span className="shrink-0 text-muted-foreground">On this page</span>
+                  <span className="truncate">{markedLabel}</span>
                 </span>
                 <ChevronsUpDownIcon aria-hidden data-icon="inline-end" />
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-[calc(100vw-1rem)]">
                 {entries.map((entry) => (
-                  <DropdownMenuItem
-                    key={entry.id}
-                    aria-current={entry.id === marked ? 'true' : undefined}
-                    onClick={() => jumpTo(entry.id)}
-                    className="min-h-11 text-[13px] aria-[current=true]:font-medium"
-                  >
+                  <DropdownMenuItem key={entry.id} aria-current={entry.id === marked ? 'true' : undefined} onClick={() => jumpTo(entry.id)} className="min-h-11">
                     {entry.label}
                     {entry.id === marked && <CheckIcon aria-hidden className="ml-auto" />}
                   </DropdownMenuItem>
