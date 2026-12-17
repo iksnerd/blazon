@@ -21,16 +21,45 @@ export function tokenHref(token: TokenItem): string {
  * Code that names no token is left alone.
  */
 export function linkTokenPaths(html: string, data: BlazonData, print = false): string {
-  return html.replace(/<code>([A-Za-z][\w-]*(?:\.[\w-]+)+(?:\.\*)?)<\/code>/g, (match, path: string) => {
+  const paintable = (path: string): TokenItem | undefined => {
     const named = tokensAt(data, path);
-    const [first] = named;
-    if (!first) return match;
     // A group has no single color, whether or not it is written with `.*`
-    const paintable = named.length === 1 && (first.type === 'color' || first.type === 'gradient');
-    if (paintable && !print) {
-      return `<span data-token-slot data-token-path="${escapeAttr(path)}" data-token-paint="${escapeAttr(String(first.value))}" data-token-href="${escapeAttr(tokenHref(first))}">${escapeAttr(path)}</span>`;
-    }
-    const label = paintable ? colorBadgeHtml(String(first.value), path, 'code') : match;
-    return `<a class="blazon-token-link" href="${escapeAttr(tokenHref(first))}" title="${escapeAttr(`${first.path}: ${String(first.value)}`)}">${label}</a>`;
+    return named.length === 1 && (named[0]!.type === 'color' || named[0]!.type === 'gradient') ? named[0] : undefined;
+  };
+  const mark = (path: string, token: TokenItem): string =>
+    print
+      ? `<a class="blazon-token-link" href="${escapeAttr(tokenHref(token))}" title="${escapeAttr(`${token.path}: ${String(token.value)}`)}">${colorBadgeHtml(String(token.value), path, 'code')}</a>`
+      : `<span data-token-slot data-token-path="${escapeAttr(path)}" data-token-paint="${escapeAttr(String(token.value))}" data-token-href="${escapeAttr(tokenHref(token))}">${escapeAttr(path)}</span>`;
+
+  // A code span that is exactly one path
+  const exact = html.replace(/<code>([A-Za-z][\w-]*(?:\.[\w-]+)+(?:\.\*)?)<\/code>/g, (match, path: string) => {
+    const [first] = tokensAt(data, path);
+    if (!first) return match;
+    const token = paintable(path);
+    if (token) return mark(path, token);
+    return `<a class="blazon-token-link" href="${escapeAttr(tokenHref(first))}" title="${escapeAttr(`${first.path}: ${String(first.value)}`)}">${match}</a>`;
+  });
+
+  // A code span with more in it (`blazon can text.primary surface.background --role ui`): each color path in its text is a mark,
+  // and the code around it stays code
+  const inCode = exact.replace(/<code>((?:[^<]|<(?!\/code>)[^>]*>)*)<\/code>/g, (match, inner: string) => {
+    let found = false;
+    const parts = inner.split(/(<[^>]*>)/).map((part) =>
+      part.startsWith('<')
+        ? part
+        : part.replace(/(^|[\s(,])([A-Za-z][\w-]*(?:\.[\w-]+)+)(?=$|[\s),;:])/g, (m, lead: string, path: string) => {
+            const token = paintable(path);
+            if (!token) return m;
+            found = true;
+            return `${lead}</code>${mark(path, token)}<code>`;
+          }),
+    );
+    return found ? `<code>${parts.join('')}</code>`.replace(/<code><\/code>/g, '') : match;
+  });
+
+  // A table cell that holds only a color path
+  return inCode.replace(/(<t[dh](?:\s[^>]*)?>)([A-Za-z][\w-]*(?:\.[\w-]+)+)(<\/t[dh]>)/g, (match, open: string, path: string, close: string) => {
+    const token = paintable(path);
+    return token ? `${open}${mark(path, token)}${close}` : match;
   });
 }

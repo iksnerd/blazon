@@ -257,6 +257,42 @@ describe('token paths written in prose', () => {
   });
 });
 
+describe('color token paths inside longer code and in table cells', () => {
+  const link = (markup: string, print = false) => parse(linkTokenPaths(markup, data, print));
+  const slots = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[data-token-slot]')].map((slot) => slot.dataset.tokenPath);
+
+  it('are a slot for each color path in a code span with more in it, the rest staying code', () => {
+    const root = link('<p><code>blazon can color.primary.indigo color.primary.orange --role ui</code></p>');
+    expect(slots(root)).toEqual(['color.primary.indigo', 'color.primary.orange']);
+    expect(root.textContent).toBe('blazon can color.primary.indigo color.primary.orange --role ui');
+    expect([...root.querySelectorAll('code')].map((code) => code.textContent)).toEqual(['blazon can ', ' ', ' --role ui']);
+  });
+
+  it('leave a path that is not a color, and a group, as code', () => {
+    const root = link('<p><code>use radius.card with color.primary.*</code></p>');
+    expect(slots(root)).toEqual([]);
+    expect(root.querySelector('code')!.textContent).toBe('use radius.card with color.primary.*');
+  });
+
+  it('keep a color mark inside the span beside the slot', () => {
+    const root = link('<p><code>color.primary.indigo <span data-color-slot>#5B4FE0</span></code></p>');
+    expect(slots(root)).toEqual(['color.primary.indigo']);
+    expect(root.querySelector('[data-color-slot]')!.textContent).toBe('#5B4FE0');
+  });
+
+  it('are a badge in the print book', () => {
+    const root = link('<p><code>blazon can color.primary.indigo --role ui</code></p>', true);
+    expect(slots(root)).toEqual([]);
+    expect([...root.querySelectorAll('.blazon-badge')].map((b) => b.textContent)).toEqual(['color.primary.indigo']);
+  });
+
+  it('are a slot for a table cell that holds only a color path', () => {
+    const root = link('<table><tr><td>color.primary.indigo</td><td>Indigo</td><td>radius.card</td></tr></table>');
+    expect(slots(root)).toEqual(['color.primary.indigo']);
+    expect([...root.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['color.primary.indigo', 'Indigo', 'radius.card']);
+  });
+});
+
 describe('a color token name on screen', () => {
   const prose = (path: string) => render(<ProseHtml html={linkTokenPaths(`<p>See <code>${path}</code> here.</p>`, data)} />).container;
 
