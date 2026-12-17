@@ -38,9 +38,13 @@ describe('the color page', () => {
     const tiles = [...document.querySelectorAll<HTMLElement>('main button.blazon-swatch')];
     expect(tiles.length).toBeGreaterThan(0);
     for (const tile of tiles) {
-      expect(tile.classList.contains('blazon-rise')).toBe(true);
+      // The card rises with its siblings; the swatch inside keeps the attribute for its reduced-motion sheen and does not rise itself
+      const card = tile.closest('[data-slot="card"]')!;
+      expect(card.classList.contains('blazon-rise')).toBe(true);
+      expect(card.hasAttribute('data-motion-ok')).toBe(true);
+      expect(card.parentElement!.classList.contains('blazon-stagger')).toBe(true);
       expect(tile.hasAttribute('data-motion-ok')).toBe(true);
-      expect(tile.parentElement!.classList.contains('blazon-stagger')).toBe(true);
+      expect(tile.classList.contains('blazon-rise')).toBe(false);
     }
   });
 

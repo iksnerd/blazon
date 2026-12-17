@@ -412,9 +412,9 @@ describe('color chips in the viewer', () => {
     expect(chips(row('radius.card'))).toEqual([]);
   });
 
-  it("show each semantic color's value on the Colors page as a chip in its own color, not a second tab stop in the button", () => {
+  it("show each semantic color's value on the Colors page as a chip in its own color, not a second tab stop in the row", () => {
     open('#tokens/colors');
-    const roles = [...document.querySelectorAll<HTMLElement>('main button[data-token]')].filter((b) => chips(b).length > 0 && b.querySelector('.font-mono.text-sm'));
+    const roles = [...document.querySelectorAll<HTMLElement>('main tr[data-token]')].filter((row) => chips(row).length > 0 && row.querySelector('.font-mono.text-sm'));
     expect(roles.length).toBeGreaterThan(0);
     for (const role of roles) {
       const token = data.tokens.items.find((t) => t.path === role.dataset.token)!;

@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
@@ -89,28 +90,31 @@ async function click(element: HTMLElement) {
   });
 }
 
+/** The swatch button of a color card: the brand tile comes first, icon palettes repeat the value further down. */
+const swatchOf = (tokenPath: string) => document.querySelector<HTMLElement>(`main button[data-token="${tokenPath}"]`)!;
+
 describe('colors', () => {
-  it('prints the deck specs on each brand color', () => {
+  it('prints the deck specs on each brand color, in a hover card beside the hex on its card', async () => {
     openViewer('#tokens/colors');
-    // The brand tile comes first; icon palettes repeat the value further down
-    const indigo = main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!;
-    expect(within(indigo).getByText('CMYK 75 78 0 0')).toBeTruthy();
-    expect(within(indigo).getByText('PMS 2725 C')).toBeTruthy();
-    expect(within(indigo).getByText('RGB 91 79 224')).toBeTruthy();
+    expect(swatchOf('color.primary.indigo').closest('[data-slot="card"]')!.textContent).toContain('HEX #5B4FE0');
+    await userEvent.setup().hover(swatchOf('color.primary.indigo'));
+    expect(await screen.findByText('CMYK 75 78 0 0')).toBeTruthy();
+    expect(screen.getByText('PMS 2725 C')).toBeTruthy();
+    expect(screen.getByText('RGB 91 79 224')).toBeTruthy();
   });
 
-  it('writes a RAL number as RAL on the color card', () => {
+  it('writes a RAL number as RAL on the color card', async () => {
     const items = data.tokens.items.map((t) => (t.path === 'color.primary.indigo' ? { ...t, blazon: { ...t.blazon, print: { ...t.blazon.print, ral: '5012' } } } : t));
     openViewer('#tokens/colors', { ...data, tokens: { ...data.tokens, items } });
-    const indigo = main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!;
-    expect(within(indigo).getByText('PMS 2725 C')).toBeTruthy();
-    expect(within(indigo).getByText('RAL 5012')).toBeTruthy();
+    await userEvent.setup().hover(swatchOf('color.primary.indigo'));
+    expect(await screen.findByText('PMS 2725 C')).toBeTruthy();
+    expect(screen.getByText('RAL 5012')).toBeTruthy();
   });
 
   it('copies a color as its CSS variable', async () => {
     const copied = stubClipboard();
     openViewer('#tokens/colors');
-    await click(main().getAllByText('HEX #5B4FE0')[0]!.closest('button')!);
+    await click(swatchOf('color.primary.indigo'));
     expect(copied).toEqual(['var(--color-primary-indigo)']);
   });
 
@@ -152,17 +156,26 @@ describe('colors', () => {
   });
 });
 
+/** A row of the font scale, and its spec badges read as the deck label: "Inter Semibold 64/72px". */
+const styleRow = (tokenPath: string) => document.querySelector<HTMLElement>(`main tr[data-token="${tokenPath}"]`)!;
+const specOf = (tokenPath: string) =>
+  [...styleRow(tokenPath).querySelectorAll('[data-slot="badge"]')]
+    .map((badge) => badge.textContent)
+    .filter((text) => text !== 'Not loaded here')
+    .join(' ');
+
 describe('typography', () => {
-  it('sets each style in itself with the deck label', () => {
+  it('sets each style in itself with the deck label, the sample held to 44px', () => {
     openViewer('#tokens/typography');
-    expect(main().getByText('Inter Semibold 64/72px').style.font).toContain('64px');
+    expect(specOf('type.h1')).toBe('Inter Semibold 64/72px');
+    expect(styleRow('type.h1').querySelector<HTMLElement>('.truncate')!.style.fontSize).toBe('44px');
     expect(main().getAllByText('Space Grotesk').length).toBeGreaterThan(0);
   });
 
   it('copies a style as its typography.css class name', async () => {
     const copied = stubClipboard();
     openViewer('#tokens/typography');
-    await click(main().getByText('Inter Semibold 64/72px'));
+    await click(within(styleRow('type.h1')).getByText(/quick brown fox/));
     expect(copied).toEqual(['type-h1']);
   });
 });
@@ -172,7 +185,7 @@ describe('typefaces', () => {
     openViewer('#tokens/typography');
     const typefaces = main().getByRole('heading', { level: 2, name: 'Typefaces' }).closest('section')!;
     const names = within(typefaces as HTMLElement)
-      .getAllByText((_, el) => el?.tagName === 'SPAN' && el.classList.contains('font-semibold'))
+      .getAllByText((_, el) => el?.getAttribute('data-slot') === 'card-title')
       .map((el) => el.textContent);
     expect(names.filter((n) => n === 'Space Grotesk')).toHaveLength(1);
     expect(names).toEqual(expect.arrayContaining(['Space Grotesk', 'Inter', 'Noto Sans JP']));
@@ -596,16 +609,15 @@ describe('resolver contexts', () => {
 
   it('shows the tokens as the chosen context resolves them, and remembers the choice', async () => {
     openViewer('#tokens/typography');
-    expect(main().getByText('Inter Semibold 64/72px')).toBeTruthy();
+    expect(specOf('type.h1')).toBe('Inter Semibold 64/72px');
 
     await choose('Locale', 'de');
-    expect(main().getByText('Inter Semibold 56/64px')).toBeTruthy();
-    expect(main().queryByText('Inter Semibold 64/72px')).toBeNull();
+    expect(specOf('type.h1')).toBe('Inter Semibold 56/64px');
 
     cleanup();
     openViewer('#tokens/typography');
     expect(tab('Locale', 'de').getAttribute('aria-selected')).toBe('true');
-    expect(main().getByText('Inter Semibold 56/64px')).toBeTruthy();
+    expect(specOf('type.h1')).toBe('Inter Semibold 56/64px');
   });
 
   it('sets the content language to the chosen locale', async () => {
@@ -613,7 +625,7 @@ describe('resolver contexts', () => {
     expect(screen.getByRole('main').getAttribute('lang')).toBe('en');
     await choose('Locale', 'ja');
     expect(screen.getByRole('main').getAttribute('lang')).toBe('ja');
-    expect(main().getByText('Noto Sans JP Semibold 64/72px')).toBeTruthy();
+    expect(specOf('type.h1')).toBe('Noto Sans JP Semibold 64/72px');
   });
 
   it('dresses the brand book in the chosen locale: a role whose token the locale changes follows it', async () => {
@@ -639,7 +651,7 @@ describe('resolver contexts', () => {
 
   it('flags a token for review only in the context where the finding applies', async () => {
     openViewer('#tokens/typography');
-    const body = () => main().getByText('font.family.body').closest('button')!;
+    const body = () => main().getByText('font.family.body').closest('[data-slot="card"]') as HTMLElement;
     expect(within(body()).queryByText('Review')).toBeNull();
     await choose('Locale', 'ja');
     expect(within(body()).getByText('Review')).toBeTruthy();
@@ -767,7 +779,7 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
       },
     };
     openViewer('#tokens/colors', brand);
-    const swatch = () => document.querySelector(`[data-token="${token.path}"]`)!.textContent;
+    const swatch = () => swatchOf(token.path).closest('[data-slot="card"]')!.textContent;
     expect(screen.queryByRole('tablist', { name: 'Theme' })).toBeNull();
     expect(screen.getByRole('tablist', { name: 'Locale' })).toBeTruthy();
     expect(swatch()).not.toContain('#010203');

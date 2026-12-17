@@ -122,13 +122,15 @@ describe('groups', () => {
 
   it('rises and lifts the typeface cards, and only rises the font scale rows', () => {
     const { container } = render(<TypographyPage data={data} />);
-    const cards = container.querySelectorAll('.blazon-stagger > button[data-token]');
+    const cards = container.querySelectorAll('.blazon-stagger > [data-slot="card"][data-token]');
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect(card.classList.contains('blazon-rise') && card.classList.contains('blazon-lift')).toBe(true);
       expect(card.hasAttribute('data-motion-ok')).toBe(true);
     }
-    for (const row of container.querySelectorAll('ol.blazon-stagger > li')) expect(row.classList.contains('blazon-rise')).toBe(true);
+    const rows = container.querySelectorAll('tbody.blazon-stagger > tr[data-token]');
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.classList.contains('blazon-rise')).toBe(true);
   });
 
   it('rises the dimension rows and lifts their buttons', () => {

@@ -5,47 +5,96 @@ import { ColorBadge } from '@/components/blazon/color-badge';
 import { copy } from '@/lib/copy';
 import { followPointer } from '@/lib/sheen';
 import { colorBlocks, humanize, isRamp, lastSegment, parentOf, usageNote } from '@/lib/tokens/format';
-import { Doc, Note, PageFooter, PageHeader, Section } from '@/components/blazon/page';
+import { Doc, PageFooter, PageHeader, Section, useEntrance } from '@/components/blazon/page';
 import { ReviewFlag } from '@/components/blazon/review-flag';
 import { ColorText } from '@/components/blazon/color-text';
+import { CopyButton } from '@/components/blazon/copy-button';
+import { tokenTitle } from '@/components/blazon/token-preview';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { usePrintBook } from '@/lib/print-book';
+import { cn } from '@/lib/utils';
+import { InfoIcon } from 'lucide-react';
 
 function copyVar(token: TokenItem) {
   copy(`var(${token.cssVariable})`);
 }
 
-/** A swatch with its specs printed on it, the way the deck shows a brand color. */
-function ColorTile({ data, token }: { data: BlazonData; token: TokenItem }) {
+/** The print specs a color card keeps off its face: RGB, CMYK, PMS and RAL, when the brand states them. */
+function printSpecs(token: TokenItem): string[] {
   const value = String(token.value);
   const print = token.blazon.print;
-  const review = findingsFor(data, token.path).some((f) => f.code === 'review-pending' || f.code === 'token-value-duplicate');
-  const specs = [
-    `HEX ${value.toUpperCase()}`,
-    rgbText(value) ? `RGB ${rgbText(value)}` : '',
-    print?.cmyk ? `CMYK ${print.cmyk.join(' ')}` : '',
-    print?.pms ? `PMS ${print.pms}` : '',
-    print?.ral ? `RAL ${print.ral}` : '',
-  ].filter(Boolean);
-  const name = token.description && token.description.length < 32 ? token.description : humanize(token.name);
+  return [rgbText(value) && `RGB ${rgbText(value)}`, print?.cmyk && `CMYK ${print.cmyk.join(' ')}`, print?.pms && `PMS ${print.pms}`, print?.ral && `RAL ${print.ral}`].filter(
+    (spec): spec is string => Boolean(spec),
+  );
+}
 
+function SpecList({ specs }: { specs: string[] }) {
   return (
-    <button
+    <span className="flex flex-col gap-0.5 font-mono text-xs">
+      {specs.map((spec) => (
+        <span key={spec}>{spec}</span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A color or gradient as a card: the swatch fills the content and is the one thing to press, the name and the value sit in the footer.
+ * The print specs open in a hover card on screen; the printed book has no hover, so it lists them under the value.
+ */
+function SwatchCard({ data, token }: { data: BlazonData; token: TokenItem }) {
+  const isPrintBook = usePrintBook();
+  const { rise, ok } = useEntrance();
+  const value = String(token.value);
+  const isGradient = token.type === 'gradient';
+  const specs = isGradient ? [] : printSpecs(token);
+  const review = findingsFor(data, token.path).some((f) => f.code === 'review-pending' || f.code === 'token-value-duplicate');
+  const name = tokenTitle(token);
+  const variable = `var(${token.cssVariable})`;
+  const swatch = (
+    <Button
       type="button"
+      variant="ghost"
       data-token={token.path}
-      data-motion-ok=""
-      className="blazon-swatch blazon-rise relative flex min-h-48 flex-col justify-between gap-6 rounded-lg p-5 text-left outline-offset-2 hover:ring-1 hover:ring-foreground/25 active:scale-[0.97]"
+      {...ok}
+      className="blazon-swatch h-28 w-full rounded-md p-0 outline-offset-2 hover:ring-1 hover:ring-foreground/25 active:scale-[0.97]"
       style={{ background: value, color: inkOn(value) }}
-      title={`Copy var(${token.cssVariable})`}
       onPointerMove={followPointer}
-      onClick={() => copyVar(token)}
+      onClick={() => copy(variable)}
     >
-      <span className="text-lg font-semibold">{name}</span>
-      <span className="flex flex-col gap-0.5 font-mono text-xs">
-        {specs.map((spec) => (
-          <span key={spec}>{spec}</span>
-        ))}
-      </span>
-      {review && <ReviewFlag className="absolute top-4 right-4" />}
-    </button>
+      <span className="sr-only">Copy {name}</span>
+    </Button>
+  );
+  return (
+    <Card size="sm" {...ok} className={cn(rise, 'relative min-w-0')}>
+      <CardContent>
+        {isPrintBook || specs.length === 0 ? (
+          swatch
+        ) : (
+          <HoverCard>
+            <HoverCardTrigger delay={200} render={swatch} />
+            <HoverCardContent>
+              <div className="flex flex-col gap-2">
+                <SpecList specs={specs} />
+                <span className="text-xs text-muted-foreground">Click to copy {variable}</span>
+              </div>
+            </HoverCardContent>
+          </HoverCard>
+        )}
+      </CardContent>
+      <CardFooter className="flex-col items-start gap-0.5">
+        <span className="w-full truncate font-medium" title={name}>
+          {name}
+        </span>
+        <span className="w-full truncate font-mono text-xs text-muted-foreground">{isGradient ? token.path : `HEX ${value.toUpperCase()}`}</span>
+        {isPrintBook && specs.length > 0 && <SpecList specs={specs} />}
+      </CardFooter>
+      {review && <ReviewFlag className="absolute top-3 right-3 bg-background" />}
+    </Card>
   );
 }
 
@@ -58,22 +107,23 @@ function Ramp({ data, tokens }: { data: BlazonData; tokens: TokenItem[] }) {
           const value = String(token.value);
           const review = findingsFor(data, token.path).length > 0;
           return (
-            <button
+            <Button
               key={token.path}
               type="button"
+              variant="ghost"
               data-token={token.path}
               data-motion-ok=""
-              className="blazon-ramp-stop blazon-rise relative flex min-h-20 min-w-0 flex-1 flex-col justify-end gap-0.5 overflow-hidden p-2 text-left font-mono text-[11px]"
+              className="blazon-ramp-stop blazon-rise relative h-auto min-h-20 min-w-0 flex-1 flex-col items-start justify-end gap-0.5 overflow-hidden rounded-none p-2 text-left font-mono text-[11px] hover:bg-transparent"
               style={{ background: value, color: inkOn(value) }}
               title={`Copy var(${token.cssVariable})`}
               onClick={() => copyVar(token)}
             >
-              <span className="truncate">
+              <span className="w-full truncate">
                 {humanize(token.name)}
                 {review ? ' *' : ''}
               </span>
-              <span className="truncate">{value.toUpperCase()}</span>
-            </button>
+              <span className="w-full truncate">{value.toUpperCase()}</span>
+            </Button>
           );
         })}
       </div>
@@ -81,46 +131,32 @@ function Ramp({ data, tokens }: { data: BlazonData; tokens: TokenItem[] }) {
   );
 }
 
-/** Semantic colors that alias a palette color: the role name and what it points to. */
+/** Semantic colors that alias a palette color: the role name, what it points to, and the color. */
 function Roles({ tokens }: { tokens: TokenItem[] }) {
   return (
-    <div className="flex flex-col">
-      {tokens.map((token) => (
-        <button
-          key={token.path}
-          type="button"
-          data-token={token.path}
-          className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b py-2 text-left last:border-b-0 hover:bg-muted"
-          onClick={() => copyVar(token)}
-        >
-          <span className="font-mono text-sm">{token.path}</span>
-          <span className="font-mono text-xs text-muted-foreground">{token.aliasOf ?? ''}</span>
-          <ColorBadge paint={String(token.value)} isFocusable={false} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Gradients({ tokens }: { tokens: TokenItem[] }) {
-  return (
-    <div className="blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
-      {tokens.map((token) => (
-        <button
-          key={token.path}
-          type="button"
-          data-token={token.path}
-          data-motion-ok=""
-          className="blazon-swatch blazon-rise flex min-h-36 items-end rounded-lg p-5 text-left font-semibold text-white active:scale-[0.97]"
-          style={{ background: String(token.value) }}
-          title={`Copy var(${token.cssVariable})`}
-          onPointerMove={followPointer}
-          onClick={() => copyVar(token)}
-        >
-          {humanize(token.name)}
-        </button>
-      ))}
-    </div>
+    <Table className="min-w-lg table-fixed">
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-2/5">Role</TableHead>
+          <TableHead className="w-2/5">Alias</TableHead>
+          <TableHead>Color</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {tokens.map((token) => (
+          <TableRow key={token.path} data-token={token.path} className="cursor-pointer" title={`Copy var(${token.cssVariable})`} onClick={() => copyVar(token)}>
+            <TableCell className="font-mono text-sm">{token.path}</TableCell>
+            <TableCell className="font-mono text-xs text-muted-foreground">{token.aliasOf ?? ''}</TableCell>
+            <TableCell>
+              <span className="flex items-center gap-2">
+                <ColorBadge paint={String(token.value)} isFocusable={false} />
+                <CopyButton value={`var(${token.cssVariable})`} />
+              </span>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -207,6 +243,7 @@ function Proportions({ data }: { data: BlazonData }) {
 export function ColorsPage({ data }: { data: BlazonData }) {
   const tokens = data.tokens.items.filter((t) => t.type === 'color' || t.type === 'gradient');
   const described = new Set<string>();
+  const { stagger } = useEntrance();
 
   return (
     <>
@@ -227,16 +264,20 @@ export function ColorsPage({ data }: { data: BlazonData }) {
                     <ColorText text={meta.description} />
                   </p>
                 )}
-                {note && <Note>{note}</Note>}
+                {note && (
+                  <Alert role="note">
+                    <InfoIcon />
+                    <AlertDescription>{note}</AlertDescription>
+                  </Alert>
+                )}
                 {groups.map((group) => {
                   const key = group[0]!.path;
-                  if (group[0]!.type === 'gradient') return <Gradients key={key} tokens={group} />;
                   if (isRamp(group)) return <Ramp key={key} data={data} tokens={group} />;
-                  if (group.every((t) => t.aliasOf)) return <Roles key={key} tokens={group} />;
+                  if (group[0]!.type !== 'gradient' && group.every((t) => t.aliasOf)) return <Roles key={key} tokens={group} />;
                   return (
-                    <div key={key} className="blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">
+                    <div key={key} className={cn(stagger, 'grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3')}>
                       {group.map((token) => (
-                        <ColorTile key={token.path} data={data} token={token} />
+                        <SwatchCard key={token.path} data={data} token={token} />
                       ))}
                     </div>
                   );

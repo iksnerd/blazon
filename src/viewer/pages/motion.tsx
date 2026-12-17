@@ -1,9 +1,10 @@
 import type { BlazonData, TokenItem } from '../../types/index.js';
 import { MOTION_TYPES } from '@/lib/brand';
 import { byParent } from '@/lib/tokens/group';
-import { lastSegment } from '@/lib/tokens/format';
 import { controlPoints, curvePath } from '@/lib/tokens/motion';
 import { Doc, PageFooter, PageHeader, Section } from '@/components/blazon/page';
+import { headingOf } from '@/components/blazon/token-tables';
+import { Badge } from '@/components/ui/badge';
 import { TokenRow } from '@/components/blazon/token-row';
 
 /** A dot that crosses its track and back, again and again, with the given timing. */
@@ -43,10 +44,10 @@ function MotionRow({ token }: { token: TokenItem }) {
       token={token}
       demo={<Demo duration={duration} timing={timing} delay={delay} />}
       detail={
-        <span className="flex flex-col">
-          <span>Duration {duration}</span>
-          <span>Easing {timing}</span>
-          <span>Delay {delay}</span>
+        <span className="flex flex-wrap gap-1">
+          <Badge variant="outline">{`Duration ${duration}`}</Badge>
+          <Badge variant="outline">{`Easing ${timing}`}</Badge>
+          <Badge variant="outline">{`Delay ${delay}`}</Badge>
         </span>
       }
     />
@@ -60,7 +61,7 @@ export function MotionPage({ data }: { data: BlazonData }) {
       <PageHeader label="Tokens" title="Motion" intro="Durations, easings and transitions, each shown moving. Click one to copy its CSS variable." />
       <Doc>
         {byParent(tokens).map(([parent, group]) => (
-          <Section key={parent} heading={lastSegment(parent)} path={parent}>
+          <Section key={parent} heading={headingOf(parent)} path={parent}>
             {group.map((token) => (
               <MotionRow key={token.path} token={token} />
             ))}

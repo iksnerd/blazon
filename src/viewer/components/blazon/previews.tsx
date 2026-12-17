@@ -9,8 +9,23 @@ function Caption({ children }: { children: ReactNode }) {
   return <span className="font-mono text-[11px] text-muted-foreground">{children}</span>;
 }
 
+/** A corner up to this size barely shows on a 96px square, so it is drawn as the top-left 24px of a box four times as big, and the caption says so. */
+const RADIUS_CROP_MAX_PX = 24;
+const RADIUS_CROP_ZOOM = 4;
+
 function Radius({ token }: { token: TokenItem }) {
-  return <span data-preview="radius" className="block size-24 border-2 border-foreground" style={{ borderRadius: String(token.value) }} />;
+  const px = toPx(token.value);
+  if (px === undefined || px > RADIUS_CROP_MAX_PX) {
+    return <span data-preview="radius" className="block size-24 border-2 border-foreground" style={{ borderRadius: String(token.value) }} />;
+  }
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <span className="relative block size-24 overflow-hidden">
+        <span data-preview="radius" className="absolute top-0 left-0 block size-96 border-2 border-foreground" style={{ borderRadius: `${px * RADIUS_CROP_ZOOM}px` }} />
+      </span>
+      <Caption>corner ×{RADIUS_CROP_ZOOM}</Caption>
+    </span>
+  );
 }
 
 /** A size or construction grid: the square at that many units, with a line per unit (or per 1/24 on big grids). */

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, render, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { compileBlazonData } from '../../src/core/index.js';
 import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
@@ -43,6 +44,7 @@ function open() {
   return render(<App />);
 }
 
+const styleRow = (path: string) => document.querySelector<HTMLElement>(`main tr[data-token="${path}"]`)!;
 const card = (path: string) => document.querySelector<HTMLElement>(`main [data-token="${path}"]`)!;
 
 describe('a typeface the brand book cannot load', () => {
@@ -52,17 +54,22 @@ describe('a typeface the brand book cannot load', () => {
     expect(data.findings.filter((f) => f.severity !== 'info')).toEqual([]);
   });
 
-  it('says on its card that the specimen is a fallback, with the reason when the brand gives one', () => {
+  it('says on its card that the specimen is a fallback, with the reason when the brand gives one, in a tooltip', async () => {
     open();
-    expect(within(card('font.headline')).getByText('Not loaded by this brand book: the specimen uses the first font in its stack that this computer has.')).toBeTruthy();
-    expect(within(card('font.text')).getByText(WHY)).toBeTruthy();
+    const user = userEvent.setup();
+    const tip = () => document.querySelector('[data-slot="tooltip-content"]')?.textContent;
+    await user.hover(card('font.headline').querySelector('[data-not-loaded]')!);
+    await waitFor(() => expect(tip()).toBe('Not loaded by this brand book: the specimen uses the first font in its stack that this computer has.'));
+    await user.unhover(card('font.headline').querySelector('[data-not-loaded]')!);
+    await user.hover(card('font.text').querySelector('[data-not-loaded]')!);
+    await waitFor(() => expect(tip()).toContain(WHY));
     expect(card('font.mono').querySelector('[data-not-loaded]')).toBeNull();
   });
 
   it('marks a style set in it, and no other', () => {
     open();
-    expect(within(card('type.h1')).getByText('Not loaded here')).toBeTruthy();
-    expect(card('type.code').querySelector('[data-not-loaded]')).toBeNull();
+    expect(within(styleRow('type.h1')).getByText('Not loaded here')).toBeTruthy();
+    expect(styleRow('type.code').querySelector('[data-not-loaded]')).toBeNull();
   });
 });
 
@@ -83,8 +90,11 @@ describe('where a typeface comes from and its license', () => {
     data = await compileBlazonData({ ...TEST_CONFIG }, root);
     expect(data.findings.filter((f) => f.code === 'font-meta-invalid')).toEqual([]);
     open();
-    expect(within(card('font.headline')).getByText('Source: Kinto Type Foundry')).toBeTruthy();
-    expect(within(card('font.headline')).getByText('License: OFL-1.1, https://openfontlicense.org/')).toBeTruthy();
+    await userEvent.setup().click(within(card('font.headline')).getByRole('button', { name: 'Source and license' }));
+    const facts = card('font.headline').querySelector('[data-font-facts]')!;
+    expect(facts.textContent).toContain('Source:Kinto Type Foundry');
+    expect(facts.textContent).toContain('License:OFL-1.1');
+    expect(within(card('font.headline')).getByRole('link', { name: 'https://openfontlicense.org/' })).toBeTruthy();
     expect(card('font.mono').querySelector('[data-font-facts]')).toBeNull();
   });
 });
@@ -103,9 +113,13 @@ describe('the role and reason of a typeface', () => {
     });
     data = await compileBlazonData({ ...TEST_CONFIG }, root);
     open();
-    expect(within(card('font.headline')).getByText('Role: primary')).toBeTruthy();
-    expect(within(card('font.headline')).getByText('Why: <b>Headlines</b>')).toBeTruthy();
-    expect(within(card('font.slide')).getByText('Stands in for: Kinto')).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(within(card('font.headline')).getByRole('button', { name: 'Source and license' }));
+    await user.click(within(card('font.slide')).getByRole('button', { name: 'Source and license' }));
+    const headline = card('font.headline').querySelector('[data-font-facts]')!;
+    expect(headline.textContent).toContain('Role:primary');
+    expect(headline.textContent).toContain('Why:<b>Headlines</b>');
+    expect(card('font.slide').querySelector('[data-font-facts]')!.textContent).toContain('Stands in for:Kinto');
     expect(card('font.mono').querySelector('[data-font-facts]')).toBeNull();
   });
 });

@@ -4,10 +4,21 @@ import { cleanFontMeta } from '../../core/font-roles.js';
 import { findingsFor } from '@/lib/brand';
 import { copy } from '@/lib/copy';
 import { firstFamily, humanize, styleLabel } from '@/lib/tokens/format';
+import { toPx } from '@/lib/tokens/preview';
 import { Doc, PageFooter, PageHeader, Section, useEntrance } from '@/components/blazon/page';
 import { cn } from '@/lib/utils';
 import { ReviewFlag } from '@/components/blazon/review-flag';
 import { ColorText } from '@/components/blazon/color-text';
+import { CopyButton } from '@/components/blazon/copy-button';
+import { TokenPath } from '@/components/blazon/token-path';
+import { usePrintBook } from '@/lib/print-book';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ChevronDownIcon } from 'lucide-react';
 
 // The brand book does not load it. A computer that has it installed still shows it, so the note says which font is used, not that it is a fallback.
 const NOT_LOADED = 'Not loaded by this brand book: the specimen uses the first font in its stack that this computer has.';
@@ -20,17 +31,173 @@ function unloadedFamily(data: BlazonData, token: TokenItem): TokenItem | undefin
   return family && family.blazon.webFont !== undefined ? family : undefined;
 }
 
-/** Where the typeface comes from and its license, as the token states them. An address is text, not a link: the card is a button and a link in it cannot be followed. */
-function FontFacts({ font }: { font: FontMeta }) {
-  const license = [font.license, font.licenseUrl].filter(Boolean).join(', ');
+const isUrl = (text: string) => /^https?:\/\/\S+$/.test(text);
+
+/** A URL as a link that stays on one line and shows in full on hover; any other text as it is. */
+function FactValue({ text }: { text: string }) {
+  if (!isUrl(text)) return <span className="min-w-0 [overflow-wrap:anywhere]">{text}</span>;
   return (
-    <span data-font-facts="" className="flex min-w-0 flex-col text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
-      {font.role && <span>Role: {font.role}</span>}
-      {font.reason && <span>Why: {font.reason}</span>}
-      {font.fallbackFor && <span>Stands in for: {font.fallbackFor}</span>}
-      {font.source && <span>Source: {font.source}</span>}
-      {license && <span>License: {license}</span>}
+    <a href={text} target="_blank" rel="noreferrer" title={text} className="min-w-0 truncate underline underline-offset-2">
+      {text}
+    </a>
+  );
+}
+
+function Fact({ label, text }: { label: string; text: string }) {
+  return (
+    <span className="flex min-w-0 gap-1">
+      <span className="shrink-0">{label}:</span>
+      <FactValue text={text} />
     </span>
+  );
+}
+
+/** Where the typeface comes from and its license, as the token states them. */
+function FontFacts({ font }: { font: FontMeta }) {
+  return (
+    <span data-font-facts="" className="flex min-w-0 flex-col gap-0.5 text-[13px] text-muted-foreground">
+      {font.role && <Fact label="Role" text={font.role} />}
+      {font.reason && <Fact label="Why" text={font.reason} />}
+      {font.fallbackFor && <Fact label="Stands in for" text={font.fallbackFor} />}
+      {font.source && <Fact label="Source" text={font.source} />}
+      {font.license && <Fact label="License" text={font.license} />}
+      {font.licenseUrl && <Fact label="License URL" text={font.licenseUrl} />}
+    </span>
+  );
+}
+
+/** The facts behind a disclosure on screen; the printed book cannot open one, so it prints them. */
+function FontFactsDisclosure({ font }: { font: FontMeta }) {
+  const isPrintBook = usePrintBook();
+  if (isPrintBook) return <FontFacts font={font} />;
+  return (
+    <Collapsible>
+      <CollapsibleTrigger render={<Button type="button" variant="ghost" size="xs" className="-ml-2 text-muted-foreground" />}>
+        Source and license
+        <ChevronDownIcon data-icon="inline-end" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <FontFacts font={font} />
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+/** A typeface or style the brand book cannot load: a badge, with the reason in a tooltip (in the print text, where a tooltip cannot open). */
+function NotLoaded({ label, detail }: { label: string; detail: string[] }) {
+  const isPrintBook = usePrintBook();
+  if (isPrintBook) {
+    return (
+      <span data-not-loaded="" className="flex flex-col text-[13px] text-muted-foreground">
+        <span>{label}</span>
+        {detail.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </span>
+    );
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<Badge data-not-loaded="" variant="outline" tabIndex={0} />}>{label}</TooltipTrigger>
+      <TooltipContent className="flex-col items-start">
+        {detail.map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+const SAMPLE = 'The quick brown fox jumps';
+const SAMPLE_MAX_PX = 44;
+
+/** A style's line as one short sentence in the style itself, held to a size a table row can carry. */
+function StyleSample({ token }: { token: TokenItem }) {
+  const size = toPx(String(token.parts?.fontSize));
+  return (
+    <span
+      className="block truncate"
+      style={{
+        font: String(token.value),
+        fontSize: size !== undefined ? `${Math.min(size, SAMPLE_MAX_PX)}px` : undefined,
+        lineHeight: 1.2,
+        letterSpacing: String(token.parts?.letterSpacing ?? 'normal'),
+      }}
+    >
+      {SAMPLE}
+    </span>
+  );
+}
+
+/** The parts of a style's label as badges: family, weight, and size over line height ("Inter", "Semibold", "64/72px"). */
+function styleSpec(token: TokenItem): string[] {
+  const family = firstFamily(token.parts?.fontFamily);
+  const words = styleLabel(token).slice(family.length).trim().split(' ');
+  return [family, words.slice(0, -1).join(' '), words.at(-1)!].filter(Boolean);
+}
+
+function TypefaceCard({ data, token }: { data: BlazonData; token: TokenItem }) {
+  const { rise, lift, ok } = useEntrance();
+  const variable = `var(${token.cssVariable})`;
+  const font = token.blazon.font ? cleanFontMeta(token.blazon.font) : undefined;
+  const hasFacts = font && Object.values(font).some(Boolean);
+  return (
+    <Card data-token={token.path} {...ok} className={cn(rise, lift, 'min-w-0')}>
+      <CardHeader>
+        <CardTitle className="truncate">{firstFamily(token.value)}</CardTitle>
+        {token.description && (
+          <CardDescription className="text-[13px]">
+            <ColorText text={token.description} />
+          </CardDescription>
+        )}
+        {findingsFor(data, token.path).length > 0 && (
+          <CardAction>
+            <ReviewFlag />
+          </CardAction>
+        )}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <span className="block text-[96px] leading-none" style={{ fontFamily: String(token.value) }}>
+          Aa
+        </span>
+        {token.blazon.webFont !== undefined && <NotLoaded label="Not loaded here" detail={[NOT_LOADED, ...(token.blazon.webFont ? [token.blazon.webFont] : [])]} />}
+        {hasFacts && <FontFactsDisclosure font={font} />}
+      </CardContent>
+      <CardFooter className="mt-auto justify-between gap-2">
+        <TokenPath path={token.path} className="text-muted-foreground" />
+        <CopyButton value={variable} />
+      </CardFooter>
+    </Card>
+  );
+}
+
+function StyleRow({ data, token }: { data: BlazonData; token: TokenItem }) {
+  const { rise, ok } = useEntrance();
+  const className = typographyClassName(token.path);
+  const unloaded = unloadedFamily(data, token);
+  return (
+    <TableRow data-token={token.path} {...ok} className={cn(rise, 'cursor-pointer')} title="Copy class name" onClick={() => copy(className)}>
+      <TableCell className="overflow-hidden py-3">
+        <StyleSample token={token} />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <span className="flex flex-wrap items-center gap-1">
+          {styleSpec(token).map((part) => (
+            <Badge key={part} variant="secondary">
+              {part}
+            </Badge>
+          ))}
+          {unloaded && <NotLoaded label="Not loaded here" detail={[NOT_LOADED]} />}
+        </span>
+      </TableCell>
+      <TableCell>
+        <span className="flex items-center gap-1">
+          <TokenPath path={token.path} className="text-muted-foreground" />
+          <CopyButton value={className} label={`Copy ${className}`} />
+          {findingsFor(data, token.path).length > 0 && <ReviewFlag />}
+        </span>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -41,7 +208,7 @@ export function TypographyPage({ data }: { data: BlazonData }) {
   const families = allFamilies.filter((t) => !t.aliasOf || !familyPaths.has(t.aliasOf));
   const styles = data.tokens.items.filter((t) => t.type === 'typography');
   const weights = data.tokens.items.filter((t) => t.type === 'fontWeight');
-  const { stagger, rise, lift, ok } = useEntrance();
+  const { stagger, rise, ok } = useEntrance();
 
   return (
     <>
@@ -49,80 +216,58 @@ export function TypographyPage({ data }: { data: BlazonData }) {
       <Doc>
         {families.length > 0 && (
           <Section heading="Typefaces">
-            <div className={cn(stagger, 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5')}>
+            <div className={cn(stagger, 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3')}>
               {families.map((token) => (
-                <button
-                  key={token.path}
-                  type="button"
-                  data-token={token.path}
-                  {...ok}
-                  className={cn(rise, lift, 'relative flex flex-col gap-1 rounded-lg bg-muted p-6 text-left')}
-                  onClick={() => copy(`var(${token.cssVariable})`)}
-                >
-                  {findingsFor(data, token.path).length > 0 && <ReviewFlag className="absolute top-4 right-4" />}
-                  <span className="text-[96px] leading-none" style={{ fontFamily: String(token.value) }}>
-                    Aa
-                  </span>
-                  <span className="mt-4 min-w-0 font-semibold [overflow-wrap:anywhere]">{firstFamily(token.value)}</span>
-                  {token.description && (
-                    <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
-                      <ColorText text={token.description} />
-                    </span>
-                  )}
-                  {token.blazon.webFont !== undefined && (
-                    <span data-not-loaded="" className="flex flex-col text-[13px] text-muted-foreground">
-                      <span>{NOT_LOADED}</span>
-                      {token.blazon.webFont && <span>{token.blazon.webFont}</span>}
-                    </span>
-                  )}
-                  {token.blazon.font && <FontFacts font={cleanFontMeta(token.blazon.font)} />}
-                  <code className="font-mono text-xs text-muted-foreground">{token.path}</code>
-                </button>
+                <TypefaceCard key={token.path} data={data} token={token} />
               ))}
             </div>
           </Section>
         )}
         {styles.length > 0 && (
           <Section heading="Font scale" wide>
-            <ol className={cn(stagger, 'flex flex-col')}>
-              {styles.map((token) => (
-                <li key={token.path} data-token={token.path} {...ok} className={rise}>
-                  <button
-                    type="button"
-                    className="flex w-full flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-b py-4 text-left"
-                    title="Copy class name"
-                    onClick={() => copy(typographyClassName(token.path))}
-                  >
-                    <span
-                      className="max-w-full min-w-0 [overflow-wrap:anywhere]"
-                      style={{ font: String(token.value), letterSpacing: String(token.parts?.letterSpacing ?? 'normal') }}
-                    >
-                      {styleLabel(token)}
-                    </span>
-                    <span className="flex items-center gap-2">
-                      {unloadedFamily(data, token) && (
-                        <span data-not-loaded="" className="text-xs text-muted-foreground" title={NOT_LOADED}>
-                          Not loaded here
-                        </span>
-                      )}
-                      <code className="font-mono text-xs text-muted-foreground">{token.path}</code>
-                      {findingsFor(data, token.path).length > 0 && <ReviewFlag />}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <Table className="min-w-160 table-fixed">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[40%]">Sample</TableHead>
+                  <TableHead>Spec</TableHead>
+                  <TableHead className="w-44">Token</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className={stagger}>
+                {styles.map((token) => (
+                  <StyleRow key={token.path} data={data} token={token} />
+                ))}
+              </TableBody>
+            </Table>
           </Section>
         )}
         {weights.length > 0 && (
           <Section heading="Weights">
-            <div className={cn(stagger, 'flex flex-wrap gap-x-8 gap-y-3 text-2xl')}>
-              {weights.map((token) => (
-                <button key={token.path} type="button" {...ok} className={rise} style={{ fontWeight: String(token.value) }} onClick={() => copy(`var(${token.cssVariable})`)}>
-                  {humanize(token.name)} {String(token.value)}
-                </button>
-              ))}
-            </div>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Weight</TableHead>
+                  <TableHead>Value</TableHead>
+                  <TableHead>Token</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className={stagger}>
+                {weights.map((token) => (
+                  <TableRow key={token.path} data-token={token.path} {...ok} className={cn(rise, 'cursor-pointer')} onClick={() => copy(`var(${token.cssVariable})`)}>
+                    <TableCell className="text-2xl" style={{ fontWeight: String(token.value) }}>
+                      {humanize(token.name)}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{String(token.value)}</TableCell>
+                    <TableCell>
+                      <span className="flex items-center gap-1">
+                        <TokenPath path={token.path} className="text-muted-foreground" />
+                        <CopyButton value={`var(${token.cssVariable})`} />
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </Section>
         )}
       </Doc>
