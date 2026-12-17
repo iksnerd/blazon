@@ -86,6 +86,8 @@ const SIZES: [string, number][] = [
   ['text-xs', 13.5],
   ['text-[0.8rem]', 14],
   ['text-[13px]', 14.5],
+  // The caption role (theme captionSize). The book keeps its own size whatever the role says.
+  ['text-[length:var(--blazon-caption-size,0.8125rem)]', 14.5],
   ['text-sm', 16],
   ['text-[15px]', 17],
   ['text-base', 18],
