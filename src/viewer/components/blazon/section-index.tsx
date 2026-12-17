@@ -1,6 +1,7 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from '@/lib/theme/motion';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -31,7 +32,7 @@ function current(entries: Entry[]): string | undefined {
 
 /** Scrolls to a section the way a jump to it does: smoothly, unless the reader asked for less motion. */
 function jumpTo(id: string) {
-  document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 /**

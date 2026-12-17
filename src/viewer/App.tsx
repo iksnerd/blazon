@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { BlazonData } from '../types/index.js';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { BlazonData, ViewerSidebar } from '../types/index.js';
+import { DEFAULT_VIEWER_OPTIONS } from '../core/config/defaults.js';
 import { useBlazonData } from '@/lib/blazon-data';
 import { headingTarget } from '@/lib/doc-links';
 import { applyTheme, useMode, type Mode } from '@/lib/theme/theme';
+import { applyMotion } from '@/lib/theme/motion';
+import { ViewerOptionsContext } from '@/lib/viewer-options';
 import { consumeFirstLoad, isPrintRoute, routeTransitionIsSkipped, runViewTransition, trackInput } from '@/lib/theme/view-transition';
 import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } from '@/lib/brand';
 import { notify } from '@/lib/copy';
@@ -92,11 +95,14 @@ function location(data: BlazonData, hash: string, query: string, favicons: Favic
 /** Where the reader's choice to close the sidebar on a wide screen is kept, so the next visit opens as they left it. */
 const SIDEBAR_KEY = 'blazon:sidebar-open';
 
-function readSidebarOpen(): boolean {
+/** The reader's saved choice wins; without one, the brand's `viewer.sidebar` says how a first visit starts. */
+function readSidebarOpen(sidebar: ViewerSidebar): boolean {
+  const firstVisit = sidebar !== 'rail';
   try {
-    return localStorage.getItem(SIDEBAR_KEY) !== 'false';
+    const saved = localStorage.getItem(SIDEBAR_KEY);
+    return saved === null ? firstVisit : saved !== 'false';
   } catch {
-    return true;
+    return firstVisit;
   }
 }
 
@@ -110,13 +116,14 @@ function writeSidebarOpen(open: boolean): void {
 
 /**
  * The top bar's left end: the toggle, as in shadcn's sidebar blocks (it closes the sidebar on a wide screen and opens the drawer
- * on a narrow one), then the logo. The logo's column is as wide as the sidebar under it while the sidebar is open.
+ * on a narrow one; absent on a wide screen when `viewer.sidebar` is false), then the logo. The logo's column is as wide as the sidebar under it while the sidebar is open.
  */
-function HeaderStart({ children }: { children: ReactNode }) {
+function HeaderStart({ isFixed, children }: { isFixed: boolean; children: ReactNode }) {
   const { open } = useSidebar();
   return (
     <div className={cn('flex min-w-0 items-center gap-1', open && 'lg:w-[calc(var(--sidebar-width)-1rem)]')}>
-      <SidebarTrigger className="-ml-1 size-11 md:size-8" />
+      {/* A sidebar that is fixed open on a wide screen has nothing to toggle there; below 1024 px it is still the drawer's button */}
+      <SidebarTrigger className={cn('-ml-1 size-11 md:size-8', isFixed && 'lg:hidden')} />
       {children}
     </div>
   );
@@ -169,12 +176,22 @@ export function App() {
   );
   const modeToggle = useRef<HTMLButtonElement>(null);
   const [isIntro] = useState(consumeFirstLoad);
-  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
-  const chooseSidebarOpen = useCallback((open: boolean) => {
-    setSidebarOpen(open);
-    writeSidebarOpen(open);
-  }, []);
+  const options = useMemo(() => ({ ...DEFAULT_VIEWER_OPTIONS, ...data.viewer }), [data.viewer]);
+  const isSidebarFixed = options.sidebar === false;
+  const [sidebarOpen, setSidebarOpen] = useState(() => readSidebarOpen(options.sidebar));
+  // A fixed sidebar is controlled as open, so the toggle, the rail's edge and Cmd/Ctrl+B change nothing on a wide screen
+  const chooseSidebarOpen = useCallback(
+    (open: boolean) => {
+      if (isSidebarFixed) return;
+      setSidebarOpen(open);
+      writeSidebarOpen(open);
+    },
+    [isSidebarFixed],
+  );
   useEffect(() => trackInput(window), []);
+  // Before the first paint, so an entrance a brand turned off never starts. The print book never moves, whatever the brand chose
+  const isPrint = isPrintRoute(rawHash);
+  useLayoutEffect(() => applyMotion(isPrint ? 'full' : options.motion), [isPrint, options.motion]);
   // The mouse's click reveals the new mode from the button; a key press changes it at once (runViewTransition)
   const chooseMode = (chosen: Mode) => {
     const box = modeToggle.current?.getBoundingClientRect();
@@ -243,80 +260,82 @@ export function App() {
 
   return (
     <Toaster>
-      <TooltipProvider>
-        <SidebarProvider open={sidebarOpen} onOpenChange={chooseSidebarOpen} className="flex-col">
-          {/* The first stop for a keyboard: it moves focus past the top bar and the sidebar into the page. A plain button-like link, since "#main" would change the route (the address is the router) */}
-          <a
-            href="#"
-            onClick={(event) => {
-              event.preventDefault();
-              main.current?.focus();
-            }}
-            className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow-md ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-          >
-            Skip to content
-          </a>
-          {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
-          <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
-            <HeaderStart>
-              <Brand data={view} mode={mode} />
-            </HeaderStart>
-            <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
-              <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
-                <BreadcrumbItem className="font-mono tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
-            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <SiteLinks links={data.siteLinks} />
-              <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
-              <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
-              <ConnectAgent />
-              <Toggle
-                ref={modeToggle}
-                aria-label="Dark mode"
-                pressed={mode === 'dark'}
-                onPressedChange={(pressed) => chooseMode(pressed ? 'dark' : 'light')}
-                className="size-11 md:size-8"
-              >
-                {/* Both icons stay in the button and swap by turning, so the change is a motion and not a cut (motion-a.css) */}
-                <span className="grid place-items-center *:col-start-1 *:row-start-1">
-                  <SunIcon data-theme-icon data-shown={mode === 'dark'} data-motion-ok />
-                  <MoonIcon data-theme-icon data-shown={mode !== 'dark'} data-motion-ok />
-                </span>
-              </Toggle>
+      <ViewerOptionsContext.Provider value={options}>
+        <TooltipProvider>
+          <SidebarProvider open={isSidebarFixed || sidebarOpen} onOpenChange={chooseSidebarOpen} className="flex-col">
+            {/* The first stop for a keyboard: it moves focus past the top bar and the sidebar into the page. A plain button-like link, since "#main" would change the route (the address is the router) */}
+            <a
+              href="#"
+              onClick={(event) => {
+                event.preventDefault();
+                main.current?.focus();
+              }}
+              className="sr-only z-50 rounded-md bg-background px-3 py-2 text-sm font-medium shadow-md ring-2 ring-ring focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              Skip to content
+            </a>
+            {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
+            <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
+              <HeaderStart isFixed={isSidebarFixed}>
+                <Brand data={view} mode={mode} />
+              </HeaderStart>
+              <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
+                <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
+                  <BreadcrumbItem className="font-mono tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
+                  <BreadcrumbSeparator />
+                  <BreadcrumbItem className="min-w-0">
+                    <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>
+                  </BreadcrumbItem>
+                </BreadcrumbList>
+              </Breadcrumb>
+              {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
+              <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+                <SiteLinks links={data.siteLinks} />
+                <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
+                <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
+                <ConnectAgent />
+                <Toggle
+                  ref={modeToggle}
+                  aria-label="Dark mode"
+                  pressed={mode === 'dark'}
+                  onPressedChange={(pressed) => chooseMode(pressed ? 'dark' : 'light')}
+                  className="size-11 md:size-8"
+                >
+                  {/* Both icons stay in the button and swap by turning, so the change is a motion and not a cut (motion-a.css) */}
+                  <span className="grid place-items-center *:col-start-1 *:row-start-1">
+                    <SunIcon data-theme-icon data-shown={mode === 'dark'} data-motion-ok />
+                    <MoonIcon data-theme-icon data-shown={mode !== 'dark'} data-motion-ok />
+                  </span>
+                </Toggle>
+              </div>
+              {/* The brand's accent as a rule under the bar, fading out toward the right */}
+              <span
+                aria-hidden="true"
+                data-accent-rule
+                data-draw={isIntro || undefined}
+                data-motion-ok={isIntro || undefined}
+                className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-0.5 bg-linear-to-r from-primary via-primary/40 to-transparent"
+              />
+            </header>
+            <div className="flex flex-1">
+              <AppSidebar
+                data={data}
+                view={view}
+                hash={hash}
+                mode={mode}
+                favicons={favicons}
+                contexts={contexts}
+                onSelectContext={selectContext}
+                className="lg:top-16 lg:h-[calc(100svh-4rem)]"
+              />
+              {/* :lang() rules and glyph shaping follow the chosen locale */}
+              <SidebarInset ref={main} tabIndex={-1} lang={contextFor(data, 'locale', contexts)} className="min-w-0 outline-none">
+                <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
+              </SidebarInset>
             </div>
-            {/* The brand's accent as a rule under the bar, fading out toward the right */}
-            <span
-              aria-hidden="true"
-              data-accent-rule
-              data-draw={isIntro || undefined}
-              data-motion-ok={isIntro || undefined}
-              className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-0.5 bg-linear-to-r from-primary via-primary/40 to-transparent"
-            />
-          </header>
-          <div className="flex flex-1">
-            <AppSidebar
-              data={data}
-              view={view}
-              hash={hash}
-              mode={mode}
-              favicons={favicons}
-              contexts={contexts}
-              onSelectContext={selectContext}
-              className="lg:top-16 lg:h-[calc(100svh-4rem)]"
-            />
-            {/* :lang() rules and glyph shaping follow the chosen locale */}
-            <SidebarInset ref={main} tabIndex={-1} lang={contextFor(data, 'locale', contexts)} className="min-w-0 outline-none">
-              <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
-            </SidebarInset>
-          </div>
-        </SidebarProvider>
-      </TooltipProvider>
+          </SidebarProvider>
+        </TooltipProvider>
+      </ViewerOptionsContext.Provider>
     </Toaster>
   );
 }

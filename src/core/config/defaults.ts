@@ -1,4 +1,4 @@
-import type { BlazonConfig } from '../../types/index.js';
+import type { BlazonConfig, ViewerOptions } from '../../types/index.js';
 
 export const DEFAULT_CONFIG: BlazonConfig = {
   title: 'Blazon Brand Book',
@@ -11,4 +11,13 @@ export const DEFAULT_CONFIG: BlazonConfig = {
   cssPrefix: '--',
   cssSelector: ':root',
   port: 3000,
+};
+
+/** What the viewer does with no `viewer` block: the behaviour the web book had before the block existed */
+export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
+  sidebar: 'open',
+  tokensPageSize: 25,
+  searchNavigate: 'enter',
+  colorDots: true,
+  motion: 'full',
 };

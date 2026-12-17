@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FileTextIcon, HashIcon, SearchIcon } from 'lucide-react';
 import type { BlazonData } from '../../../types/index.js';
 import { search } from '@/lib/brand';
+import { useViewerOptions } from '@/lib/viewer-options';
 import { tokenHash } from '@/components/blazon/token-table';
 import { Combobox, ComboboxCollection, ComboboxContent, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '@/components/ui/combobox';
 import { InputGroupAddon } from '@/components/ui/input-group';
@@ -56,9 +57,10 @@ function SuggestionLead({ suggestion }: { suggestion: Suggestion }) {
 /**
  * The top bar's search. The popup offers the best few matches to jump to, so the combobox filters nothing itself. Typing
  * only fills the popup: the results page opens on Enter with no suggestion picked, or on the last item, and `onQueryChange`
- * is the app's query only then.
+ * is the app's query only then. With `viewer.searchNavigate` set to `live` the app's query follows every keystroke instead.
  */
 export function SiteSearch({ data, query, onQueryChange }: { data: BlazonData; query: string; onQueryChange: (query: string) => void }) {
+  const { searchNavigate } = useViewerOptions();
   const [text, setText] = useState(query);
   // Escape, a click away and opening the results close the popup; typing opens it again
   const [isDismissed, setIsDismissed] = useState(false);
@@ -100,6 +102,7 @@ export function SiteSearch({ data, query, onQueryChange }: { data: BlazonData; q
         if (details.reason !== 'input-change') return;
         setIsDismissed(false);
         setText(next);
+        if (searchNavigate === 'live') onQueryChange(next);
       }}
       onValueChange={(suggestion: Suggestion | null) => {
         if (!suggestion) return;

@@ -1,4 +1,5 @@
 import { toast } from '@/components/ui/toast';
+import { isMotionOff, prefersReducedMotion } from '@/lib/theme/motion';
 
 /** The element a pointer click landed on, until the copy it started has read it. A key press or a script click leaves it empty: `detail` is 0. */
 let pointerClickTarget: Element | null = null;
@@ -52,8 +53,8 @@ function checkIcon(): SVGElement {
 export function pulseToken(element: Element): void {
   stopFeedback();
   const rect = element.getBoundingClientRect();
-  if (!element.isConnected || typeof element.animate !== 'function' || rect.width === 0) return;
-  const isReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  if (!element.isConnected || typeof element.animate !== 'function' || rect.width === 0 || isMotionOff()) return;
+  const isReduced = prefersReducedMotion();
 
   const overlay = document.createElement('div');
   overlay.setAttribute('aria-hidden', 'true');

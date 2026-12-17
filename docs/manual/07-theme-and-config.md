@@ -217,3 +217,31 @@ Blazon checks `blazon.json` before it uses it. Every command stops, and exits wi
 - **An old config file.** `blazon.config.ts`, `.js` or `.mjs`, or `brandbook.config.ts` or `.js`, is `config-invalid` on that file, even beside a `blazon.json`: `blazon.config.ts is not read any more: blazon reads plain JSON from blazon.json. Move its values into blazon.json and delete blazon.config.ts`.
 
 The message lists every mistake at once. Blazon does not carry on with defaults: a brand book built that way would have the wrong title and no theme or logo and look fine. While `blazon dev` runs, a config that is wrong half-way through an edit is reported in the terminal and the last good config stays in use.
+
+## How the web book behaves
+
+`viewer` is an object of five small options for the web brand book. Every one is optional, and the default is how the book behaved before the option existed, so a brand that does not set `viewer` sees no change. None of them reaches the print book, which never moves and always lists every token.
+
+```json
+{
+  "viewer": {
+    "sidebar": "rail",
+    "tokensPageSize": 50,
+    "searchNavigate": "live",
+    "colorDots": false,
+    "motion": "gentle"
+  }
+}
+```
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `sidebar` | `"open"`, `"rail"`, `false` | `"open"` | Where a first visit starts. `"open"` is the full sidebar from 1024 px wide up. `"rail"` starts as the narrow rail of icons, one per group. The reader's own choice, saved in the browser, wins over both from then on. `false` pins the sidebar open on a wide screen: the toggle in the top bar, the rail's edge and Ctrl or Cmd with B do nothing there. Below 1024 px it is still a drawer, with its button, so a phone can open it |
+| `tokensPageSize` | a whole number, 0 or more | `25` | Rows to a page in the All tokens table and in the token results of a search. `0` shows every row with no pager |
+| `searchNavigate` | `"enter"`, `"live"` | `"enter"` | With `"enter"`, the search box offers suggestions as you type and the results page opens on Enter or on the "See all results" item. With `"live"`, the results page also follows the text as it is typed |
+| `colorDots` | `true`, `false` | `true` | The small dot in a color token's own color beside its path in prose, code spans and table cells. `false` leaves the dot out and keeps the link and its tooltip |
+| `motion` | `"full"`, `"gentle"`, `"off"` | `"full"` | `"full"` is every animation. `"gentle"` is what a reader's operating-system setting "reduce motion" gives today: fades only, with no movement. `"off"` has no entrance, page change, sidebar glide, light and dark reveal or swatch hover animation, and no fade either. A reader who has asked their system for reduced motion still gets the reduced version under `"full"` |
+
+- There is no `"closed"` value for `sidebar`: the sidebar is open or the icon rail, never hidden, so `"rail"` is how a brand starts it closed.
+- A wrong value is `config-invalid` on `viewer.<key>`, is left out, and the option keeps its default. The message lists the values that are known. An unknown key inside `viewer` is also `config-invalid`, and lists the five that exist.
+- `blazon dev` applies a change to `viewer` when the file is saved. A reader's saved sidebar choice stays in their browser; to see a new `sidebar` start for yourself, clear the `blazon:sidebar-open` item for the site.

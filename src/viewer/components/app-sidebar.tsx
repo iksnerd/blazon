@@ -19,6 +19,7 @@ import { assetCategories, docGroups, logoForPage, TOKEN_PAGES } from '@/lib/bran
 import type { Favicons } from '@/lib/favicons';
 import type { Mode } from '@/lib/theme/theme';
 import { modeModifier, type SelectedContexts } from '@/lib/theme/contexts';
+import { useViewerOptions } from '@/lib/viewer-options';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
 import { SiteLinksFooter } from '@/components/blazon/site-links';
 import { Button } from '@/components/ui/button';
@@ -181,6 +182,8 @@ export function AppSidebar({
     },
   });
 
+  const { sidebar } = useViewerOptions();
+
   // A click on a group's icon in the rail opens the sidebar at that group, open even if the reader had closed it
   const openGroup = (title: string) => {
     const next = closed.filter((t) => t !== title);
@@ -263,7 +266,8 @@ export function AppSidebar({
         </nav>
       </SidebarContent>
       <SiteLinksFooter links={data.siteLinks} />
-      <SidebarRail />
+      {/* The rail's edge toggles the sidebar, which `viewer.sidebar: false` pins open */}
+      {sidebar !== false && <SidebarRail />}
     </Sidebar>
   );
 }

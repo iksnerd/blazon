@@ -3,11 +3,11 @@ import path from 'node:path';
 import fs from 'node:fs';
 import type { BlazonConfig, UserBlazonConfig } from '../../types/index.js';
 import { finding } from '../checker/catalogue.js';
-import { DEFAULT_CONFIG } from './defaults.js';
+import { DEFAULT_CONFIG, DEFAULT_VIEWER_OPTIONS } from './defaults.js';
 import { ConfigError, configName, resolveConfig } from './validate.js';
 import { inProject, outsideMessage } from '../confine.js';
 
-export { DEFAULT_CONFIG };
+export { DEFAULT_CONFIG, DEFAULT_VIEWER_OPTIONS };
 export { ConfigError, CONFIG_KEYS, resolveConfig } from './validate.js';
 
 /** The one config file: plain JSON, read as data. It is never run. */

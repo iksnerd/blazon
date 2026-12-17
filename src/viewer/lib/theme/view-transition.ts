@@ -1,4 +1,5 @@
 import { flushSync } from 'react-dom';
+import { isMotionOff, prefersReducedMotion } from './motion';
 
 /**
  * What a change of the page looks like: `route` fades the page container, `fade` crossfades the whole window, and `reveal` grows the new
@@ -69,11 +70,6 @@ export function routeTransitionIsSkipped(previous: string, next: string): boolea
   return isPrintRoute(previous) || isPrintRoute(next);
 }
 
-function prefersReducedMotion(): boolean {
-  // jsdom and old engines have no matchMedia
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
-
 function reveal({ x, y }: { x: number; y: number }): void {
   const root = document.documentElement;
   root.animate(
@@ -88,7 +84,7 @@ function reveal({ x, y }: { x: number; y: number }): void {
  * still playing is skipped first, so a second navigation never waits for the first.
  */
 export function runViewTransition(update: () => void, { kind, origin, skip = false }: TransitionOptions): void {
-  if (skip || lastInput === 'keyboard' || typeof document.startViewTransition !== 'function') {
+  if (skip || isMotionOff() || lastInput === 'keyboard' || typeof document.startViewTransition !== 'function') {
     update();
     return;
   }

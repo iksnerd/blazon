@@ -3,7 +3,7 @@ import type { DocItem, SectionInfo, Vocabulary } from './docs.js';
 import type { Finding } from './findings.js';
 import type { LogoSet, BrandTheme, ThemeRole } from './theme.js';
 import type { ParsedTokens } from './parsed.js';
-import type { EmailSignatureConfig, SiteLink, SiteMeta } from './config.js';
+import type { EmailSignatureConfig, SiteLink, SiteMeta, ViewerOptions } from './config.js';
 
 /** The license file in the folder of a font file the config lists, read by blazon: a plugin is never given the project folder, so brand.json carries the text */
 export interface FontLicense {
@@ -50,4 +50,6 @@ export interface BlazonData {
   site?: SiteMeta & { url: string };
   /** The `emailSignature` block of the config, for the `<!-- blazon:email-signature -->` directive */
   emailSignature?: EmailSignatureConfig;
+  /** The `viewer` block of the config with every default filled in. Only the web brand book reads it, and `brand.json` leaves it out */
+  viewer: ViewerOptions;
 }

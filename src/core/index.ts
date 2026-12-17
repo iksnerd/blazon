@@ -11,6 +11,7 @@ import { fontMetaFindings } from './checker/font-meta.js';
 import { CONFIGURED_LOGO_VARIANTS, logoRuleFindings } from './checker/logo-rules.js';
 import { outputDirProblems } from './outputs.js';
 import { outsideProject } from './inputs.js';
+import { DEFAULT_VIEWER_OPTIONS } from './config/defaults.js';
 import { resolveConfig } from './config/validate.js';
 import { resolveVocabulary } from './config/vocabulary.js';
 import { configuredSections, missingSections } from './docs/sections.js';
@@ -225,6 +226,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
     siteLinks: config.siteLinks ?? [],
     ...(config.site?.url && { site: { url: config.site.url.replace(/\/$/, ''), ...(config.site.image && { image: config.site.image }) } }),
     ...(config.emailSignature && { emailSignature: config.emailSignature }),
+    viewer: { ...DEFAULT_VIEWER_OPTIONS, ...config.viewer },
   };
 }
 

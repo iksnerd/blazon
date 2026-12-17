@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { TokenItem } from '../../../types/index.js';
 import { TOKEN_PAGES } from '@/lib/brand';
 import { usePrintBook } from '@/lib/print-book';
+import { useViewerOptions } from '@/lib/viewer-options';
 import { humanize } from '@/lib/tokens/format';
 import { cn } from '@/lib/utils';
 import { ColorBadge } from '@/components/blazon/color-badge';
@@ -13,8 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { Item, ItemActions, ItemContent, ItemTitle } from '@/components/ui/item';
 import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-
-export const TOKENS_PER_PAGE = 25;
 
 /** The page that holds a token; a type no page draws falls back to the list of every token. */
 export function tokenHash(item: TokenItem): string {
@@ -29,21 +28,24 @@ function focusedToken(): string | null {
 
 /**
  * The page of tokens on show. A new `resetKey` (a filter changed) or a new focused token (a deep link) moves to the page that
- * holds it, or the first; the page is worked out while rendering, so a deep link never paints the wrong page first.
+ * holds it, or the first; the page is worked out while rendering, so a deep link never paints the wrong page first. A `pageSize` of 0
+ * is one page of every token.
  */
-function usePage(tokens: TokenItem[], resetKey: string) {
+function usePage(tokens: TokenItem[], resetKey: string, pageSize: number) {
   const focus = focusedToken();
   const key = `${resetKey}\n${focus ?? ''}`;
   const start = () =>
-    Math.floor(
-      Math.max(
-        0,
-        tokens.findIndex((token) => token.path === focus),
-      ) / TOKENS_PER_PAGE,
-    ) + 1;
+    pageSize === 0
+      ? 1
+      : Math.floor(
+          Math.max(
+            0,
+            tokens.findIndex((token) => token.path === focus),
+          ) / pageSize,
+        ) + 1;
   const [state, setState] = useState({ key, page: start() });
   if (state.key !== key) setState({ key, page: start() });
-  const pageCount = Math.max(1, Math.ceil(tokens.length / TOKENS_PER_PAGE));
+  const pageCount = pageSize === 0 ? 1 : Math.max(1, Math.ceil(tokens.length / pageSize));
   const page = Math.min(state.key === key ? state.page : start(), pageCount);
   return { page, pageCount, setPage: (next: number) => setState({ key, page: next }) };
 }
@@ -85,15 +87,16 @@ function PageButton({ label, direction, isDisabled, onSelect }: { label: string;
 }
 
 /**
- * Tokens as a table where there is room and as one line each on a phone (under 640 px), 25 to a page. The print book gets every
- * row in the table alone, with no copy buttons and no pager.
+ * Tokens as a table where there is room and as one line each on a phone (under 640 px), `viewer.tokensPageSize` to a page (25 unless the
+ * brand set it). The print book gets every row in the table alone, with no copy buttons and no pager.
  */
 export function TokenList({ tokens, resetKey }: { tokens: TokenItem[]; resetKey: string }) {
   const isPrintBook = usePrintBook();
   const { stagger, rise, ok } = useEntrance();
-  const { page, pageCount, setPage } = usePage(tokens, resetKey);
+  const { tokensPageSize } = useViewerOptions();
+  const { page, pageCount, setPage } = usePage(tokens, resetKey, tokensPageSize);
   const top = useRef<HTMLDivElement>(null);
-  const shown = isPrintBook ? tokens : tokens.slice((page - 1) * TOKENS_PER_PAGE, page * TOKENS_PER_PAGE);
+  const shown = isPrintBook || tokensPageSize === 0 ? tokens : tokens.slice((page - 1) * tokensPageSize, page * tokensPageSize);
   // Only the rows the page opened with rise: a row a filter or the pager brings in later appears at once
   const [openingPaths] = useState(() => new Set(shown.map((token) => token.path)));
   const enters = (token: TokenItem) => openingPaths.has(token.path);

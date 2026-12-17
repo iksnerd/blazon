@@ -11,6 +11,7 @@ import {
   type McpSettings,
   type SiteLink,
   type SiteMeta,
+  type ViewerConfig,
 } from '../../types/index.js';
 import { CONVENTIONAL_ROLES } from '../tokens/theme.js';
 import { isFamilyName } from '../fonts.js';
@@ -50,6 +51,7 @@ export const CONFIG_KEYS = [
   'combinations',
   'emailSignature',
   'mcp',
+  'viewer',
 ] as const satisfies readonly (keyof BlazonConfig)[];
 
 type ConfigKey = (typeof CONFIG_KEYS)[number];
@@ -201,6 +203,38 @@ function mcp(value: unknown): { kept: McpSettings | undefined; mistakes: Mistake
     const problem = typeof value.url === 'string' ? mcpUrlProblem(value.url) : 'must be a string';
     if (problem === undefined) kept.url = value.url as string;
     else wrong('url', problem);
+  }
+  return { kept, mistakes };
+}
+
+const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion'];
+
+/** The valid fields of `viewer`, and one mistake for each that is not: a wrong field is left out, so the viewer keeps its default for it. */
+function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
+  if (!isObject(value)) return { kept: {}, mistakes: [{ message: `viewer must be an object; known fields: ${VIEWER_FIELDS.join(', ')}` }] };
+  const mistakes: Mistake[] = [];
+  const wrong = (field: string, message: string) => mistakes.push({ path: `viewer.${field}`, message: `viewer.${field} ${message}` });
+  const kept: ViewerConfig = {};
+  for (const [field, entry] of Object.entries(value)) {
+    if (entry === undefined) continue;
+    if (field === 'sidebar') {
+      if (entry === 'open' || entry === 'rail' || entry === false) kept.sidebar = entry;
+      else wrong(field, 'must be "open", "rail" or false');
+    } else if (field === 'tokensPageSize') {
+      if (typeof entry === 'number' && Number.isInteger(entry) && entry >= 0) kept.tokensPageSize = entry;
+      else wrong(field, 'must be a whole number of rows, 0 or more (0 shows every row)');
+    } else if (field === 'searchNavigate') {
+      if (entry === 'enter' || entry === 'live') kept.searchNavigate = entry;
+      else wrong(field, 'must be "enter" or "live"');
+    } else if (field === 'colorDots') {
+      if (typeof entry === 'boolean') kept.colorDots = entry;
+      else wrong(field, 'must be true or false');
+    } else if (field === 'motion') {
+      if (entry === 'full' || entry === 'gentle' || entry === 'off') kept.motion = entry;
+      else wrong(field, 'must be "full", "gentle" or "off"');
+    } else {
+      wrong(field, `is not a known field; known: ${VIEWER_FIELDS.join(', ')}`);
+    }
   }
   return { kept, mistakes };
 }
@@ -391,6 +425,7 @@ const CHECKS: Record<Exclude<ConfigKey, 'sections'>, (value: unknown) => Mistake
   combinations: (v) => combinations(v),
   emailSignature,
   mcp: (v) => mcp(v).mistakes,
+  viewer: (v) => viewer(v).mistakes,
 };
 
 function distance(a: string, b: string): number {
@@ -456,6 +491,7 @@ export function resolveConfig(input: Record<string, unknown>): ResolvedConfig {
         else if (key === 'siteLinks') config.siteLinks = siteLinks(value).kept as SiteLink[];
         else if (key === 'site') config.site = site(value).kept;
         else if (key === 'mcp') config.mcp = mcp(value).kept;
+        else if (key === 'viewer') config.viewer = viewer(value).kept;
         else if (key === 'vocabulary') config.vocabulary = vocabulary(value).kept;
         else if (key === 'plugins') config.plugins = plugins(value).kept;
         else if (key === 'combinations' && Array.isArray(value))

@@ -65,7 +65,30 @@ export interface BlazonConfig {
   mcp?: McpSettings;
   /** The email signature the `<!-- blazon:email-signature -->` directive generates: the hosted logo, the accepted domains and the fixed lines */
   emailSignature?: EmailSignatureConfig;
+  /** How the web brand book behaves on screen: the sidebar, the token tables, the search, the color dots and the motion. The print book ignores all of it */
+  viewer?: ViewerConfig;
 }
+
+/** The sidebar of the web book: `open` or `rail` is where a first visit starts (the reader's own choice wins afterwards), `false` pins it open on a wide screen with no toggle */
+export type ViewerSidebar = 'open' | 'rail' | false;
+/** Whether the search results page opens on Enter, or follows what is typed */
+export type ViewerSearchNavigate = 'enter' | 'live';
+/** The motion of the web book: `gentle` is what `prefers-reduced-motion: reduce` gives (fades only), `off` is none */
+export type ViewerMotion = 'full' | 'gentle' | 'off';
+
+/** The `viewer` block of blazon.json. Every field is optional; an absent one has the default in `ViewerOptions` */
+export interface ViewerConfig {
+  sidebar?: ViewerSidebar;
+  /** Rows per page in the All tokens table and the search results; 0 shows every row */
+  tokensPageSize?: number;
+  searchNavigate?: ViewerSearchNavigate;
+  /** The colored dot beside a color token's path in prose */
+  colorDots?: boolean;
+  motion?: ViewerMotion;
+}
+
+/** `viewer` with every default filled in: what `BlazonData.viewer` holds */
+export type ViewerOptions = Required<ViewerConfig>;
 
 /** What a build writes for the MCP server. Both fields are optional and independent. */
 export interface McpSettings {

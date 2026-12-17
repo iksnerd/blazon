@@ -48,6 +48,7 @@ tokens/  docs/  assets/  blazon.json   →   BlazonData   →   dist/tokens/  di
 | `site` | The `site` of the config when it sets a `url`: `{ url, image? }`, the origin without a trailing slash. Absent otherwise. Only the web book's page head uses it, and `brand.json` leaves it out |
 | `siteLinks` | The `siteLinks` of the config that are valid, in order: `{ label, href }`. Always a list, empty when the config sets none. Only the web brand book draws them, and `brand.json` leaves them out |
 | `emailSignature` | The `emailSignature` block of the config, for the email signature directive |
+| `viewer` | The `viewer` block of the config with every default filled in: `{ sidebar, tokensPageSize, searchNavigate, colorDots, motion }`. Always present, so the viewer never checks for a missing option. Only the web brand book reads it, and `brand.json` leaves it out |
 
 ## Tokens
 

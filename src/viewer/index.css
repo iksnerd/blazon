@@ -490,6 +490,16 @@ main:not([data-print-book]) .blazon-prose td a.blazon-token-link {
     transition-duration: 0.01ms !important;
   }
 }
+/* `viewer.motion: "off"` (lib/theme/motion.ts) is the reduced-motion block above plus this: the elements that opt in with `data-motion-ok`
+   stop fading too. Spinners and pulses stay, as above. */
+html[data-motion='off'] *:not(.animate-spin, .animate-pulse),
+html[data-motion='off'] *:not(.animate-spin, .animate-pulse)::before,
+html[data-motion='off'] *:not(.animate-spin, .animate-pulse)::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
 
 /* Token paths in doc prose, linked to their token page */
 @layer components {
