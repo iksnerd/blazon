@@ -146,7 +146,7 @@ describe('groups', () => {
   it('lifts a token row, and makes it rise only when asked', () => {
     const token = data.tokens.items[0]!;
     const { container, rerender } = render(<TokenRow token={token} demo={null} />);
-    const row = () => container.querySelector('button')!;
+    const row = () => container.querySelector('[data-token]')!;
     expect(row().classList.contains('blazon-lift')).toBe(true);
     expect(row().classList.contains('blazon-rise')).toBe(false);
     rerender(<TokenRow token={token} demo={null} enter />);

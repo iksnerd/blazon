@@ -1,0 +1,1 @@
+A token on the token pages is now a row built on shadcn's Item, with a copy button at its right that is reachable by keyboard and shows a check after a copy. Clicking the row still copies the CSS variable.
