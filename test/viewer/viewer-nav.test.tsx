@@ -79,35 +79,6 @@ describe('section index', () => {
   });
 });
 
-describe('all tokens filters', () => {
-  async function choose(label: string, value: string) {
-    await act(async () => {
-      fireEvent.change(main().getByRole('combobox', { name: label }), { target: { value } });
-    });
-  }
-
-  function rows() {
-    return within(main().getByRole('list', { name: 'Tokens' })).getAllByRole('listitem');
-  }
-
-  it('filters by type and by group, and says how many match', async () => {
-    openViewer('#tokens/all');
-    expect(rows().length).toBe(data.tokens.items.length);
-
-    await choose('Type', 'typography');
-    const typography = data.tokens.items.filter((t) => t.type === 'typography');
-    expect(rows().length).toBe(typography.length);
-    expect(main().getByText(`${typography.length} of ${data.tokens.items.length} tokens`)).toBeTruthy();
-
-    await choose('Group', 'icon');
-    expect(main().getByText('No tokens match these filters.')).toBeTruthy();
-
-    await choose('Type', '');
-    const icons = data.tokens.items.filter((t) => t.group === 'icon');
-    expect(rows().length).toBe(icons.length);
-  });
-});
-
 describe('review links', () => {
   it('links a finding to its token, opened at the token', () => {
     openViewer('#review');

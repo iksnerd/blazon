@@ -31,6 +31,9 @@ describe('viewer state that is derived, not synced', () => {
     window.location.hash = '#tokens/colors';
     render(<App />);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'brand' } });
+    // Typing alone only suggests; Enter opens the results
+    expect(renders).toEqual([]);
+    fireEvent.keyDown(screen.getByLabelText('Search'), { key: 'Enter' });
     expect(renders.at(-1)).toBe('#tokens/colors|brand');
     renders.length = 0;
     await act(async () => {

@@ -404,12 +404,16 @@ describe('color chips in the viewer', () => {
   });
 
   it('show the color value in the all-tokens table as a chip, for colors only', () => {
-    open('#tokens/all');
+    open('#tokens/all?token=color.primary.indigo');
     const row = (tokenPath: string) => document.querySelector<HTMLElement>(`main tr[data-token="${tokenPath}"]`)!;
     const [chip] = chips(row('color.primary.indigo'));
     expect(chip!.textContent).toBe('#5B4FE0');
     expect(chip!.style.background).toBe(normalized('background', '#5B4FE0'));
-    expect(chips(row('radius.card'))).toEqual([]);
+    // The page that holds the first token of another type
+    cleanup();
+    const other = data.tokens.items.find((t) => t.type !== 'color' && t.type !== 'gradient')!;
+    open(`#tokens/all?token=${other.path}`);
+    expect(chips(row(other.path))).toEqual([]);
   });
 
   it("show each semantic color's value on the Colors page as a chip in its own color, not a second tab stop in the row", () => {

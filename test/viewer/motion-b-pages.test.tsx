@@ -141,8 +141,9 @@ describe('groups', () => {
 
   it('rises the rows of the token list', () => {
     const { container } = render(<TokensPage data={data} />);
-    expect(container.querySelectorAll('ul.blazon-stagger > li.blazon-rise[data-motion-ok]').length).toBe(data.tokens.items.length);
-    expect(container.querySelectorAll('tbody.blazon-stagger > tr.blazon-rise[data-motion-ok]').length).toBe(data.tokens.items.length);
+    const onThePage = Math.min(25, data.tokens.items.length);
+    expect(container.querySelectorAll('ul.blazon-stagger > li.blazon-rise[data-motion-ok]').length).toBe(onThePage);
+    expect(container.querySelectorAll('tbody.blazon-stagger > tr.blazon-rise[data-motion-ok]').length).toBe(onThePage);
   });
 
   it('lifts a token row, and makes it rise only when asked', () => {

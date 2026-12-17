@@ -208,7 +208,8 @@ describe('dimensions', () => {
 describe('all tokens and search', () => {
   it('lists every token in a table', () => {
     openViewer('#tokens/all');
-    expect(main().getAllByRole('row').length).toBe(data.tokens.items.length + 1);
+    // 25 to a page, and a header row
+    expect(main().getAllByRole('row').length).toBe(Math.min(25, data.tokens.items.length) + 1);
   });
 
   it('searches tokens and pages from the sidebar', async () => {
@@ -218,10 +219,10 @@ describe('all tokens and search', () => {
       // Enter closes the suggestions, which hide the page from assistive technology while open
       fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search' }), { key: 'Enter' });
     });
-    expect(main().getByRole('heading', { level: 1, name: 'Search: indigo' })).toBeTruthy();
-    // In the table and in the phone list; CSS shows one of them
+    expect(main().getByRole('heading', { level: 1, name: 'Results for "indigo"' })).toBeTruthy();
+    expect(main().getByRole('link', { name: /Logotype/ })).toBeTruthy();
+    await click(main().getByRole('tab', { name: /^Tokens/ }));
     expect(main().getAllByText('color.primary.indigo', { selector: 'code' }).length).toBeGreaterThan(0);
-    expect(main().getByRole('link', { name: 'Logotype' })).toBeTruthy();
   });
 
   it('ends the search when the reader picks a page', async () => {
@@ -276,7 +277,7 @@ describe('site search', () => {
     await act(async () => {
       fireEvent.change(box(), { target: { value: token.path } });
     });
-    await click(screen.getAllByRole('option', { name: token.path })[0]!);
+    await click(screen.getAllByRole('option', { name: new RegExp(`^${token.path.replaceAll('.', '\\.')}`) })[0]!);
     expect(window.location.hash).toBe(`#tokens/colors?token=${token.path}`);
     expect((box() as HTMLInputElement).value).toBe('');
   });
@@ -290,7 +291,7 @@ describe('site search', () => {
     await act(async () => {
       fireEvent.keyDown(box(), { key: 'Enter' });
     });
-    expect(main().getByRole('heading', { level: 1, name: `Search: ${query.toLowerCase()}` })).toBeTruthy();
+    expect(main().getByRole('heading', { level: 1, name: `Results for "${query.toLowerCase()}"` })).toBeTruthy();
   });
 });
 

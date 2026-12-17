@@ -87,7 +87,8 @@ describe('all tokens on a phone', () => {
     openViewer('#tokens/all');
     const list = main().getByRole('list', { name: 'Tokens' });
     const items = within(list).getAllByRole('listitem');
-    expect(items.length).toBe(data.tokens.items.length);
+    // 25 to a page
+    expect(items.length).toBe(Math.min(25, data.tokens.items.length));
     expect(within(items[0]!).getByText(String(data.tokens.items[0]!.value))).toBeTruthy();
   });
 });
