@@ -175,13 +175,13 @@ describe('the token pages inside the print book', () => {
 
 describe('empty states', () => {
   it('draws the 404 in: numerals that wipe, strokes that draw, text that rises', () => {
-    const { container, getByText } = render(<NotFoundPage />);
+    const { container, getByText } = render(<NotFoundPage data={data} />);
     expect(container.querySelector('[data-slot="empty"]')).not.toBeNull();
     const numerals = container.querySelector('[data-numerals]')!;
     expect(numerals.textContent).toBe('404');
     expect(numerals.hasAttribute('data-motion-ok')).toBe(true);
     expect(container.querySelectorAll('.blazon-draw > [data-motion-ok][pathLength], .blazon-draw > [data-motion-ok][pathlength]').length).toBeGreaterThan(0);
-    expect(getByText('This page does not exist').classList.contains('blazon-rise')).toBe(true);
+    expect(getByText('Not found').classList.contains('blazon-rise')).toBe(true);
   });
 
   it('shows the stock empty component when a filter matches no token', () => {

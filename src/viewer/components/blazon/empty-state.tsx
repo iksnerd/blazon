@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 
 /** When the title and description start rising, after the mark has begun to draw. */
 const TEXT_DELAYS = { title: '80ms', description: '130ms' } as const;
@@ -7,9 +7,9 @@ const delayed = (delay: string) => ({ '--delay': delay }) as CSSProperties;
 
 /**
  * An empty page or list: a magnifier whose strokes draw in (motion-b.css), then the words. `children` sit above the mark, as the 404
- * numerals do. The shadcn `Empty` supplies the layout; the motion is in the attributes `data-motion-ok` and `blazon-rise`.
+ * numerals do; `action` is the way out, under the words. The shadcn `Empty` supplies the layout; the motion is in the attributes `data-motion-ok` and `blazon-rise`.
  */
-export function EmptyState({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
+export function EmptyState({ title, description, children, action }: { title: string; description: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <Empty className="mx-auto my-10 max-w-xl border">
       {children}
@@ -37,6 +37,7 @@ export function EmptyState({ title, description, children }: { title: string; de
           {description}
         </EmptyDescription>
       </EmptyHeader>
+      {action && <EmptyContent>{action}</EmptyContent>}
     </Empty>
   );
 }

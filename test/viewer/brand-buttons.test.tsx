@@ -62,7 +62,7 @@ describe('the button radius and accent gradient roles', () => {
     expect(classes).toContain('disabled:opacity-50');
   });
 
-  it('draw the tabs of the section index with the brand corner and keep 2px without one', () => {
+  it('draw the section index below xl as a menu button, and the column at xl as flat tabs', () => {
     const sections = ['One', 'Two', 'Three', 'Four'].map((name) => <section key={name} id={name} data-section={name} />);
     const { container } = render(
       <main>
@@ -70,13 +70,10 @@ describe('the button radius and accent gradient roles', () => {
         {sections}
       </main>,
     );
-    const tab = container.querySelector('[role="tab"]')!;
-    expect(tab.className).toContain('rounded-[var(--blazon-button-radius,2px)]');
-    expect(tab.className).not.toContain('rounded-[2px]');
+    expect(container.querySelector('[data-section-index] button[aria-haspopup="menu"]')).not.toBeNull();
     // The column at xl is not a row of buttons: it stays square and flat
-    expect(tab.className).toContain('xl:rounded-none');
-    expect(tab.className).toContain('data-active:bg-(image:--blazon-accent-gradient)');
-    expect(tab.className).toContain('xl:data-active:bg-none');
+    const tab = container.querySelector('[role="tab"]')!;
+    expect(tab.className).not.toContain('rounded');
   });
 
   it('is declared once in the stylesheet: no fallback is written there, so a brand without the role gets the utility fallbacks only', () => {

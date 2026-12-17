@@ -70,7 +70,8 @@ describe('navigating', () => {
 
   it('says so when a page does not exist', () => {
     openViewer('#nowhere');
-    expect(main().getByRole('heading', { level: 1, name: 'Nothing here' })).toBeTruthy();
+    expect(main().getByRole('heading', { level: 1, name: '404' })).toBeTruthy();
+    expect(main().getByText('Not found')).toBeTruthy();
   });
 });
 
@@ -300,7 +301,7 @@ describe('review', () => {
     openViewer('#review');
     expect(main().getByRole('heading', { level: 2, name: 'Warnings' })).toBeTruthy();
     // The color in the message is a chip with no visible text, so the sentence is split across elements: find it by its whole text
-    const message = main().getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === 'Label copied from pink.light; the guide draws this swatch #F472B6');
+    const message = main().getByText((_, el) => el?.tagName === 'P' && el.textContent === 'Label copied from pink.light; the guide draws this swatch #F472B6');
     const chip = message.querySelector<HTMLElement>('[data-color-chip]')!;
     expect(chip.textContent).toBe('#F472B6');
     expect(chip.querySelector('.sr-only')!.textContent).toBe('#F472B6');

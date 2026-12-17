@@ -69,7 +69,7 @@ function Page({ data, view, hash, query, mode, favicons }: { data: BlazonData; v
     const found = assetCategories(data).find((c) => `#assets/${c.category}` === hash);
     if (found) return <AssetsPage data={data} assets={found.assets} title={found.label} description={found.description} rules={found.rules} kind={categoryKind(found)} />;
   }
-  return <NotFoundPage />;
+  return <NotFoundPage data={data} />;
 }
 
 /** Where the reader is, as the breadcrumb shows it: the index section, then the page. */

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { SectionIndex } from '@/components/blazon/section-index';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { BlazonData, DocItem } from '../../../types/index.js';
@@ -136,19 +137,39 @@ function sectionId(path: string | undefined, heading: ReactNode): string | undef
     : undefined;
 }
 
-export function Section({ heading, path, wide, stagger, children }: { heading?: ReactNode; path?: string; wide?: boolean; stagger?: boolean; children: ReactNode }) {
+export function Section({
+  heading,
+  count,
+  path,
+  wide,
+  stagger,
+  children,
+}: {
+  heading?: ReactNode;
+  /** How many things the section lists, shown beside the heading */
+  count?: number;
+  path?: string;
+  wide?: boolean;
+  stagger?: boolean;
+  children: ReactNode;
+}) {
   const id = sectionId(path, heading);
   const { reveal, stagger: staggerClass } = useEntrance();
+  const print = usePrintBook();
   return (
     <section
       id={id}
       data-section={typeof heading === 'string' ? heading : undefined}
       data-path={path}
-      className="blazon-section relative grid scroll-mt-28 grid-cols-1 gap-y-6 border-t py-10 first:border-t-0"
+      // The print book is cut into pages by what it measures: its sections keep the spacing they were counted with
+      className={cn('blazon-section relative grid scroll-mt-28 grid-cols-1 border-t first:border-t-0', print ? 'gap-y-6 py-10' : 'gap-y-4 py-8')}
     >
       <div {...reveal} className="blazon-section-head flex flex-col gap-1">
         {heading && (
-          <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)]">{heading}</h2>
+          <div className="flex items-center gap-3">
+            <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)]">{heading}</h2>
+            {count !== undefined && <Badge variant="secondary">{count}</Badge>}
+          </div>
         )}
         {path && <code className="font-mono text-[0.86em] text-muted-foreground">{path}</code>}
       </div>

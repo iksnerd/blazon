@@ -23,6 +23,7 @@ import { DocCode } from '@/components/blazon/doc-code';
 import { EmailSignature } from '@/components/blazon/email-signature';
 import { ProseHtml } from '@/components/blazon/prose-html';
 import { ColorText } from '@/components/blazon/color-text';
+import { Separator } from '@/components/ui/separator';
 
 const COVERS = {
   canvas: 'bg-muted text-foreground',
@@ -346,7 +347,9 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               id={id}
               data-section={text || undefined}
               className={cn(
-                'grid scroll-mt-28 gap-y-6 border-b py-10 last:border-b-0',
+                'grid scroll-mt-28',
+                // On screen the heading's own rule divides the sections, so the lead and the sections have no rule below them
+                print ? 'gap-y-6 border-b py-10 last:border-b-0' : 'gap-y-4 py-8',
                 // A page's lead, before its first heading, starts at the header's edge rather than in the content column. On
                 // screen the heading rides beside the body only where the body keeps its room next to the sidebar and the
                 // "On this page" column; below that it sits above, so a card grid gets the whole measure.
@@ -354,9 +357,11 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               )}
             >
               {section.heading && (
-                <div {...(print ? {} : { 'data-reveal': '', 'data-motion-ok': '' })} className={print ? undefined : 'border-t-2 border-foreground pt-3'}>
+                <div {...(print ? {} : { 'data-reveal': '', 'data-motion-ok': '' })}>
+                  {!print && <Separator className="mb-3 bg-foreground data-horizontal:h-0.5" />}
                   {!print && (
-                    <p aria-hidden className="mb-2 font-mono text-xs tabular-nums text-muted-foreground">
+                    // The number is a column's label: stacked above its body it only adds a line
+                    <p aria-hidden className="mb-2 hidden font-mono text-xs tabular-nums text-muted-foreground 2xl:block">
                       {String(headingNumbers[index]).padStart(2, '0')}
                     </p>
                   )}

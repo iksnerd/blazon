@@ -1,6 +1,8 @@
 import { Tabs } from '@base-ui/react/tabs';
+import { CheckIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface Entry {
   id: string;
@@ -9,22 +11,6 @@ interface Entry {
 
 /** Below this many sections a page is short enough to scroll. */
 const MIN_SECTIONS = 4;
-
-const XL_QUERY = '(min-width: 1280px)';
-
-/** Whether the viewport is xl wide, where the index is a column instead of a bar. matchMedia is missing in jsdom. */
-function useIsXl(): boolean {
-  const [isXl, setIsXl] = useState(() => window.matchMedia?.(XL_QUERY).matches ?? false);
-  useEffect(() => {
-    const query = window.matchMedia?.(XL_QUERY);
-    if (!query) return;
-    const onChange = () => setIsXl(query.matches);
-    onChange();
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-  return isXl;
-}
 
 /**
  * The section being read: the last whose top has reached its own scroll margin, which is where a jump to it puts it (the
@@ -43,17 +29,22 @@ function current(entries: Entry[]): string | undefined {
   return found;
 }
 
+/** Scrolls to a section the way a jump to it does: smoothly, unless the reader asked for less motion. */
+function jumpTo(id: string) {
+  document.getElementById(id)?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
 /**
  * "On this page": a jump link per section of the page it sits on, read from the sections the page
  * rendered, so every page gets one without listing its sections twice. Two sections with the same
- * heading are told apart by their path. It marks the section being read. Below 1280px it is a bar that sticks under
- * the top bar; from 1280px it is a list in a column at the right, beside the content (index.css makes the room).
+ * heading are told apart by their path. It marks the section being read. Below 1280px it is one row that sticks under
+ * the top bar, naming that section and opening a menu of all of them; from 1280px it is a list in a column at the right,
+ * beside the content (index.css makes the room). Both are rendered and the breakpoint picks one, so neither waits on a measurement.
  */
 export function SectionIndex() {
   const ref = useRef<HTMLElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [active, setActive] = useState<string>();
-  const isXl = useIsXl();
 
   // No dependency list: the page's sections change whenever it re-renders (new data, another context)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the missing list is the point, as the comment above says
@@ -91,30 +82,7 @@ export function SectionIndex() {
 
   // An id the page no longer lists marks nothing
   const marked = entries.some((entry) => entry.id === active) ? active : undefined;
-
-  // A fade at the right edge while more tabs lie beyond it, so a strip that is cut off reads as scrollable. It is an attribute set on
-  // the element, not state, so a scroll re-renders nothing; the column from xl has no strip to fade, and the print book has no entries.
-  useEffect(() => {
-    const bar = ref.current?.firstElementChild;
-    if (!(bar instanceof HTMLElement) || entries.length < MIN_SECTIONS) return;
-    const update = () => bar.toggleAttribute('data-more', !isXl && bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 1);
-    update();
-    bar.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      bar.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [entries, isXl]);
-
-  // Keep the marked tab in view when the bar is wider than the screen
-  useEffect(() => {
-    const bar = ref.current?.firstElementChild;
-    const link = bar?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    if (bar instanceof HTMLElement && link && (link.offsetLeft < bar.scrollLeft || link.offsetLeft + link.offsetWidth > bar.scrollLeft + bar.clientWidth)) {
-      bar.scrollTo?.({ left: link.offsetLeft - 24 });
-    }
-  }, [marked]);
+  const markedLabel = entries.find((entry) => entry.id === (marked ?? entries[0]?.id))?.label;
 
   return (
     <nav
@@ -122,47 +90,63 @@ export function SectionIndex() {
       data-section-index=""
       aria-label="On this page"
       hidden={entries.length < MIN_SECTIONS}
-      // From xl the bar is a point of no height that sticks under the top bar, and the list hangs from it at the right
+      // Below xl the row sticks under the top bar. From xl the nav is a point of no height that sticks there, and the list hangs from it at the right
       className="sticky top-14 z-[5] border-b bg-background/95 backdrop-blur xl:h-0 xl:border-b-0 xl:bg-transparent xl:backdrop-blur-none"
     >
       {entries.length >= MIN_SECTIONS && (
-        // The page gutter (GUTTER in page.tsx, which imports this file). The primitives are used instead of ui/tabs.tsx: its
-        // wrappers hard-code the h-8 height and the bg-muted pill, which group-data variants cannot override cleanly.
-        // There is no panel: a tab jumps to its section, and the sections are the content. Arrowing moves focus only
-        // (activateOnFocus stays off) so it does not scroll the page.
-        <Tabs.Root
-          value={marked ?? null}
-          orientation={isXl ? 'vertical' : 'horizontal'}
-          className="overflow-x-auto px-[clamp(24px,5vw,72px)] py-2.5 [scrollbar-width:none] data-more:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto xl:px-0 xl:py-0"
-        >
-          <p className="hidden pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase xl:block">On this page</p>
-          <Tabs.List className="relative flex gap-1.5 xl:flex-col xl:gap-0">
-            {/* The column's mark: one bar for the whole list, which motion-c.css slides to the marked tab, in place of a rule on each tab.
-                Base UI measures the tab's offsets and writes them as variables. The bar is the column's: the horizontal bar marks its tab with a fill. */}
-            <Tabs.Indicator data-section-indicator="" className="absolute top-0 left-0 hidden h-(--active-tab-height) w-0.5 translate-y-(--active-tab-top) bg-primary xl:block" />
-            {entries.map((entry) => (
-              <Tabs.Tab
-                key={entry.id}
-                value={entry.id}
-                // onClick, not onValueChange: that does not fire for the tab already marked, which must still scroll back to its section
-                onClick={() =>
-                  document
-                    .getElementById(entry.id)
-                    ?.scrollIntoView?.({ block: 'start', behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-                }
-                className={cn(
-                  'min-h-11 shrink-0 rounded-[var(--blazon-button-radius,2px)] border px-3 py-1 text-[13px] whitespace-nowrap transition-colors hover:bg-muted',
-                  'xl:min-h-0 xl:rounded-none xl:border-0 xl:border-l-2 xl:border-transparent xl:py-1.5 xl:text-left xl:whitespace-normal xl:text-muted-foreground xl:hover:bg-transparent xl:hover:text-foreground',
-                  'data-active:border-primary data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary xl:data-active:bg-transparent xl:data-active:font-semibold xl:data-active:text-foreground',
-                  // The brand's gradient over the flat accent, in the bar only: the column at xl marks its tab with a rule, not a fill
-                  'data-active:bg-(image:--blazon-accent-gradient) xl:data-active:bg-none',
-                )}
-              >
-                {entry.label}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-        </Tabs.Root>
+        <>
+          <div className="xl:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" className="h-10 w-full justify-between gap-3 rounded-none px-[clamp(24px,5vw,72px)] text-[13px] font-normal" />}>
+                <span className="flex min-w-0 items-baseline gap-2">
+                  <span className="shrink-0 text-xs text-muted-foreground">On this page</span>
+                  <span className="truncate font-medium">{markedLabel}</span>
+                </span>
+                <ChevronsUpDownIcon aria-hidden data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-[calc(100vw-1rem)]">
+                {entries.map((entry) => (
+                  <DropdownMenuItem
+                    key={entry.id}
+                    aria-current={entry.id === marked ? 'true' : undefined}
+                    onClick={() => jumpTo(entry.id)}
+                    className="min-h-11 text-[13px] aria-[current=true]:font-medium"
+                  >
+                    {entry.label}
+                    {entry.id === marked && <CheckIcon aria-hidden className="ml-auto" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          {/* The page gutter (GUTTER in page.tsx, which imports this file). The primitives are used instead of ui/tabs.tsx: its
+              wrappers hard-code the h-8 height and the bg-muted pill, which group-data variants cannot override cleanly.
+              There is no panel: a tab jumps to its section, and the sections are the content. Arrowing moves focus only
+              (activateOnFocus stays off) so it does not scroll the page. */}
+          <Tabs.Root
+            value={marked ?? null}
+            orientation="vertical"
+            className="hidden xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:block xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto"
+          >
+            <p className="pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">On this page</p>
+            <Tabs.List className="relative flex flex-col">
+              {/* The column's mark: one bar for the whole list, which motion-c.css slides to the marked tab, in place of a rule on each tab.
+                  Base UI measures the tab's offsets and writes them as variables. */}
+              <Tabs.Indicator data-section-indicator="" className="absolute top-0 left-0 h-(--active-tab-height) w-0.5 translate-y-(--active-tab-top) bg-primary" />
+              {entries.map((entry) => (
+                <Tabs.Tab
+                  key={entry.id}
+                  value={entry.id}
+                  // onClick, not onValueChange: that does not fire for the tab already marked, which must still scroll back to its section
+                  onClick={() => jumpTo(entry.id)}
+                  className="border-l-2 border-transparent px-3 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground data-active:font-semibold data-active:text-foreground"
+                >
+                  {entry.label}
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.Root>
+        </>
       )}
     </nav>
   );

@@ -6,6 +6,7 @@
 @import './motion-a.css';
 @import './motion-b.css';
 @import './motion-c.css';
+@import './doc-tables.css';
 
 @custom-variant dark (&:is(.dark *));
 

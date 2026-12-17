@@ -1,5 +1,11 @@
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import type { Finding, BlazonData, Review } from '../../types/index.js';
 import { Doc, PageFooter, PageHeader, Section } from '@/components/blazon/page';
+import { EmptyState } from '@/components/blazon/empty-state';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '@/components/ui/item';
 import { tokenHref } from '@/lib/tokens/token-links';
 import { TokenPath } from '@/components/blazon/token-path';
 import { assetCategories, categoryKind, type CategoryKind } from '@/lib/brand';
@@ -18,19 +24,42 @@ function FindingPath({ data, path }: { data: BlazonData; path: string }) {
   );
 }
 
+/** One row of every list on this page: what it is about, what is said of it, and a badge and a note at the right. */
+function FindingRow({
+  path,
+  badge,
+  note,
+  children,
+  ...attributes
+}: { path: ReactNode; badge: ReactNode; note?: string; children: ReactNode } & Omit<ComponentProps<typeof Item>, 'children'>) {
+  return (
+    <Item variant="outline" size="sm" role="listitem" {...attributes}>
+      <ItemContent>
+        <ItemTitle className="line-clamp-none [overflow-wrap:anywhere]">{path}</ItemTitle>
+        <ItemDescription className="line-clamp-none text-[13px]">{children}</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        {badge}
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
+      </ItemActions>
+    </Item>
+  );
+}
+
 function Findings({ data, findings }: { data: BlazonData; findings: Finding[] }) {
   return (
-    <ul className="flex flex-col">
+    <ItemGroup className="gap-2">
       {findings.map((finding, index) => (
-        <li key={index} className="grid gap-x-6 gap-y-1 border-b py-3 last:border-b-0 xl:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]">
-          <FindingPath data={data} path={finding.path} />
-          <span>
-            <ColorText text={finding.message} />
-          </span>
-          <span className="text-[13px] text-muted-foreground">{finding.context ? `${finding.code}, only in ${finding.context}` : finding.code}</span>
-        </li>
+        <FindingRow
+          key={index}
+          path={<FindingPath data={data} path={finding.path} />}
+          badge={<Badge variant={finding.severity === 'error' ? 'destructive' : 'secondary'}>{finding.severity === 'error' ? 'Error' : 'Warning'}</Badge>}
+          note={finding.context ? `${finding.code}, only in ${finding.context}` : finding.code}
+        >
+          <ColorText text={finding.message} />
+        </FindingRow>
       ))}
-    </ul>
+    </ItemGroup>
   );
 }
 
@@ -62,20 +91,34 @@ function approvedBy({ by, at }: Review): string {
   return 'Approved, with no name or date recorded';
 }
 
+/** A long list shows its first rows and folds the rest. */
+const APPROVED_VISIBLE = 8;
+
 function ApprovedList({ data, items }: { data: BlazonData; items: Approved[] }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const rows = (list: Approved[]) =>
+    list.map(({ path, review, stale }) => (
+      <FindingRow
+        key={path}
+        path={<FindingPath data={data} path={path} />}
+        badge={<Badge variant={stale ? 'destructive' : 'outline'}>{stale ? 'Changed' : 'Approved'}</Badge>}
+        note={stale ? 'changed since' : review.value ? 'value recorded' : 'no value recorded'}
+      >
+        {approvedBy(review)}
+        {review.note ? `. ${review.note}` : ''}
+      </FindingRow>
+    ));
+  if (items.length <= APPROVED_VISIBLE) return <ItemGroup className="gap-2">{rows(items)}</ItemGroup>;
   return (
-    <ul className="flex flex-col">
-      {items.map(({ path, review, stale }) => (
-        <li key={path} className="grid gap-x-6 gap-y-1 border-b py-3 last:border-b-0 xl:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]">
-          <FindingPath data={data} path={path} />
-          <span>
-            {approvedBy(review)}
-            {review.note ? `. ${review.note}` : ''}
-          </span>
-          <span className="text-[13px] text-muted-foreground">{stale ? 'changed since' : review.value ? 'value recorded' : 'no value recorded'}</span>
-        </li>
-      ))}
-    </ul>
+    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+      <ItemGroup className="gap-2">{rows(items.slice(0, APPROVED_VISIBLE))}</ItemGroup>
+      <CollapsibleContent>
+        <ItemGroup className="mt-2 gap-2">{rows(items.slice(APPROVED_VISIBLE))}</ItemGroup>
+      </CollapsibleContent>
+      <CollapsibleTrigger render={<Button variant="ghost" size="sm" className="mt-2" />}>
+        {isOpen ? 'Show fewer' : `Show ${items.length - APPROVED_VISIBLE} more`}
+      </CollapsibleTrigger>
+    </Collapsible>
   );
 }
 
@@ -83,23 +126,26 @@ function ApprovedList({ data, items }: { data: BlazonData; items: Approved[] }) 
 function CategoryList({ data, kind }: { data: BlazonData; kind: CategoryKind }) {
   const categories = assetCategories(data).filter((c) => categoryKind(c) === kind);
   return (
-    <ul className="flex flex-col">
+    <ItemGroup className="gap-2">
       {categories.map((c) => (
-        <li
+        <FindingRow
           key={c.category}
           {...{ [kind === 'experiment' ? 'data-experiment-category' : 'data-reference-category']: c.category }}
-          className="grid gap-x-6 gap-y-1 border-b py-3 last:border-b-0 xl:grid-cols-[minmax(0,240px)_minmax(0,1fr)_auto]"
+          path={
+            <a href={`#assets/${c.category}`} className="text-foreground underline underline-offset-2">
+              <TokenPath path={c.category} />
+            </a>
+          }
+          badge={
+            <Badge variant="outline">
+              {c.assets.length} {c.assets.length === 1 ? 'file' : 'files'}
+            </Badge>
+          }
         >
-          <a href={`#assets/${c.category}`} className="text-foreground underline underline-offset-2">
-            <TokenPath path={c.category} />
-          </a>
-          <span>{c.description ?? (kind === 'experiment' ? "Explorations, not the brand's identity." : 'Kept for comparison or supplied by someone else.')}</span>
-          <span className="text-[13px] text-muted-foreground">
-            {c.assets.length} {c.assets.length === 1 ? 'file' : 'files'}
-          </span>
-        </li>
+          {c.description ?? (kind === 'experiment' ? "Explorations, not the brand's identity." : 'Kept for comparison or supplied by someone else.')}
+        </FindingRow>
       ))}
-    </ul>
+    </ItemGroup>
   );
 }
 
@@ -109,26 +155,31 @@ export function ReviewPage({ data }: { data: BlazonData }) {
   const approved = approvedItems(data);
   const hasExperiments = assetCategories(data).some((c) => categoryKind(c) === 'experiment');
   const hasReference = assetCategories(data).some((c) => categoryKind(c) === 'reference');
-  const intro = data.findings.some((f) => f.severity !== 'info')
+  const hasFindings = data.findings.some((f) => f.severity !== 'info');
+  // With nothing at all to list, the empty state says it, so the header does not say it twice
+  const intro = hasFindings
     ? 'What blazon check found in these tokens. Errors stop blazon build; warnings mark open questions.'
-    : 'blazon check found nothing to review.';
+    : approved.length > 0
+      ? 'blazon check found nothing to review.'
+      : undefined;
 
   return (
     <>
       <PageHeader label="Quality" title="Review" intro={intro} />
       <Doc>
+        {!hasFindings && approved.length === 0 && <EmptyState title="Nothing to review" description="blazon check found nothing to review." />}
         {errors.length > 0 && (
-          <Section heading="Errors">
+          <Section heading="Errors" count={errors.length}>
             <Findings data={data} findings={errors} />
           </Section>
         )}
         {warnings.length > 0 && (
-          <Section heading="Warnings">
+          <Section heading="Warnings" count={warnings.length}>
             <Findings data={data} findings={warnings} />
           </Section>
         )}
         {approved.length > 0 && (
-          <Section heading="Approved">
+          <Section heading="Approved" count={approved.length}>
             <ApprovedList data={data} items={approved} />
           </Section>
         )}

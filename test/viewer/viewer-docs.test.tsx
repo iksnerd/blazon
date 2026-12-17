@@ -652,7 +652,7 @@ describe('the jump links on a guideline page', () => {
       tabs[0]!.focus();
     });
     await act(async () => {
-      fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+      fireEvent.keyDown(tabs[0]!, { key: 'ArrowDown' });
     });
     expect(document.activeElement).toBe(tabs[1]);
     expect(scrolled).toEqual([]);
