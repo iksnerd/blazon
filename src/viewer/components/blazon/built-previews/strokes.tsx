@@ -63,7 +63,7 @@ export function StrokeSamples({ data, args }: { data: BlazonData; args: string[]
           ),
         )}
       </div>
-      <figcaption className="text-[13px] text-muted-foreground">
+      <figcaption className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
         Drawn at actual size on a {SAMPLE_CANVAS}px canvas with rounded caps and joins. Sample shapes are blazon's own.
       </figcaption>
     </figure>

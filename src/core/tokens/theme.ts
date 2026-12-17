@@ -25,6 +25,9 @@ export const CONVENTIONAL_ROLES: Record<ThemeRole, { types: TokenType[]; paths: 
   displayWeight: { types: ['fontWeight'], paths: ['font.weight.display', 'font.weight.heading'] },
   bodyWeight: { types: ['fontWeight'], paths: ['font.weight.body', 'font.weight.text'] },
   displayTracking: { types: ['dimension'], paths: ['font.tracking.display', 'font.tracking.heading', 'letterSpacing.display'] },
+  labelTracking: { types: ['dimension'], paths: ['font.tracking.label', 'letterSpacing.label'] },
+  captionSize: { types: ['dimension'], paths: ['font.size.caption', 'fontSize.caption'] },
+  sectionGap: { types: ['dimension'], paths: ['space.section', 'spacing.section'] },
   motionDuration: { types: ['duration'], paths: ['motion.duration.move', 'motion.duration.base'] },
   motionEasing: { types: ['cubicBezier'], paths: ['motion.easing.standard'] },
 };

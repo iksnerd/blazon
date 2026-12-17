@@ -221,7 +221,7 @@ function Proportions({ data }: { data: BlazonData }) {
               );
             })}
           </div>
-          <ul className="mt-4 flex flex-col gap-1 text-[13px]">
+          <ul className="mt-4 flex flex-col gap-1 text-[length:var(--blazon-caption-size,0.8125rem)]">
             {buckets.map((bucket) => (
               <li key={bucket.key} className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-semibold">

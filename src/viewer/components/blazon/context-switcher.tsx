@@ -31,7 +31,7 @@ export function ContextSwitcher({
         const label = (context: string) => (context === m.default ? `${humanize(context)} (default)` : humanize(context));
         const current = contextFor(data, m.name, selected);
         return (
-          <div key={m.name} title={m.description} className="flex items-center gap-2 text-[13px] whitespace-nowrap text-muted-foreground">
+          <div key={m.name} title={m.description} className="flex items-center gap-2 text-[length:var(--blazon-caption-size,0.8125rem)] whitespace-nowrap text-muted-foreground">
             {m.contexts.length <= MAX_TABS ? (
               <>
                 <span aria-hidden="true">{humanize(m.name)}</span>

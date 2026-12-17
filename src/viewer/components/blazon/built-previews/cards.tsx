@@ -34,7 +34,7 @@ export function SampleCards({ data, args }: { data: BlazonData; args: string[] }
           ),
         )}
       </div>
-      <figcaption className="text-[13px] text-muted-foreground">
+      <figcaption className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
         Built from tokens: each frame takes its token, the card the theme's background, display font, corner radius and inverse color. Sizes and spacing are blazon's own.
       </figcaption>
     </figure>

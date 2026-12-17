@@ -263,7 +263,7 @@ export function App() {
             </HeaderStart>
             <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
               <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
-                <BreadcrumbItem className="font-mono tracking-wider text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
+                <BreadcrumbItem className="font-mono tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem className="min-w-0">
                   <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>

@@ -23,7 +23,7 @@ export function LogoOn({ data, args }: { data: BlazonData; args: string[] }) {
         return (
           <figure key={item.path} data-logo-on={item.path} className="flex min-h-40 flex-col justify-between gap-6 rounded-lg border p-6" style={{ background: paint, color: ink }}>
             {src && <img className="my-auto h-7 w-auto self-center" src={src} alt="" />}
-            <figcaption className="flex flex-col text-[13px]">
+            <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
               <span className="font-semibold">{tokenTitle(item)}</span>
               <TokenPath path={item.path} className="opacity-80" />
             </figcaption>

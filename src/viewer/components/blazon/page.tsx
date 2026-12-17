@@ -39,7 +39,7 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
     <>
       {/* Keyed by the page, so a new page replays the entrance even where React keeps the component */}
       <header key={`${label}/${title}`} className={cn(GUTTER, 'border-b pt-12 pb-10')}>
-        <p {...enter('label')} className="mb-3 text-[13px] font-semibold">
+        <p {...enter('label')} className="mb-3 text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">
           {label}
         </p>
         <h1
@@ -105,7 +105,7 @@ function PagerLink({ doc, direction }: { doc: DocItem; direction: 'previous' | '
         isNext && 'items-end text-right',
       )}
     >
-      <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+      <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">
         {!isNext && <ArrowLeftIcon aria-hidden className="size-3.5" />}
         {isNext ? 'Next' : 'Previous'}
         {isNext && <ArrowRightIcon aria-hidden className="size-3.5" />}
@@ -162,7 +162,7 @@ export function Section({
       data-section={typeof heading === 'string' ? heading : undefined}
       data-path={path}
       // The print book is cut into pages by what it measures: its sections keep the spacing they were counted with
-      className={cn('blazon-section relative grid scroll-mt-28 grid-cols-1 border-t first:border-t-0', print ? 'gap-y-6 py-10' : 'gap-y-4 py-8')}
+      className={cn('blazon-section relative grid scroll-mt-28 grid-cols-1 border-t first:border-t-0', print ? 'gap-y-6 py-10' : 'gap-y-4 py-[var(--blazon-section-gap,2rem)]')}
     >
       <div {...reveal} className="blazon-section-head flex flex-col gap-1">
         {heading && (
@@ -179,5 +179,5 @@ export function Section({
 }
 
 export function Note({ children }: { children: ReactNode }) {
-  return <p className="text-[13px] text-muted-foreground">{children}</p>;
+  return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">{children}</p>;
 }

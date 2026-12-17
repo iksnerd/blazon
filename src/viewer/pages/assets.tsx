@@ -22,7 +22,7 @@ function IconGrid({ assets }: { assets: Asset[] }) {
     <>
       {shared.length > 0 && (
         <div data-asset-shared="" className="flex flex-wrap items-center gap-1">
-          <span className="text-[13px] text-muted-foreground">Every file:</span>
+          <span className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">Every file:</span>
           {shared.map((fact) => (
             <Badge key={fact} variant="outline">
               {fact}

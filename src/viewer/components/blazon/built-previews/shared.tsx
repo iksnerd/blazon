@@ -8,7 +8,7 @@ import { TokenPath } from '@/components/blazon/token-path';
 // Previews a doc builds from the brand's own assets and tokens, where a brand book would show a picture.
 
 export function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[13px] text-destructive">{children}</p>;
+  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
 
 /** The color and gradient tokens the paths name, or a "No token at" line per path that names none. */

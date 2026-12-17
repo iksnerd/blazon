@@ -258,7 +258,7 @@ main:not([data-print-book]) .blazon-section-head::before {
   color: var(--muted-foreground);
   font-family: var(--font-mono);
   font-size: 11px;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--blazon-label-tracking, 0);
 }
 /* Prose as the screen sets it. The print book keeps the plain rules above: its pages are counted from the text's size and flow, so
    padding, borders and margins added here would change them. */
@@ -321,7 +321,7 @@ main:not([data-print-book]) .blazon-prose {
     border-bottom-color: var(--foreground);
     font-weight: 700;
     font-size: 12px;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--blazon-label-tracking, 0);
     text-transform: uppercase;
   }
   & blockquote {

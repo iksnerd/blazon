@@ -25,6 +25,12 @@ export type ThemeRole =
   | 'bodyWeight'
   /** Letter spacing of the viewer's large page titles; `0` for a brand that is not tracked in */
   | 'displayTracking'
+  /** Letter spacing of the viewer's small uppercase labels (sidebar groups, breadcrumb, page kicker, "On this page"); `0` without it */
+  | 'labelTracking'
+  /** Font size of the viewer's captions and notes (13px without it) */
+  | 'captionSize'
+  /** Vertical padding of a page's sections on screen (2rem without it) */
+  | 'sectionGap'
   /** How long the viewer's own transitions take (hover, focus and color changes) */
   | 'motionDuration'
   /** The curve of the viewer's own transitions */

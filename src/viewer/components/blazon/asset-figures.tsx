@@ -61,7 +61,10 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
         {kind && <VerdictBadge kind={kind} />}
         <span className="min-w-0 flex-1">{named ? null : <ColorText text={caption} />}</span>
         <CategoryLabel kind={markedAs} />
-        <a className="inline-flex min-h-6 shrink-0 items-center text-[13px] text-muted-foreground underline underline-offset-2" href={asset.url}>
+        <a
+          className="inline-flex min-h-6 shrink-0 items-center text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground underline underline-offset-2"
+          href={asset.url}
+        >
           Full size
         </a>
       </figcaption>
@@ -76,7 +79,7 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
 export function AssetFigures({ data, args }: { data: BlazonData; args: string[] }) {
   const [category, ...names] = args;
   const folder = assetCategories(data).find((c) => c.category === category);
-  if (!category || !folder) return <p className="text-[13px] text-destructive">No asset at {category}</p>;
+  if (!category || !folder) return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">No asset at {category}</p>;
 
   const picked = pick(folder, names);
   return (
@@ -85,7 +88,7 @@ export function AssetFigures({ data, args }: { data: BlazonData; args: string[] 
         asset ? (
           <AssetFigure key={asset.id} asset={asset} markedAs={categoryKind(folder)} />
         ) : (
-          <p key={name} className="col-span-full text-[13px] text-destructive">
+          <p key={name} className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">
             No asset at {category}/{name}
           </p>
         ),
@@ -107,7 +110,7 @@ function Statements({ label, items, kind }: { label?: string; items: string[] | 
   if (!items?.length) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      {label && (kind ? <VerdictBadge kind={kind} label={label} /> : <p className="text-[13px] font-semibold">{label}</p>)}
+      {label && (kind ? <VerdictBadge kind={kind} label={label} /> : <p className="text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">{label}</p>)}
       <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
         {items.map((item) => (
           <li key={item}>
@@ -136,7 +139,7 @@ function SectionAsset({ asset, markedAs }: { asset: Asset; markedAs?: CategoryKi
         <Statements items={meta.traits} />
         <Statements label="Do" items={meta.do} kind="do" />
         <Statements label="Don't" items={meta.dont} kind="dont" />
-        {source && <p className="text-[13px] text-muted-foreground">{source}</p>}
+        {source && <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">{source}</p>}
       </div>
       <AssetFigure asset={asset} named={title} markedAs={markedAs} />
     </div>
@@ -151,7 +154,7 @@ function SectionAsset({ asset, markedAs }: { asset: Asset; markedAs?: CategoryKi
 export function AssetSection({ data, args }: { data: BlazonData; args: string[] }) {
   const [category, ...names] = args;
   const folder = assetCategories(data).find((c) => c.category === category);
-  if (!category || !folder) return <p className="text-[13px] text-destructive">No asset at {category}</p>;
+  if (!category || !folder) return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">No asset at {category}</p>;
 
   const rules = rulesLine(folder.rules);
   const source = sourceLine(folder.source);
@@ -162,7 +165,7 @@ export function AssetSection({ data, args }: { data: BlazonData; args: string[] 
         asset ? (
           <SectionAsset key={asset.id} asset={asset} markedAs={categoryKind(folder)} />
         ) : (
-          <p key={name} className="text-[13px] text-destructive">
+          <p key={name} className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">
             No asset at {category}/{name}
           </p>
         ),
@@ -171,7 +174,7 @@ export function AssetSection({ data, args }: { data: BlazonData; args: string[] 
         <div data-section-end={category} className="flex flex-col gap-3 border-t pt-4">
           {rules && <p className="text-sm">{rules}</p>}
           <Statements label="Not specified" items={folder.notSpecified} />
-          {source && <p className="text-[13px] text-muted-foreground">{source}</p>}
+          {source && <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">{source}</p>}
         </div>
       )}
     </div>

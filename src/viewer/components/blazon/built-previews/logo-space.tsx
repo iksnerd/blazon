@@ -46,7 +46,7 @@ export function LogoSpace({ data, args }: { data: BlazonData; args: string[] }) 
                 </span>
               </div>
             )}
-            <figcaption className="flex flex-col text-[13px]">
+            <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
               <span className="flex items-center justify-between gap-2 font-semibold">
                 {assetTitle(asset)}
                 <CategoryLabel kind={categoryKind(folder)} />

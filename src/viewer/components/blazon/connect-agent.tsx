@@ -37,7 +37,7 @@ export function ConnectAgent() {
           </TabsList>
           {config.clients.map((c) => (
             <TabsContent key={c.client} value={c.client} className="mt-3 flex flex-col gap-3">
-              {c.note && <p className="text-[13px] text-muted-foreground">{c.note}</p>}
+              {c.note && <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">{c.note}</p>}
               {c.snippets.map((snippet) => (
                 <CodeBlock key={snippet.label} size="sm">
                   <CodeBlockHeader>

@@ -55,7 +55,7 @@ function Fact({ label, text }: { label: string; text: string }) {
 /** Where the typeface comes from and its license, as the token states them. */
 function FontFacts({ font }: { font: FontMeta }) {
   return (
-    <span data-font-facts="" className="flex min-w-0 flex-col gap-0.5 text-[13px] text-muted-foreground">
+    <span data-font-facts="" className="flex min-w-0 flex-col gap-0.5 text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
       {font.role && <Fact label="Role" text={font.role} />}
       {font.reason && <Fact label="Why" text={font.reason} />}
       {font.fallbackFor && <Fact label="Stands in for" text={font.fallbackFor} />}
@@ -88,7 +88,7 @@ function NotLoaded({ label, detail }: { label: string; detail: string[] }) {
   const isPrintBook = usePrintBook();
   if (isPrintBook) {
     return (
-      <span data-not-loaded="" className="flex flex-col text-[13px] text-muted-foreground">
+      <span data-not-loaded="" className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
         <span>{label}</span>
         {detail.map((line) => (
           <span key={line}>{line}</span>

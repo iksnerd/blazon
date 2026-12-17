@@ -89,7 +89,7 @@ export function TokenPreviews({ data, paths, print = false }: { data: BlazonData
         const tokens = tokensAt(data, path);
         if (tokens.length === 0) {
           return [
-            <p key={path} className="col-span-full text-[13px] text-destructive">
+            <p key={path} className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">
               No token at {path}
             </p>,
           ];

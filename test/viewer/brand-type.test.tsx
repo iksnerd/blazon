@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { applyTheme } from '../../src/viewer/lib/theme/theme';
 import { PageHeader, Section } from '../../src/viewer/components/blazon/page';
+import { PrintBookContext } from '../../src/viewer/lib/print-book';
 import type { BlazonData } from '../../src/types/index.js';
 
 // A brand sets the weight of its titles and body text, and the tracking of its large titles, in three theme roles. Without them the
@@ -55,5 +56,51 @@ describe('the display weight, body weight and display tracking roles', () => {
   it('leave the stylesheet without a default of its own, so only the fallbacks speak when a brand has none', () => {
     expect(css).not.toMatch(/--blazon-(display|body)-weight\s*:/);
     expect(css).not.toMatch(/--blazon-display-tracking\s*:/);
+  });
+});
+
+describe('the label tracking, caption size and section gap roles', () => {
+  const sidebar = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/components/app-sidebar.tsx'), 'utf8');
+  const app = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/App.tsx'), 'utf8');
+  const sectionIndex = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/components/blazon/section-index.tsx'), 'utf8');
+  const page = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/components/blazon/page.tsx'), 'utf8');
+  const doc = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/pages/doc.tsx'), 'utf8');
+
+  it('are set as --blazon-label-tracking, --blazon-caption-size and --blazon-section-gap', () => {
+    applyTheme(data({ labelTracking: '0.1em', captionSize: '0.875rem', sectionGap: '3rem' }));
+    expect(root().getPropertyValue('--blazon-label-tracking')).toBe('0.1em');
+    expect(root().getPropertyValue('--blazon-caption-size')).toBe('0.875rem');
+    expect(root().getPropertyValue('--blazon-section-gap')).toBe('3rem');
+  });
+
+  it('are what the uppercase labels read, with no letter spacing as the fallback', () => {
+    for (const source of [sidebar, app, sectionIndex, page]) {
+      expect(source).toContain('tracking-[var(--blazon-label-tracking,0)]');
+      expect(source).not.toMatch(/tracking-(wide|wider|widest)\b/);
+    }
+    expect(css).not.toMatch(/letter-spacing:\s*0\.\d+em/);
+    expect(css).toMatch(/letter-spacing:\s*var\(--blazon-label-tracking,\s*0\)/);
+  });
+
+  it('are what a caption reads, with 13px as the fallback', () => {
+    const { container } = render(<Section heading="Primary">x</Section>);
+    expect(container.querySelector('section')!.className).toContain('py-[var(--blazon-section-gap,2rem)]');
+    expect(doc).toContain('py-[var(--blazon-section-gap,2rem)]');
+    expect(doc).toContain('text-[length:var(--blazon-caption-size,0.8125rem)]');
+    expect(doc).not.toContain('text-[13px]');
+  });
+
+  it('leave the print section spacing as it was', () => {
+    const { container } = render(
+      <PrintBookContext value>
+        <Section heading="Primary">x</Section>
+      </PrintBookContext>,
+    );
+    expect(container.querySelector('section')!.className).toContain('py-10');
+    expect(container.querySelector('section')!.className).not.toContain('--blazon-section-gap');
+  });
+
+  it('leave the stylesheet without a default of its own', () => {
+    expect(css).not.toMatch(/--blazon-(label-tracking|caption-size|section-gap)\s*:/);
   });
 });

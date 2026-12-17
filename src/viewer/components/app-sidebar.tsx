@@ -105,7 +105,7 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
     >
       <SidebarGroupLabel
         render={<CollapsibleTrigger />}
-        className="w-full cursor-pointer justify-between gap-2 font-mono text-[11px] font-medium tracking-widest text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
+        className="w-full cursor-pointer justify-between gap-2 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
       >
         <span aria-hidden="true" className="text-muted-foreground tabular-nums">
           {String(index + 1).padStart(2, '0')}
@@ -206,7 +206,7 @@ export function AppSidebar({
         </SidebarHeader>
       ) : (
         <SidebarHeader className="gap-1 border-b px-4 py-3 group-data-[collapsible=icon]:hidden">
-          <span className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Brand book</span>
+          <span className="font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">Brand book</span>
           <span className="truncate font-heading text-base leading-tight font-semibold">{view.title}</span>
         </SidebarHeader>
       )}
@@ -229,7 +229,7 @@ export function AppSidebar({
             size="xs"
             aria-pressed={allOpen}
             onClick={() => setAll(!allOpen)}
-            className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase"
+            className="font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase"
           >
             {allOpen ? <ChevronsDownUpIcon data-icon="inline-start" /> : <ChevronsUpDownIcon data-icon="inline-start" />}
             {allOpen ? 'Collapse all' : 'Expand all'}

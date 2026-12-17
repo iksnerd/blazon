@@ -5,7 +5,7 @@ import { formatsAt, patternsAt, type PatternSpec } from '../../../core/tokens/gr
 // Previews of a brand's layout rules, drawn from token groups (RFC 0001 §8): social formats and patterns.
 
 function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[13px] text-destructive">{children}</p>;
+  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
 
 function gcd(a: number, b: number): number {
@@ -69,7 +69,7 @@ export function FormatFrames({ data, args }: { data: BlazonData; args: string[] 
                 {logo && <img className="w-auto self-start" style={{ height: Math.max(8, format.width * scale * 0.07) }} src={logo} alt="" />}
               </div>
             </div>
-            <figcaption className="flex flex-col text-[13px]">
+            <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
               <span className="font-semibold">{format.name}</span>
               <span className="font-mono text-[11px] text-muted-foreground">
                 {Math.round(format.width)} × {Math.round(format.height)} px · {ratioText(format.width, format.height)}
@@ -113,7 +113,7 @@ function PatternTile({ pattern }: { pattern: PatternSpec }) {
         {/* The ink is a paint, so a gradient works too: the pattern is the mask, not a fill */}
         <div data-ink="" className="absolute inset-0" style={{ background: ink, ...maskStyle }} />
       </div>
-      <figcaption className="flex flex-col text-[13px]">
+      <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
         <span className="font-semibold">{pattern.name}</span>
         <span className="font-mono text-[11px] text-muted-foreground">
           {pattern.kind} · {pattern.size}px · {pattern.stroke}px

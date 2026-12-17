@@ -12,7 +12,7 @@ import { assetTitle } from '@/components/blazon/asset-figures';
 // The named colorways of a logo (RFC 0001 §10): the logo on a background token, with the contrast the sidecar asks for and the contrast measured.
 
 function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[13px] text-destructive">{children}</p>;
+  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
 
 /** The artwork's height in a colorway figure. */
@@ -48,7 +48,7 @@ function ColorwayFigure({ result, print }: { result: ColorwayResult; print: bool
           style={{ height: `${COLORWAY_HEIGHT_REM}rem`, width: 'auto', aspectRatio: `${size.width / size.height}` }}
         />
       </div>
-      <figcaption id={captionId} className="flex flex-col text-[13px]">
+      <figcaption id={captionId} className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
         <span className="font-semibold">{name}</span>
         <span data-colorway-result="" className="flex items-center gap-1.5 text-muted-foreground">
           {pass !== undefined && <ResultMark pass={pass} />}

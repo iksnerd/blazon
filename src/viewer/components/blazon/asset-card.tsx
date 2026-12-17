@@ -125,7 +125,7 @@ function RulesPanel({ asset }: { asset: Asset }) {
         <ChevronsUpDownIcon data-icon="inline-end" />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <p data-asset-rule="" className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+        <p data-asset-rule="" className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground [overflow-wrap:anywhere]">
           <ColorText text={description} />
         </p>
       </CollapsibleContent>

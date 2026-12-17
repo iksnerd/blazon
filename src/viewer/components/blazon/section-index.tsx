@@ -123,7 +123,7 @@ export function SectionIndex() {
             orientation="vertical"
             className="hidden xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:block xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto"
           >
-            <p className="pb-3 pl-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">On this page</p>
+            <p className="pb-3 pl-3 text-xs font-semibold tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">On this page</p>
             <Tabs.List className="relative flex flex-col">
               {/* The column's mark: one bar for the whole list, which motion-c.css slides to the marked tab, in place of a rule on each tab.
                   Base UI measures the tab's offsets and writes them as variables. */}
@@ -134,7 +134,7 @@ export function SectionIndex() {
                   value={entry.id}
                   // onClick, not onValueChange: that does not fire for the tab already marked, which must still scroll back to its section
                   onClick={() => jumpTo(entry.id)}
-                  className="border-l-2 border-transparent px-3 py-1.5 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground data-active:font-semibold data-active:text-foreground"
+                  className="border-l-2 border-transparent px-3 py-1.5 text-left text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground transition-colors hover:text-foreground data-active:font-semibold data-active:text-foreground"
                 >
                   {entry.label}
                 </Tabs.Tab>

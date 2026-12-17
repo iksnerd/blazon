@@ -15,7 +15,7 @@ import { ColorText } from '@/components/blazon/color-text';
 // it sits beside a partner's, and where it goes on a layout. Geometry is drawn in SVG, so it scales as one.
 
 function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[13px] text-destructive">{children}</p>;
+  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
 
 const findAsset = (data: BlazonData, id: string | undefined): Asset | undefined => (id === undefined ? undefined : pickRepresentation(data.assets.all, id));
@@ -58,7 +58,7 @@ export function LogoLockups({ data, args }: { data: BlazonData; args: string[] }
                         <img src={asset.url} alt="" width={size.width} height={size.height} className="block h-auto w-full" />
                       </div>
                     )}
-                    <figcaption className="flex flex-col text-[13px]">
+                    <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
                       <span className="flex items-center justify-between gap-2 font-semibold">
                         {assetTitle(asset)}
                         <CategoryLabel kind={categoryKind(folder)} />
@@ -133,7 +133,7 @@ export function LogoPartner({ data, args }: { data: BlazonData; args: string[] }
             <image href={pageUrl(partner.url)} x={layout.partner.x} y={layout.partner.y} width={layout.partner.width} height={layout.partner.height} />
           </svg>
         </div>
-        <figcaption className="flex flex-col text-[13px]">
+        <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
           <span className="flex items-center justify-between gap-2 font-semibold">
             <span>
               {assetTitle(logo)} and {assetTitle(partner)}
@@ -183,7 +183,7 @@ export function LogoInitiative({ data, args }: { data: BlazonData; args: string[
             <image href={pageUrl(mark.url)} x={layout.mark.x} y={layout.mark.y} width={layout.mark.width} height={layout.mark.height} />
           </svg>
         </div>
-        <figcaption className="flex flex-col text-[13px]">
+        <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
           <span className="flex items-center justify-between gap-2 font-semibold">
             <span>
               {assetTitle(logo)}, {rule.name}
@@ -264,12 +264,12 @@ export function LogoPlacement({ data, args }: { data: BlazonData; args: string[]
                     </text>
                   )}
                 </svg>
-                <span className="text-[13px] font-semibold">{CORNER_LABEL[corner]}</span>
+                <span className="text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">{CORNER_LABEL[corner]}</span>
               </div>
             );
           })}
         </div>
-        <figcaption className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+        <figcaption className="flex items-center justify-between gap-2 text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
           <span>{assetTitle(logo)}: the corners come from the sidecar. The frame, the logo's size and the margin are blazon's own.</span>
           <CategoryLabel kind={assetKind(data, logo)} />
         </figcaption>
@@ -382,7 +382,7 @@ function MisuseFigure({ asset, kind }: { asset: Asset; kind: MisuseKind }) {
       </div>
       <div className="flex items-start gap-2">
         <NotAllowed />
-        <figcaption id={captionId} className="text-[13px] font-semibold">
+        <figcaption id={captionId} className="text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">
           {misuseCaption(kind)}
         </figcaption>
       </div>
@@ -410,7 +410,7 @@ export function LogoMisuse({ data, args }: { data: BlazonData; args: string[] })
       </div>
       <CategoryLabel kind={assetKind(data, logo)} />
       {rules.length > 0 && (
-        <div data-misuse-rules="" className="flex flex-col gap-1 text-[13px]">
+        <div data-misuse-rules="" className="flex flex-col gap-1 text-[length:var(--blazon-caption-size,0.8125rem)]">
           <h3 className="font-semibold">Never</h3>
           <ul className="m-0 list-disc pl-5">
             {rules.map((rule) => (

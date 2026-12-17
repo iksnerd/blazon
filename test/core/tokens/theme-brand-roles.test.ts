@@ -11,7 +11,18 @@ import { tempDir } from '../../support/project';
 // Roles for what a brand shapes in its controls: corner of a button, a gradient fill, type weights, tracking and motion.
 // All optional; a brand that names none of them gets the viewer it had before.
 
-const NEW_ROLES = ['buttonRadius', 'accentGradient', 'displayWeight', 'bodyWeight', 'displayTracking', 'motionDuration', 'motionEasing'] as const;
+const NEW_ROLES = [
+  'buttonRadius',
+  'accentGradient',
+  'displayWeight',
+  'bodyWeight',
+  'displayTracking',
+  'labelTracking',
+  'captionSize',
+  'sectionGap',
+  'motionDuration',
+  'motionEasing',
+] as const;
 
 const color = (value: string) => ({ $type: 'color', $value: value });
 const px = (value: number) => ({ $type: 'dimension', $value: { value, unit: 'px' } });
@@ -73,6 +84,9 @@ describe('conventional names of the control roles', () => {
     expect(CONVENTIONAL_ROLES.bodyWeight.paths).toEqual(['font.weight.body', 'font.weight.text']);
     expect(CONVENTIONAL_ROLES.motionDuration.paths).toEqual(['motion.duration.move', 'motion.duration.base']);
     expect(CONVENTIONAL_ROLES.motionEasing.paths).toEqual(['motion.easing.standard']);
+    expect(CONVENTIONAL_ROLES.labelTracking.paths).toEqual(['font.tracking.label', 'letterSpacing.label']);
+    expect(CONVENTIONAL_ROLES.captionSize.paths).toEqual(['font.size.caption', 'fontSize.caption']);
+    expect(CONVENTIONAL_ROLES.sectionGap.paths).toEqual(['space.section', 'spacing.section']);
     expect(CONVENTIONAL_ROLES.displayTracking.paths).toEqual(['font.tracking.display', 'font.tracking.heading', 'letterSpacing.display']);
     const inferred = inferTheme(byPath({ 'gradient.accent': { type: 'gradient', value: 'A' }, 'gradient.button': { type: 'gradient', value: 'B' } }));
     expect(inferred.values.accentGradient).toBe('B');

@@ -18,7 +18,7 @@ function maskUrl(set: IconSet, icon: string): string {
 }
 
 function Missing({ children }: { children: ReactNode }) {
-  return <p className="text-[13px] text-destructive">{children}</p>;
+  return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
 
 /** One category: collapsed until opened, and its icons exist only while it is open (and while it closes), so a set of thousands costs nothing at load. */

@@ -78,7 +78,7 @@ export function EmailSignature({ data }: { data: BlazonData; args: string[] }) {
   }, [config]);
 
   const style = useMemo(() => ({ text: data.theme.text ?? '#111111', muted: data.theme.muted ?? '#555555', font: data.theme.fontBody }), [data.theme]);
-  if (!config) return <p className="text-[13px] text-destructive">No email signature is configured (blazon.json → emailSignature).</p>;
+  if (!config) return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">No email signature is configured (blazon.json → emailSignature).</p>;
 
   const problems = fieldProblems(config, fields);
   const ready = Object.keys(problems).length === 0;
@@ -108,7 +108,7 @@ export function EmailSignature({ data }: { data: BlazonData; args: string[] }) {
           {SIGNATURE_FIELDS.map((key) => {
             const error = touched[key] ? problems[key] : undefined;
             return (
-              <label key={key} className="flex flex-col gap-1 text-[13px]">
+              <label key={key} className="flex flex-col gap-1 text-[length:var(--blazon-caption-size,0.8125rem)]">
                 <span className="font-medium">{LABELS[key]}</span>
                 <Input
                   type={TYPES[key]}
@@ -134,7 +134,7 @@ export function EmailSignature({ data }: { data: BlazonData; args: string[] }) {
               Download .html
             </Button>
           </div>
-          <p className="text-[13px] text-muted-foreground" aria-live="polite">
+          <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground" aria-live="polite">
             {status || (ready ? 'Ready to copy.' : 'Fill in all four fields to copy or download.')}
           </p>
         </form>
@@ -150,7 +150,7 @@ export function EmailSignature({ data }: { data: BlazonData; args: string[] }) {
             style={{ height }}
             className="w-full rounded-lg border bg-white"
           />
-          <figcaption className="text-[13px] text-muted-foreground">
+          <figcaption className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">
             {fields.name.trim() ? 'Your signature, as a mail app shows it.' : 'A sample signature. Fill in the form to make yours.'}
             {previewLogo && (
               <span className="block print:hidden">
@@ -163,7 +163,7 @@ export function EmailSignature({ data }: { data: BlazonData; args: string[] }) {
               </span>
             )}
           </figcaption>
-          <details data-logo-why="" className="text-[13px] text-muted-foreground print:hidden">
+          <details data-logo-why="" className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground print:hidden">
             <summary className="cursor-pointer font-medium">Why the logo comes from a web address</summary>
             <p className="mt-2 max-w-[46em]">
               A mail app draws the logo when someone opens the email, so it fetches the image from the address in the signature. A file on your computer does not exist for the

@@ -50,7 +50,7 @@ export function LogoContrast({ data, args }: { data: BlazonData; args: string[] 
                 </div>
               );
             })}
-            <figcaption className="flex flex-col rounded bg-background/90 px-2 py-1 text-[13px] text-foreground">
+            <figcaption className="flex flex-col rounded bg-background/90 px-2 py-1 text-[length:var(--blazon-caption-size,0.8125rem)] text-foreground">
               <span className="font-semibold">{tokenTitle(item)}</span>
               <TokenPath path={item.path} className="text-muted-foreground" />
             </figcaption>

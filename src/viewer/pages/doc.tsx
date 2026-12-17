@@ -63,7 +63,7 @@ function logoForbidden(data: BlazonData, role: ThemeRole, variant: 'onLight' | '
 
 /** Logo usage tiles for the `<!-- blazon:logo-usage -->` directive: each variant on the background it is made for. */
 function logoUsage(data: BlazonData): string {
-  if (!data.logo) return '<p class="text-[13px] text-muted-foreground">No logo is configured (blazon.json → logo).</p>';
+  if (!data.logo) return '<p class="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">No logo is configured (blazon.json → logo).</p>';
   const accent = logoOn(data, data.theme.accent, isDarkBackground(data.theme.accent, data.theme.accentText), false, themeRoleToken(data, 'accent'));
   // A surface the brand forbids this logo on is not shown with it: the rule says so on the token, and the page says it in words
   const forbidden = (role: ThemeRole, variant: 'onLight' | 'onDark'): boolean => logoForbidden(data, role, variant);
@@ -88,7 +88,7 @@ function logoUsage(data: BlazonData): string {
   ].filter((t) => t.src);
   const figures = tiles.map(
     (t) =>
-      `<figure class="flex min-h-40 flex-col justify-between gap-6 rounded-lg p-6 ${t.className}"><img class="my-auto h-7 w-auto self-center" src="${escapeAttr(t.src!)}" alt="" /><figcaption class="text-[13px]">${t.label}</figcaption></figure>`,
+      `<figure class="flex min-h-40 flex-col justify-between gap-6 rounded-lg p-6 ${t.className}"><img class="my-auto h-7 w-auto self-center" src="${escapeAttr(t.src!)}" alt="" /><figcaption class="text-[length:var(--blazon-caption-size,0.8125rem)]">${t.label}</figcaption></figure>`,
   );
   return `<div class="not-prose mt-4 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5">${figures.join('')}</div>`;
 }
@@ -280,7 +280,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           )}
           style={print ? undefined : ruleStyle}
         >
-          <p data-opener-label="" {...enter('label')} className="absolute top-7 text-[13px] font-semibold">
+          <p data-opener-label="" {...enter('label')} className="absolute top-7 text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">
             {group}
           </p>
           {part && (
@@ -314,7 +314,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
       ) : (
         <section key={doc.slug} className={cn(GUTTER, COVERS[cover], print ? 'pt-12 pb-10' : 'relative min-h-48 border-b-2 pt-12 pb-12')} style={print ? undefined : ruleStyle}>
           <div className="mb-3 flex items-baseline justify-between gap-4">
-            <p data-opener-label="" {...enter('label')} className="text-[13px] font-semibold">
+            <p data-opener-label="" {...enter('label')} className="text-[length:var(--blazon-caption-size,0.8125rem)] font-semibold">
               {group}
             </p>
             {part && (
@@ -349,7 +349,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               className={cn(
                 'grid scroll-mt-28',
                 // On screen the heading's own rule divides the sections, so the lead and the sections have no rule below them
-                print ? 'gap-y-6 border-b py-10 last:border-b-0' : 'gap-y-4 py-8',
+                print ? 'gap-y-6 border-b py-10 last:border-b-0' : 'gap-y-4 py-[var(--blazon-section-gap,2rem)]',
                 // A page's lead, before its first heading, starts at the header's edge rather than in the content column. On
                 // screen the heading rides beside the body only where the body keeps its room next to the sidebar and the
                 // "On this page" column; below that it sits above, so a card grid gets the whole measure.
