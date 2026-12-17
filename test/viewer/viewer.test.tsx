@@ -673,7 +673,8 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
     expect(breadcrumb().getByText('Logotype').getAttribute('aria-current')).toBe('page');
   });
 
-  it('keeps the sidebar open on a wide screen, under a top bar that carries the logo', () => {
+  it('opens the sidebar on a wide screen, under a top bar that carries the logo, and the toggle closes and opens it', () => {
+    localStorage.removeItem('blazon:sidebar-open');
     openViewer('#tokens/colors');
     const sidebar = () => document.querySelector('[data-slot="sidebar"][data-state]')!;
     expect(sidebar().getAttribute('data-state')).toBe('expanded');
@@ -681,10 +682,48 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
     const topBar = screen.getByRole('navigation', { name: 'breadcrumb' }).closest('header')!;
     expect(within(topBar).getByAltText(data.title)).toBeTruthy();
     expect(topBar.closest('main')).toBeNull();
-    // The menu button opens the drawer on a narrow screen; on a wide one it changes nothing, and neither does Cmd+B
-    fireEvent.click(within(topBar).getByRole('button', { name: 'Menu' }));
-    fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    // The toggle sits in the top bar, as in shadcn's sidebar blocks, and Cmd+B does the same
+    const toggle = within(topBar).getByRole('button', { name: 'Toggle Sidebar' });
+    fireEvent.click(toggle);
+    expect(sidebar().getAttribute('data-state')).toBe('collapsed');
+    expect(localStorage.getItem('blazon:sidebar-open')).toBe('false');
+    fireEvent.click(toggle);
     expect(sidebar().getAttribute('data-state')).toBe('expanded');
+    fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    expect(sidebar().getAttribute('data-state')).toBe('collapsed');
+    localStorage.removeItem('blazon:sidebar-open');
+  });
+
+  it('shrinks to a rail of icons when closed, one per group, and a click on one opens that group', () => {
+    localStorage.setItem('blazon:sidebar-open', 'false');
+    localStorage.setItem('blazon:nav-closed', JSON.stringify(['Tokens']));
+    openViewer('#tokens/colors');
+    const sidebar = () => document.querySelector('[data-slot="sidebar"][data-state]')!;
+    expect(sidebar().getAttribute('data-state')).toBe('collapsed');
+    expect(sidebar().getAttribute('data-collapsible')).toBe('icon');
+
+    const rail = screen.getByRole('list', { name: 'Sections' });
+    const buttons = within(rail).getAllByRole('button');
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const button of buttons) {
+      expect(button.querySelector('svg'), button.textContent ?? '').not.toBeNull();
+      expect(button.getAttribute('aria-label')).toBeTruthy();
+    }
+    const tokens = within(rail).getByRole('button', { name: 'Tokens' });
+    fireEvent.click(tokens);
+    expect(sidebar().getAttribute('data-state')).toBe('expanded');
+    expect(localStorage.getItem('blazon:sidebar-open')).toBe('true');
+    // The group the icon stood for is open again, though the reader had closed it
+    expect(JSON.parse(localStorage.getItem('blazon:nav-closed') ?? '[]')).not.toContain('Tokens');
+    localStorage.removeItem('blazon:sidebar-open');
+    localStorage.removeItem('blazon:nav-closed');
+  });
+
+  it('opens the sidebar closed when the reader left it closed', () => {
+    localStorage.setItem('blazon:sidebar-open', 'false');
+    openViewer('#tokens/colors');
+    expect(document.querySelector('[data-slot="sidebar"][data-state]')!.getAttribute('data-state')).toBe('collapsed');
+    localStorage.removeItem('blazon:sidebar-open');
   });
 
   it('lists the pages as text, without icons, and marks the current one', () => {
@@ -786,7 +825,7 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
     Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true });
     try {
       openViewer('#tokens/colors');
-      await click(screen.getByRole('button', { name: 'Menu' }));
+      await click(screen.getByRole('button', { name: 'Toggle Sidebar' }));
       const drawer = within(await screen.findByRole('dialog'));
       expect(drawer.getByRole('tablist', { name: 'Locale' })).toBeTruthy();
     } finally {

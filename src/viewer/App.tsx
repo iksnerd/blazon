@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BlazonData } from '../types/index.js';
 import { useBlazonData } from '@/lib/blazon-data';
 import { headingTarget } from '@/lib/doc-links';
@@ -8,7 +8,7 @@ import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } fro
 import { notify } from '@/lib/copy';
 import { useFavicons, type Favicons } from '@/lib/favicons';
 import { contextFor, effectiveData, modeModifier, useSelectedContexts, withMode } from '@/lib/theme/contexts';
-import { MenuIcon, MoonIcon, SearchIcon, SunIcon } from 'lucide-react';
+import { MoonIcon, SearchIcon, SunIcon } from 'lucide-react';
 import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
 import { SiteLinks } from '@/components/blazon/site-links';
@@ -16,7 +16,7 @@ import { ContextSwitcher } from '@/components/blazon/context-switcher';
 import { SiteSearch } from '@/components/blazon/site-search';
 import { Button } from '@/components/ui/button';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
-import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
+import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
 import { Toaster } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
@@ -89,16 +89,36 @@ function location(data: BlazonData, hash: string, query: string, favicons: Favic
   return { section: data.title, page: 'Not found' };
 }
 
-/** The sidebar stays open on a wide screen: what would close it (the menu button, Cmd+B) only opens the drawer below 1024px. */
-const KEEP_OPEN = () => undefined;
+/** Where the reader's choice to close the sidebar on a wide screen is kept, so the next visit opens as they left it. */
+const SIDEBAR_KEY = 'blazon:sidebar-open';
 
-/** Opens the sidebar as a drawer on a narrow screen; a wide one always shows it. */
-function MenuButton() {
-  const { toggleSidebar } = useSidebar();
+function readSidebarOpen(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+function writeSidebarOpen(open: boolean): void {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, String(open));
+  } catch {
+    // Storage blocked: the sidebar still opens and closes, for this visit
+  }
+}
+
+/**
+ * The top bar's left end: the toggle, as in shadcn's sidebar blocks (it closes the sidebar on a wide screen and opens the drawer
+ * on a narrow one), then the logo. The logo's column is as wide as the sidebar under it while the sidebar is open.
+ */
+function HeaderStart({ children }: { children: ReactNode }) {
+  const { open } = useSidebar();
   return (
-    <Button variant="ghost" size="icon" aria-label="Menu" className="-ml-1 size-11 md:size-8 lg:hidden" onClick={toggleSidebar}>
-      <MenuIcon />
-    </Button>
+    <div className={cn('flex min-w-0 items-center gap-1', open && 'lg:w-[calc(var(--sidebar-width)-1rem)]')}>
+      <SidebarTrigger className="-ml-1 size-11 md:size-8" />
+      {children}
+    </div>
   );
 }
 
@@ -149,6 +169,11 @@ export function App() {
   );
   const modeToggle = useRef<HTMLButtonElement>(null);
   const [isIntro] = useState(consumeFirstLoad);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpen);
+  const chooseSidebarOpen = useCallback((open: boolean) => {
+    setSidebarOpen(open);
+    writeSidebarOpen(open);
+  }, []);
   useEffect(() => trackInput(window), []);
   // The mouse's click reveals the new mode from the button; a key press changes it at once (runViewTransition)
   const chooseMode = (chosen: Mode) => {
@@ -219,7 +244,7 @@ export function App() {
   return (
     <Toaster>
       <TooltipProvider>
-        <SidebarProvider open onOpenChange={KEEP_OPEN} className="flex-col">
+        <SidebarProvider open={sidebarOpen} onOpenChange={chooseSidebarOpen} className="flex-col">
           {/* The first stop for a keyboard: it moves focus past the top bar and the sidebar into the page. A plain button-like link, since "#main" would change the route (the address is the router) */}
           <a
             href="#"
@@ -233,10 +258,9 @@ export function App() {
           </a>
           {/* The top bar spans the window, as on most documentation sites: the logo over the sidebar, then where the reader is */}
           <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur sm:gap-2 sm:px-4">
-            <div className="flex min-w-0 items-center gap-1 lg:w-[calc(var(--sidebar-width)-1rem)]">
-              <MenuButton />
+            <HeaderStart>
               <Brand data={view} mode={mode} />
-            </div>
+            </HeaderStart>
             <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
               <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
                 <BreadcrumbItem className="font-mono tracking-wider text-muted-foreground uppercase">{here.section}</BreadcrumbItem>

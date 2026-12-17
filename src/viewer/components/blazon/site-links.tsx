@@ -50,7 +50,7 @@ export function SiteLinks({ links }: { links: SiteLink[] }) {
 export function SiteLinksFooter({ links }: { links: SiteLink[] }) {
   if (links.length === 0) return null;
   return (
-    <SidebarFooter className={cn('border-t', inBar(links) && 'xl:hidden')}>
+    <SidebarFooter className={cn('border-t group-data-[collapsible=icon]:hidden', inBar(links) && 'xl:hidden')}>
       <nav aria-label="Site links">
         <SidebarGroup className="p-0">
           <SidebarMenu>

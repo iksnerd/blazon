@@ -140,15 +140,21 @@ describe.skipIf(!CHROME)('the top bar with a site link', () => {
     }
   }, 120_000);
 
-  it('lists the link in the menu sheet below 1024px', async () => {
+  it('lists the link in the sheet the sidebar toggle opens below 1024px', async () => {
     await barAt(800, PAGES[0]!);
-    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
     await page.waitForSelector('[data-slot="sidebar-footer"] nav[aria-label="Site links"] a', { state: 'visible' });
     expect(await page.locator('[data-slot="sidebar-footer"] nav[aria-label="Site links"] a').innerText()).toContain('Downloads');
+    // Close the sheet: it holds the keyboard focus, and the next test starts on this same page
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-slot="sheet-content"]', { state: 'detached' });
   }, 60_000);
 
   it('has a skip link as the first keyboard stop, which moves focus to the page without changing the route', async () => {
     await barAt(1280, PAGES[0]!);
+    // A reader's first Tab comes on a fresh load: a reload drops the point the earlier tests left Chrome's focus navigation at (the sidebar toggle)
+    await page.reload();
+    await page.waitForSelector('header');
     // Under load the first Tab can land before the page owns the keyboard focus, so start from a blurred page and try again until the first stop is the skip link.
     await vi.waitFor(
       async () => {

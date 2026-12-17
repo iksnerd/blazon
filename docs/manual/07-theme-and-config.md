@@ -181,7 +181,7 @@ A link pasted into chat or email shows a preview card only when the page's head 
 
 ## Links in the top bar
 
-`siteLinks` adds links to the top bar of the web brand book, for a page that lives outside the book: a downloads page, the company site. They are plain text links at the start of the top bar's right side, before search, from 1280 px wide up when there are three links or fewer. Below that width the bar has no room for them beside the breadcrumb, the search box and the context tabs, so they are listed at the foot of the sidebar: in the sheet that the menu button opens, or in the sidebar beside the page.
+`siteLinks` adds links to the top bar of the web brand book, for a page that lives outside the book: a downloads page, the company site. They are plain text links at the start of the top bar's right side, before search, from 1280 px wide up when there are three links or fewer. Below that width the bar has no room for them beside the breadcrumb, the search box and the context tabs, so they are listed at the foot of the sidebar: in the sheet that the sidebar toggle opens, or in the sidebar beside the page.
 
 ```json
 {

@@ -1,5 +1,19 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { ChevronDownIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
+import {
+  BlocksIcon,
+  ChevronDownIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  FileTextIcon,
+  FolderOpenIcon,
+  ImagesIcon,
+  LayersIcon,
+  LayoutTemplateIcon,
+  MessageSquareTextIcon,
+  PaletteIcon,
+  ShieldCheckIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import type { BlazonData } from '../../types/index.js';
 import { assetCategories, docGroups, logoForPage, TOKEN_PAGES } from '@/lib/brand';
 import type { Favicons } from '@/lib/favicons';
@@ -41,6 +55,24 @@ function writeClosed(closed: string[]): void {
   } catch {
     // Storage blocked (a private window, cleared site data): the groups still open and close, for this visit
   }
+}
+
+/**
+ * The icon a group wears in the closed sidebar's rail. The built-in groups have their own; a group of docs is the brand's own title,
+ * so it gets the icon of the nearest common word and a plain page icon when none fits. The index itself stays text.
+ */
+const GROUP_ICONS: [RegExp, LucideIcon][] = [
+  [/token/i, PaletteIcon],
+  [/asset|icon|logo|image/i, ImagesIcon],
+  [/quality|review|check/i, ShieldCheckIcon],
+  [/foundation|brand|principle|identity/i, LayersIcon],
+  [/system|design|style|visual/i, BlocksIcon],
+  [/application|apply|web|social|product|usage/i, LayoutTemplateIcon],
+  [/voice|tone|writing|copy|content/i, MessageSquareTextIcon],
+];
+
+export function groupIcon(title: string): LucideIcon {
+  return GROUP_ICONS.find(([word]) => word.test(title))?.[1] ?? FileTextIcon;
 }
 
 /** A page in the index: text only, the current one marked by a line in the accent color at its left edge. */
@@ -125,7 +157,7 @@ export function AppSidebar({
 }) {
   const tokenPages = TOKEN_PAGES.filter((p) => data.tokens.items.some(p.has));
   const assets = assetCategories(data);
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpen } = useSidebar();
   const [closed, setClosed] = useState(readClosed);
   // Every group of the index by its title: what "Expand all" and "Collapse all" act on
   const docCount = docGroups(data).length;
@@ -149,8 +181,23 @@ export function AppSidebar({
     },
   });
 
+  // A click on a group's icon in the rail opens the sidebar at that group, open even if the reader had closed it
+  const openGroup = (title: string) => {
+    const next = closed.filter((t) => t !== title);
+    setClosed(next);
+    writeClosed(next);
+    setOpen(true);
+  };
+  // One icon per group, in the order of the index, as drawn: the same list the groups are drawn from
+  const railGroups: { title: string; Icon: LucideIcon }[] = [
+    ...docGroups(data).map(([title]) => ({ title, Icon: groupIcon(title) })),
+    { title: 'Tokens', Icon: PaletteIcon },
+    ...(hasAssets ? [{ title: 'Assets', Icon: FolderOpenIcon }] : []),
+    { title: 'Quality', Icon: ShieldCheckIcon },
+  ];
+
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
+    <Sidebar collapsible="icon" {...props}>
       {/* On a wide screen the logo is in the top bar, which the sidebar sits under: the head here names the book, with no second logo */}
       {isMobile ? (
         <SidebarHeader>
@@ -158,14 +205,24 @@ export function AppSidebar({
           <ContextSwitcher data={data} selected={contexts} onSelect={onSelectContext} exclude={modeModifier(data)} className="flex-wrap pt-2 md:hidden" />
         </SidebarHeader>
       ) : (
-        <SidebarHeader className="gap-1 border-b px-4 py-3">
+        <SidebarHeader className="gap-1 border-b px-4 py-3 group-data-[collapsible=icon]:hidden">
           <span className="font-mono text-[11px] tracking-widest text-muted-foreground uppercase">Brand book</span>
           <span className="truncate font-heading text-base leading-tight font-semibold">{view.title}</span>
         </SidebarHeader>
       )}
       {/* The index scrolls inside the sidebar; its bottom edge fades out so a cut-off row reads as more to scroll to */}
       <SidebarContent className="[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
-        <div className="flex justify-end px-3 pt-2">
+        <SidebarMenu aria-label="Sections" role="list" className="hidden gap-1 px-2 pt-2 group-data-[collapsible=icon]:flex">
+          {railGroups.map(({ title, Icon }, position) => (
+            <SidebarMenuItem key={position}>
+              <SidebarMenuButton type="button" tooltip={title} aria-label={title} onClick={() => openGroup(title)}>
+                <Icon aria-hidden="true" />
+                <span className="sr-only">{title}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+        <div className="flex justify-end px-3 pt-2 group-data-[collapsible=icon]:hidden">
           <Button
             type="button"
             variant="ghost"
@@ -178,7 +235,7 @@ export function AppSidebar({
             {allOpen ? 'Collapse all' : 'Expand all'}
           </Button>
         </div>
-        <nav aria-label="Brand book" className="pb-10">
+        <nav aria-label="Brand book" className="pb-10 group-data-[collapsible=icon]:hidden">
           {docGroups(data).map(([title, docs], groupIndex) => (
             <NavGroup key={title} {...group(title, groupIndex)}>
               {docs.map((doc) => (
