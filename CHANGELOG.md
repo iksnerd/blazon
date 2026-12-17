@@ -6,6 +6,25 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.21.0 (2026-12-17)
+
+### Added
+
+- The viewer has three new theme roles: `labelTracking` for the letter spacing of its small uppercase labels, `captionSize` for the size of its captions and notes, and `sectionGap` for the vertical space around the sections of a page. Each is optional and applies to the screen book only. Without them the labels have no letter spacing, captions are 0.8125rem and sections keep 2rem of padding.
+- The blazon.json `viewer` block sets how the web brand book starts and behaves: whether the sidebar opens as the full sidebar, as the icon rail, or is fixed open, how many token rows a page holds (0 for all), whether the search results follow typing or wait for Enter, whether color tokens show their dot, and how much the page moves (full, gentle or off). Every default is the old behavior, and the print book ignores all of it.
+
+### Changed
+
+- The asset pages show each file in a card with its facts as badges, the long rules behind a Rules panel, and one row of actions: Download and a menu of copies. A single wide sheet or diagram fills the row with a dialog to enlarge it, and a set of icons is a grid of square tiles that state what they share once. The Favicons page draws each view in a card that scrolls the picture sideways at a readable size, lists the files in a table or, on a phone, as a list, and shows the colors as list items.
+- Page titles and section headings in the viewer and the print book have a letter spacing of 0 by default, not a negative one. A brand can still set `displayTracking` for the screen book.
+- On a phone, the brand book's wide tables keep their first column in view and show a shadow where more lies to the right, and chips stay on one line. Below the xl width, "On this page" is one row that names the section being read and opens a menu of all sections, in place of a scrolling strip of tabs. Guideline pages draw one rule per section and drop the section number while the heading sits above its text. The 404 page says it once and links to the first page. The Review page lists findings as rows with a severity badge, shows counts beside its headings, folds a long Approved list, and has an empty state.
+- The sidebar of the web brand book can be closed. A toggle at the left of the top bar closes and opens it on a wide screen and opens the drawer on a narrow one, as in shadcn's sidebar blocks, and the choice is remembered in the browser. Closed, it is a narrow rail with one icon per group, a tooltip for each, and a click opens the sidebar at that group. Before, it was pinned open from 1024 px wide.
+- The new card, item and table text in the viewer uses the stock component type sizes and weights, with no size, weight, tracking or leading overrides.
+- A color or gradient token path now gets its colored dot when it sits inside a longer code span, such as a command that names two tokens, and when it is all that a table cell holds. Before, only a code span that was exactly one path did.
+- The token pages of the web brand book are less crowded. Colors are cards with the print specs in a hover card, and semantic roles are a table. Typefaces are cards with their source and license behind a disclosure, and the font scale and weights are tables. Dimensions show the social formats in one table with a thumbnail of each frame, a space scale as bars in proportion to the largest value, and radii drawn magnified so a hairline differs from none. Strokes and effects merge the column counts of the formats into one table and draw shadows on a muted tile. A motion transition lists its duration, easing and delay as badges.
+- A token on the token pages is now a row built on shadcn's Item, with a copy button at its right that is reachable by keyboard and shows a check after a copy. Clicking the row still copies the CSS variable.
+- All tokens in the web brand book now has a filter field, Type and Group menus, a count, a merged Token column with a copy button on each row, and 25 rows to a page. Under 640 px wide each token is one line. Search no longer opens the results page while you type: Enter, or the new last suggestion, does. Suggestions show a swatch or a page icon and the token type, and the results page has Pages and Tokens tabs.
+
 ## 0.20.0 (2026-12-16)
 
 ### Changed

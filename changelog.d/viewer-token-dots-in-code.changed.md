@@ -1,1 +1,0 @@
-A color or gradient token path now gets its colored dot when it sits inside a longer code span, such as a command that names two tokens, and when it is all that a table cell holds. Before, only a code span that was exactly one path did.
