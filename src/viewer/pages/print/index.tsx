@@ -159,7 +159,7 @@ export function PrintBook({
       <style>{printCss(layout)}</style>
       <div data-print-slide="cover" className="flex flex-col justify-end gap-6 bg-[var(--blazon-inverse)] p-20 text-[var(--blazon-inverse-text)]">
         {coverLogo && <img data-print-cover-logo="" className="mb-auto h-12 w-auto self-start" src={coverLogo} alt="" />}
-        <h1 className="font-heading text-[96px] leading-[0.95] font-semibold tracking-[-0.035em]">{heading}</h1>
+        <h1 className="font-heading text-[96px] leading-[0.95] font-semibold tracking-[0]">{heading}</h1>
         {line && <p className="max-w-3xl text-xl opacity-80">{line}</p>}
       </div>
       {plan.map((columns, n) => (

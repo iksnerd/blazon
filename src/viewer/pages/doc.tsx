@@ -291,7 +291,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           {/* 44px at the narrowest: a long one-word title (Photography) is wider than a phone at 64px; hyphenation, then a break, is the last resort */}
           <h1
             {...enter('title')}
-            className="mb-7 font-heading text-[clamp(44px,11vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.035em)] hyphens-auto [overflow-wrap:anywhere]"
+            className="mb-7 font-heading text-[clamp(44px,11vw,152px)] leading-[0.95] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)] hyphens-auto [overflow-wrap:anywhere]"
           >
             {doc.title}
           </h1>
@@ -325,7 +325,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
           </div>
           <h1
             {...enter('title')}
-            className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)] [overflow-wrap:anywhere]"
+            className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)] [overflow-wrap:anywhere]"
           >
             {doc.title}
           </h1>
@@ -369,7 +369,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
                     className={
                       print
                         ? 'text-[15px] font-[weight:var(--blazon-display-weight,600)]'
-                        : 'font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)] [overflow-wrap:anywhere]'
+                        : 'font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)] [overflow-wrap:anywhere]'
                     }
                     dangerouslySetInnerHTML={{ __html: section.heading }}
                   />

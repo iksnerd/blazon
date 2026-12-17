@@ -37,7 +37,7 @@ describe('the display weight, body weight and display tracking roles', () => {
     const { container } = render(<PageHeader label="Colors" title="Colors" />);
     const classes = container.querySelector('h1')!.className;
     expect(classes).toContain('font-[weight:var(--blazon-display-weight,600)]');
-    expect(classes).toContain('tracking-[var(--blazon-display-tracking,-0.03em)]');
+    expect(classes).toContain('tracking-[var(--blazon-display-tracking,0)]');
     expect(classes).not.toContain('font-semibold');
     expect(classes).not.toMatch(/tracking-\[-/);
   });

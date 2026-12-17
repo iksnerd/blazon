@@ -44,7 +44,7 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
         </p>
         <h1
           {...enter('title')}
-          className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.03em)]"
+          className="font-heading text-[clamp(32px,4.5vw,56px)] leading-[1.05] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)]"
         >
           {title}
         </h1>
@@ -167,7 +167,7 @@ export function Section({
       <div {...reveal} className="blazon-section-head flex flex-col gap-1">
         {heading && (
           <div className="flex items-center gap-3">
-            <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,-0.02em)]">{heading}</h2>
+            <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)]">{heading}</h2>
             {count !== undefined && <Badge variant="secondary">{count}</Badge>}
           </div>
         )}

@@ -69,7 +69,7 @@ The brand book looks like the brand it documents. Each theme role takes its valu
 | `accentGradient` | A gradient that fills the viewer's accent buttons and the active tab in place of the flat `accent`, with `accentText` on it | gradient |
 | `displayWeight` | The font weight of the viewer's page titles and section headings (600 without it) | fontWeight |
 | `bodyWeight` | The font weight of the viewer's body text (the normal weight without it) | fontWeight |
-| `displayTracking` | The letter spacing of the viewer's large page titles, which are tracked in by 3% of their size without it; `0` for a brand with normal spacing | dimension |
+| `displayTracking` | The letter spacing of the viewer's large page titles, which have no letter spacing (`0`) without it; a brand can set its own | dimension |
 | `motionDuration` | How long the viewer's own transitions take, such as a hover or a color change (150ms without it) | duration |
 | `motionEasing` | The curve of those transitions (`cubic-bezier(0.4, 0, 0.2, 1)` without it) | cubicBezier |
 
@@ -77,7 +77,7 @@ A square brand with pill buttons sets `buttonRadius` and leaves `radius` alone, 
 
 `blazon check` does not compare `accentText` with the gradient's stops, and it does not pair `accentText` with `accent` either. Check the weakest stop yourself: give each stop a color token and run `blazon contrast <accentText token> <stop token>` for every stop; the lowest ratio decides. `blazon contrast` does not measure a gradient token itself.
 
-`displayWeight` and `displayTracking` apply to the titles of the screen book. The print book's cover and chapter titles keep their own weight and tracking, and its body text takes `bodyWeight`.
+`displayWeight` and `displayTracking` apply to the titles of the screen book. The print book's cover and chapter titles keep their own weight and have no letter spacing, and its body text takes `bodyWeight`.
 
 `motionDuration` and `motionEasing` set the transitions that take Tailwind's default timing: the hover, focus and color changes of buttons, tabs and menus. A transition that names its own duration, such as a dialog opening or a drawer sliding, keeps it. The brand's duration does not alter reduced motion: the book pauses its motion demo, popups fade in place and other transitions finish at once.
 

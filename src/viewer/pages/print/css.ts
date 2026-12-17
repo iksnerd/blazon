@@ -40,7 +40,7 @@ ${book} [data-slot="code-block-actions"], ${book} [data-slot="code-block-copy-bu
 ${book} footer, ${book} [data-section-index] { display: none; }
 ${book} article, ${book} [data-print-chapter] > div, ${book} header { padding-left: 0; padding-right: 0; }
 ${book} section:not([data-print-slide] [data-print-slide-body] > section:only-child) { grid-template-columns: minmax(0, 1fr); padding: ${sectionPadding}px 0; border: 0; row-gap: ${sectionGap}px; }
-${book} h2 { font-family: var(--font-heading); font-size: 38px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+${book} h2 { font-family: var(--font-heading); font-size: 38px; line-height: 1.1; font-weight: 600; letter-spacing: 0; }
 ${book} .blazon-prose { max-width: none; font-size: 20px; line-height: ${proseLeading}; }
 ${proseMargin ? `${book} .blazon-prose :is(p, ul, ol, table) { margin-bottom: ${proseMargin}; }\n` : ''}${headingMargin ? `${book} .blazon-prose h3 { margin-top: ${headingMargin}; }\n` : ''}${book} .blazon-prose table { font-size: 16px; }
 ${book} .blazon-prose blockquote { font-size: 15px; }
