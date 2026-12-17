@@ -96,6 +96,8 @@ When the resolver has a modifier named `theme` with a `light` and a `dark` conte
 
 With no `theme` entry at all, or an empty one (`{}`), blazon takes each role from the first token with a conventional name and the right type. `blazon check` prints a note saying which (`theme-inferred`), or that nothing matched and the book uses neutral colors (`theme-missing`). Any `theme` entry turns inference off, for every role.
 
+So a token such as `font.tracking.label`, `font.size.caption` or `space.section` in the table below changes nothing while the `theme` block lists any other role. Name the role yourself, for example `"labelTracking": "font.tracking.label"`.
+
 | Role | Looks for, in order |
 |---|---|
 | `background` | `surface.background`, `surface.base`, `surface.default` |
