@@ -1,82 +1,50 @@
+import { ArchiveIcon, FileCheckIcon, FlaskConicalIcon } from 'lucide-react';
 import type { Asset, AssetRules, BlazonData } from '../../types/index.js';
-import { copy, notify } from '@/lib/copy';
-import { assetMeta, assetRules, rulesLine } from '@/lib/tokens/format';
-import { sanitizeSvg, svgToJsx } from '@/lib/markup/sanitize';
-import { GUTTER, PageFooter, PageHeader } from '@/components/blazon/page';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { rulesLine } from '@/lib/tokens/format';
+import { GUTTER, PageFooter, PageHeader, useEntrance } from '@/components/blazon/page';
+import { AssetCard, AssetTile, WideAssetCard, isSmall, sharedFacts } from '@/components/blazon/asset-card';
+import { WIDE, ratioOf } from '@/components/blazon/asset-figures';
+import { Badge } from '@/components/ui/badge';
 import { CategoryLabel } from '@/components/blazon/category-label';
 import type { CategoryKind } from '@/lib/brand';
-import { ColorText } from '@/components/blazon/color-text';
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 
-function downloadSvg(content: string, filename: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'image/svg+xml' }));
-  Object.assign(document.createElement('a'), { href: url, download: filename }).click();
-  URL.revokeObjectURL(url);
-  notify(`Downloaded ${filename}`);
-}
+/** One or two files fill the row instead of sitting in a narrow cell, and so does a sheet or diagram: wider than the figures' limit and big enough to need the room (a wordmark is wide too, and is a card). */
+const FEW = 2;
+const SHEET_PX = 600;
+const isWide = (asset: Asset, count: number) => count <= FEW || ((ratioOf(asset)?.value ?? 0) > WIDE && Number(asset.width) >= SHEET_PX);
 
-/** Everything that hands SVG markup to the reader goes through the sanitizer first. */
-function withSafeSvg(asset: Asset, run: (svg: string) => void): void {
-  const svg = sanitizeSvg(asset.svg ?? '');
-  if (!svg) return notify(`${asset.name} has no SVG content left after removing unsafe markup`);
-  run(svg);
-}
-
-/** The actions under a card: quiet until pointed at, so a page of cards is not a page of underlined links. The first sits flush with the text above it. */
-const ACTION = 'h-7 px-2 text-[13px] font-normal text-muted-foreground first:-ml-2 hover:text-foreground pointer-coarse:h-11';
-
-/** The ground a preview is drawn on: the one the asset's sidecar says it is made for, so a graphite wordmark is not set on a graphite tile and a bone one on bone. */
-const GROUND = { light: 'bg-[var(--blazon-surface-light)]', dark: 'bg-[var(--blazon-surface-dark)]' } as const;
-
-/** A small SVG (an icon, 48px or less) is drawn at twice its size: at its own size it is a speck in the middle of a tile. */
-const SMALL = 48;
-const isSmall = (asset: Asset) => asset.format === 'svg' && [asset.width, asset.height].every((side) => Number.parseFloat(String(side)) <= SMALL);
-
-function AssetCard({ asset }: { asset: Asset }) {
+/** A set of icons is a dense grid of square tiles; the facts all of them share are stated once above it. */
+function IconGrid({ assets }: { assets: Asset[] }) {
+  const { stagger } = useEntrance();
+  const shared = sharedFacts(assets);
   return (
-    <figure data-motion-ok="" className="blazon-rise flex flex-col gap-2">
-      {/* SVGs are shown through <img> like raster files, never inlined: an image cannot run script or restyle the page */}
-      <div
-        data-ground={asset.meta?.background}
-        className={`blazon-swatch flex aspect-[5/4] items-center justify-center rounded-lg p-6 ${asset.meta?.background ? GROUND[asset.meta.background] : 'bg-muted'}`}
-      >
-        <img className={isSmall(asset) ? 'size-12 object-contain' : 'max-h-full max-w-full object-contain'} src={asset.url} alt={asset.name} loading="lazy" />
-      </div>
-      <figcaption className="flex flex-col text-sm">
-        {asset.name}
-        <span className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">{assetMeta(asset)}</span>
-        {assetRules(asset).map((rule) => (
-          <span key={rule} data-asset-rule="" className="text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
-            <ColorText text={rule} />
-          </span>
+    <>
+      {shared.length > 0 && (
+        <div data-asset-shared="" className="flex flex-wrap items-center gap-1">
+          <span className="text-[13px] text-muted-foreground">Every file:</span>
+          {shared.map((fact) => (
+            <Badge key={fact} variant="outline">
+              {fact}
+            </Badge>
+          ))}
+        </div>
+      )}
+      <div className={`${stagger ?? ''} grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(140px,1fr))] sm:gap-4`}>
+        {assets.map((asset) => (
+          <AssetTile key={asset.filePath} asset={asset} shared={shared} />
         ))}
-      </figcaption>
-      <div className="flex flex-wrap gap-x-1">
-        {asset.svg ? (
-          <>
-            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => copy(svg, `Copied ${asset.name} SVG`))}>
-              Copy SVG
-            </Button>
-            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => copy(svgToJsx(svg, asset.name), `Copied ${asset.name} JSX`))}>
-              Copy JSX
-            </Button>
-            <Button variant="ghost" size="sm" className={ACTION} onClick={() => withSafeSvg(asset, (svg) => downloadSvg(svg, `${asset.name}.svg`))}>
-              Download
-            </Button>
-          </>
-        ) : (
-          <>
-            {/* A download is a link; a Button would announce it as a button */}
-            <a className={buttonVariants({ variant: 'ghost', size: 'sm', className: ACTION })} href={asset.url} download>
-              Download
-            </a>
-            <Button variant="ghost" size="sm" className={ACTION} onClick={() => copy(new URL(asset.url, window.location.href).href, `Copied ${asset.name} URL`)}>
-              Copy URL
-            </Button>
-          </>
-        )}
       </div>
-    </figure>
+    </>
+  );
+}
+
+function CardGrid({ assets }: { assets: Asset[] }) {
+  const { stagger } = useEntrance();
+  return (
+    <div className={`${stagger ?? ''} grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] sm:gap-6`}>
+      {assets.map((asset) => (isWide(asset, assets.length) ? <WideAssetCard key={asset.filePath} asset={asset} /> : <AssetCard key={asset.filePath} asset={asset} />))}
+    </div>
   );
 }
 
@@ -100,26 +68,38 @@ export function AssetsPage({
   return (
     <>
       <PageHeader label="Assets" title={title} intro={description ? `${description} ${count}` : count}>
-        {kind && (
-          <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-            <CategoryLabel kind={kind} />
-            {kind === 'experiment'
-              ? "Explorations, not the brand's identity. They are left out of the press kit, the logo kit and the deck."
-              : "Kept for comparison or supplied by someone else, not the brand's live assets. The deck leaves them out."}
-          </p>
-        )}
-        {/* What blazon check holds each file in this category to, so whoever adds one knows */}
-        {required && (
-          <p data-asset-rules="" className="mt-2 max-w-[40em] text-sm text-muted-foreground">
-            {required}
-          </p>
+        {(kind || required) && (
+          <div className="mt-2 flex max-w-[40em] flex-col gap-2">
+            {kind && (
+              <Item variant="outline" size="xs">
+                <ItemMedia variant="icon">{kind === 'experiment' ? <FlaskConicalIcon /> : <ArchiveIcon />}</ItemMedia>
+                <ItemContent>
+                  <ItemTitle>
+                    <CategoryLabel kind={kind} />
+                  </ItemTitle>
+                  <ItemDescription>
+                    {kind === 'experiment'
+                      ? "Explorations, not the brand's identity. They are left out of the press kit, the logo kit and the deck."
+                      : "Kept for comparison or supplied by someone else, not the brand's live assets. The deck leaves them out."}
+                  </ItemDescription>
+                </ItemContent>
+              </Item>
+            )}
+            {/* What blazon check holds each file in this category to, so whoever adds one knows */}
+            {required && (
+              <Item variant="muted" size="xs">
+                <ItemMedia variant="icon">
+                  <FileCheckIcon />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemDescription data-asset-rules="">{required}</ItemDescription>
+                </ItemContent>
+              </Item>
+            )}
+          </div>
         )}
       </PageHeader>
-      <div className={`${GUTTER} blazon-stagger grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-6 py-10`}>
-        {assets.map((asset) => (
-          <AssetCard key={asset.filePath} asset={asset} />
-        ))}
-      </div>
+      <div className={`${GUTTER} flex flex-col gap-4 py-10`}>{assets.every(isSmall) ? <IconGrid assets={assets} /> : <CardGrid assets={assets} />}</div>
       <PageFooter data={data} title={data.title} trail={`Assets / ${title}`} />
     </>
   );

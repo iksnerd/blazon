@@ -93,6 +93,11 @@ async function click(element: HTMLElement) {
 /** The swatch button of a color card: the brand tile comes first, icon palettes repeat the value further down. */
 const swatchOf = (tokenPath: string) => document.querySelector<HTMLElement>(`main button[data-token="${tokenPath}"]`)!;
 
+/** Opens a Base UI menu the way a pointer does: its trigger opens on press, not on the click event. */
+async function openMenu(trigger: HTMLElement) {
+  await userEvent.click(trigger);
+}
+
 describe('colors', () => {
   it('prints the deck specs on each brand color, in a hover card beside the hex on its card', async () => {
     openViewer('#tokens/colors');
@@ -484,10 +489,11 @@ describe('assets', () => {
   it('shows each raster logo as an image with its size, a download link and Copy URL', async () => {
     const copied = stubClipboard();
     openViewer('#assets/logos');
-    const card = main().getByAltText('logotype-black').closest('figure')!;
+    const card = main().getByAltText('logotype-black').closest<HTMLElement>('[data-slot="card"]')!;
     expect(within(card).getByText('PNG, 1200 × 360, 2 KB')).toBeTruthy();
     expect(within(card).getByRole('link', { name: 'Download' }).getAttribute('href')).toBe('brand-assets/logos/logotype-black.png');
-    await click(within(card).getByRole('button', { name: 'Copy URL' }));
+    await openMenu(within(card).getByRole('button', { name: 'Copy logotype-black' }));
+    await click(await screen.findByRole('menuitem', { name: 'Copy URL' }));
     expect(copied[0]).toMatch(/\/brand-assets\/logos\/logotype-black\.png$/);
   });
 
@@ -506,8 +512,10 @@ describe('assets', () => {
     expect(main().getByAltText('star').tagName).toBe('IMG');
     expect(document.querySelector('main svg path.a')).toBeNull();
 
-    await click(main().getByRole('button', { name: 'Copy SVG' }));
-    await click(main().getByRole('button', { name: 'Copy JSX' }));
+    await openMenu(main().getByRole('button', { name: 'Copy star' }));
+    await click(await screen.findByRole('menuitem', { name: 'Copy SVG' }));
+    await openMenu(main().getByRole('button', { name: 'Copy star' }));
+    await click(await screen.findByRole('menuitem', { name: 'Copy JSX' }));
     expect(copied[0]).toContain('<path');
     expect(copied.join('')).not.toMatch(/onload|<script|alert/);
     expect(copied[1]).toContain('export function StarIcon(props');

@@ -126,7 +126,7 @@ describe('the Favicons page', () => {
     const rows = [...document.querySelectorAll('[data-favicons-files] tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
     expect(rows).toEqual(FAVICONS.files.map((f) => [f.file, f.size, f.use]));
     expect(document.body.textContent).toContain('<meta name="theme-color" content="#2563EB">');
-    expect([...document.querySelectorAll('[data-favicons-colors] li')].map((li) => li.textContent)).toEqual([
+    expect([...document.querySelectorAll('[data-favicons-colors] [data-slot="item"]')].map((item) => item.textContent)).toEqual([
       'Ground#2563EB',
       'Ink#FFFFFF',
       'Favicon#2563EB',
@@ -140,7 +140,7 @@ describe('the Favicons page', () => {
     await screen.findByRole('heading', { name: 'Favicons', level: 1 });
     expect(document.querySelector('[data-favicons-view]')).toBeNull();
     expect(document.querySelector('[data-favicons-files]')).toBeNull();
-    const swatch = document.querySelector<HTMLElement>('[data-favicons-colors] li span')!;
+    const swatch = document.querySelector<HTMLElement>('[data-favicons-colors] [data-slot="item-media"] span')!;
     expect(swatch.getAttribute('style')).toBeNull();
   });
 });
@@ -241,5 +241,29 @@ describe('the Favicons chapter of the print book', () => {
     await act(async () => answer(json(FAVICONS)));
     await waitFor(() => expect(window.__blazonPrint?.ready).toBe(true));
     expect(chapters().at(-1)).toBe('favicons');
+  });
+});
+
+describe('the Favicons page on screen and in the print book', () => {
+  it('draws each view in a card that scrolls the picture sideways, and the files as a stock table', async () => {
+    serveFavicons(json(FAVICONS));
+    open('#favicons');
+    await screen.findByRole('heading', { name: 'Favicons', level: 1 });
+    const view = document.querySelector<HTMLElement>('[data-favicons-view="tabs"]')!;
+    expect(view.getAttribute('data-slot')).toBe('card');
+    expect(view.querySelector('[aria-label$="scrolls sideways"]')).not.toBeNull();
+    expect(document.querySelector('[data-favicons-files]')!.getAttribute('data-slot')).toBe('table');
+    expect(document.querySelectorAll('[data-favicons-files] [data-slot="badge"]')).toHaveLength(FAVICONS.files.length);
+  });
+
+  it('keeps the bare markup the print book splits and measures', async () => {
+    serveFavicons(json(FAVICONS));
+    open('#print/pages=favicons');
+    await waitFor(() => expect(chapters()).toEqual(['favicons']));
+    const chapter = document.querySelector('[data-print-chapter="favicons"]')!;
+    expect(chapter.querySelector('figure[data-favicons-view] > img')).not.toBeNull();
+    expect(chapter.querySelector('table[data-favicons-files]')!.closest('[data-slot="table-container"]')).toBeNull();
+    expect(chapter.querySelectorAll('[data-favicons-colors] li')).toHaveLength(4);
+    expect(chapter.querySelector('[data-slot="card"], [data-slot="item"]')).toBeNull();
   });
 });

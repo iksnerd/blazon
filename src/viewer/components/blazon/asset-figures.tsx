@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react';
 import type { Asset, BlazonData } from '../../../types/index.js';
 import { assetCategories, categoryKind, type AssetCategoryView, type CategoryKind } from '@/lib/brand';
 import { humanize, rulesLine } from '@/lib/tokens/format';
+import { Badge } from '@/components/ui/badge';
 import { CategoryLabel } from '@/components/blazon/category-label';
 import { ColorText } from '@/components/blazon/color-text';
 
@@ -23,13 +24,24 @@ function verdict(name: string): 'do' | 'dont' | undefined {
 }
 
 /** Wider than this, an asset (a slide band, a lockup row) takes the whole row instead of one grid cell. */
-const WIDE = 2;
+export const WIDE = 2;
 
 /** The asset's own width and height, when known, so a figure frames it at its real proportions. */
-function ratioOf(asset: Asset): { css: string; value: number } | undefined {
+export function ratioOf(asset: Asset): { css: string; value: number } | undefined {
   const width = Number(asset.width);
   const height = Number(asset.height);
   return width > 0 && height > 0 ? { css: `${width} / ${height}`, value: width / height } : undefined;
+}
+
+/** The do/don't mark: a semantic badge with its icon, spoken as its word when it has no visible text. */
+function VerdictBadge({ kind, label }: { kind: 'do' | 'dont'; label?: string }) {
+  const Icon = kind === 'do' ? Check : X;
+  return (
+    <Badge variant={kind === 'do' ? 'secondary' : 'destructive'} {...(label ? {} : { role: 'img', 'aria-label': kind === 'do' ? 'Do' : "Don't" })}>
+      <Icon data-icon="inline-start" />
+      {label}
+    </Badge>
+  );
 }
 
 /**
@@ -46,15 +58,7 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
         <img className="max-h-full max-w-full object-contain" src={asset.url} alt={caption} loading="lazy" />
       </div>
       <figcaption className="flex items-start gap-2 text-sm">
-        {kind && (
-          <span
-            role="img"
-            aria-label={kind === 'do' ? 'Do' : "Don't"}
-            className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-white ${kind === 'do' ? 'bg-emerald-600' : 'bg-destructive'}`}
-          >
-            {kind === 'do' ? <Check className="size-3" /> : <X className="size-3" />}
-          </span>
-        )}
+        {kind && <VerdictBadge kind={kind} />}
         <span className="min-w-0 flex-1">{named ? null : <ColorText text={caption} />}</span>
         <CategoryLabel kind={markedAs} />
         <a className="inline-flex min-h-6 shrink-0 items-center text-[13px] text-muted-foreground underline underline-offset-2" href={asset.url}>
@@ -103,17 +107,8 @@ function Statements({ label, items, kind }: { label?: string; items: string[] | 
   if (!items?.length) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      {label && (
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold">
-          {kind && (
-            <span aria-hidden className={`flex size-4 items-center justify-center rounded-full text-white ${kind === 'do' ? 'bg-emerald-600' : 'bg-destructive'}`}>
-              {kind === 'do' ? <Check className="size-3" /> : <X className="size-3" />}
-            </span>
-          )}
-          {label}
-        </p>
-      )}
-      <ul className="list-disc space-y-1 pl-5 text-sm">
+      {label && (kind ? <VerdictBadge kind={kind} label={label} /> : <p className="text-[13px] font-semibold">{label}</p>)}
+      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
         {items.map((item) => (
           <li key={item}>
             <ColorText text={item} />
