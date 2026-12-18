@@ -191,12 +191,12 @@ A link pasted into chat or email shows a preview card only when the page's head 
 
 ## Links in the top bar
 
-`siteLinks` adds links to the top bar of the web brand book, for a page that lives outside the book: a downloads page, the company site. They are plain text links at the start of the top bar's right side, before search, from 1280 px wide up when there are three links or fewer. Below that width the bar has no room for them beside the breadcrumb, the search box and the context tabs, so they are listed at the foot of the sidebar: in the sheet that the sidebar toggle opens, or in the sidebar beside the page.
+`siteLinks` adds links to the top bar of the web brand book, for a page that lives outside the book: a downloads page, the company site. They are button-sized links at the start of the top bar's right side, before search, from 1280 px wide up when there are three links or fewer; [`viewer.linkStyle`](#how-the-web-book-behaves) can make them plain text. Hovering or focusing one shows where it goes. Below that width the bar has no room for them beside the breadcrumb, the search box and the context tabs, so they are listed at the foot of the sidebar: in the sheet that the sidebar toggle opens, or in the sidebar beside the page.
 
 ```json
 {
   "siteLinks": [
-    { "label": "Downloads", "href": "/downloads/" },
+    { "label": "Downloads", "href": "/downloads/", "icon": "download" },
     { "label": "Acme", "href": "https://acme.example" }
   ]
 }
@@ -204,6 +204,7 @@ A link pasted into chat or email shows a preview card only when the page's head 
 
 - `label` is text of 1 to 24 characters. It is one plain string: it is not translated per locale.
 - `href` is an absolute `https://` URL, or a path from the site root that starts with exactly one `/`. A link that is an `https` URL opens in a new tab and shows a small arrow; a path opens in the same tab. `http:`, `javascript:`, `data:`, `mailto:`, `//host` and a relative path such as `docs/x` are refused.
+- `icon` is optional: one of `download`, `book`, `code`, `mail` or `help`, drawn before the label (and in the sidebar's list of the links). Any other name is refused.
 - A link has no other key. At most five links, and an `href` may appear once.
 - A bad entry is `config-invalid` on `siteLinks[n]`, and is left out while the valid ones stay, as with `customSections`.
 - Blazon does not check that a path is a page it builds: the key is for pages that something else writes after the build. A path is from the site root, so a book served under a subpath, such as `/brand/`, must write the full path (`/brand/downloads/`).
@@ -222,7 +223,7 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
 
 ## How the web book behaves
 
-`viewer` is an object of five small options for the web brand book. Every one is optional, and the default is how the book behaved before the option existed, so a brand that does not set `viewer` sees no change. None of them reaches the print book, which never moves and always lists every token.
+`viewer` is an object of eight small options for the web brand book. Every one is optional, and the default is how the book behaved before the option existed, so a brand that does not set `viewer` sees no change. None of them reaches the print book, which never moves and always lists every token.
 
 ```json
 {
@@ -231,7 +232,10 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
     "tokensPageSize": 50,
     "searchNavigate": "live",
     "colorDots": false,
-    "motion": "gentle"
+    "motion": "gentle",
+    "breadcrumb": false,
+    "linkStyle": "text",
+    "searchPlaceholder": "Search the brand"
   }
 }
 ```
@@ -243,7 +247,10 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
 | `searchNavigate` | `"enter"`, `"live"` | `"enter"` | With `"enter"`, the search box offers suggestions as you type and the results page opens on Enter or on the "See all results" item. With `"live"`, the results page also follows the text as it is typed |
 | `colorDots` | `true`, `false` | `true` | The small dot in a color token's own color beside its path in prose, code spans and table cells. `false` leaves the dot out and keeps the link and its tooltip |
 | `motion` | `"full"`, `"gentle"`, `"off"` | `"full"` | `"full"` is every animation. `"gentle"` is what a reader's operating-system setting "reduce motion" gives today: fades only, with no movement. `"off"` has no entrance, page change, sidebar glide, light and dark reveal or swatch hover animation, and no fade either. A reader who has asked their system for reduced motion still gets the reduced version under `"full"` |
+| `breadcrumb` | `true`, `false` | `true` | The section and page name after the logo in the top bar, from 768 px wide up. `false` leaves it out and the bar keeps the search box and the controls at the right |
+| `linkStyle` | `"button"`, `"text"` | `"button"` | How a [`siteLinks`](#links-in-the-top-bar) entry looks in the top bar. `"button"` is an outlined, button-sized control, with the link's icon when it has one. `"text"` is the plain ghost link, without a border |
+| `searchPlaceholder` | text of 1 to 40 characters | `"Search tokens and pages"` | The words in the search box while it is empty |
 
 - There is no `"closed"` value for `sidebar`: the sidebar is open or the icon rail, never hidden, so `"rail"` is how a brand starts it closed.
-- A wrong value is `config-invalid` on `viewer.<key>`, is left out, and the option keeps its default. The message lists the values that are known. An unknown key inside `viewer` is also `config-invalid`, and lists the five that exist.
+- A wrong value is `config-invalid` on `viewer.<key>`, is left out, and the option keeps its default. The message lists the values that are known. An unknown key inside `viewer` is also `config-invalid`, and lists the eight that exist.
 - `blazon dev` applies a change to `viewer` when the file is saved. A reader's saved sidebar choice stays in their browser; to see a new `sidebar` start for yourself, clear the `blazon:sidebar-open` item for the site.

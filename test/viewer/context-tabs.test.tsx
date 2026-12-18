@@ -44,9 +44,32 @@ describe('the context switcher', () => {
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Landing' }));
   });
 
-  it('carries the modifier description as the tooltip of the group', () => {
+  it('is one labelled group: the modifier name is its visible label and its accessible name', () => {
     render(<ContextSwitcher data={brand(surface)} selected={{}} onSelect={() => {}} />);
-    expect(screen.getByRole('tablist', { name: 'Surface' }).closest('[title]')?.getAttribute('title')).toBe('Where the brand is shown');
+    const group = screen.getByRole('group', { name: 'Surface' });
+    expect(group.textContent).toContain('Surface');
+    expect(within(group).getByRole('tablist', { name: 'Surface' })).toBeTruthy();
+  });
+
+  it('describes the group with the modifier description, for a screen reader and for the tooltip', () => {
+    render(<ContextSwitcher data={brand(surface)} selected={{}} onSelect={() => {}} />);
+    expect(screen.getByRole('group', { name: 'Surface' }).getAttribute('aria-describedby')).toBeTruthy();
+    expect(document.getElementById(screen.getByRole('group', { name: 'Surface' }).getAttribute('aria-describedby')!)?.textContent).toBe('Where the brand is shown');
+  });
+
+  it('says what changes when the resolver gives no description', () => {
+    const plain: Modifier = { name: 'section', default: 'light', contexts: ['light', 'navy'] };
+    render(<ContextSwitcher data={brand(plain)} selected={{}} onSelect={() => {}} />);
+    const hint = document.getElementById(screen.getByRole('group', { name: 'Section' }).getAttribute('aria-describedby')!);
+    expect(hint?.textContent).toContain("Shows this book's tokens as resolved for each section context");
+    expect(hint?.textContent).toContain('separate theme button');
+  });
+
+  it('opens the description as a tooltip on hover', async () => {
+    render(<ContextSwitcher data={brand(surface)} selected={{}} onSelect={() => {}} />);
+    await userEvent.hover(screen.getByRole('group', { name: 'Surface' }));
+    const tip = await screen.findByText('Where the brand is shown', { selector: '[data-slot="tooltip-content"]' });
+    expect(tip).toBeTruthy();
   });
 
   it('keeps tabs for 4 contexts and a select for 5 or more', () => {

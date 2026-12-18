@@ -544,19 +544,19 @@ describe('the brand book wears the brand', () => {
     openViewer('#tokens/colors');
     expect(screen.getByAltText(data.title).getAttribute('src')).toBe(data.logo!.onLight);
 
-    await click(screen.getByRole('button', { name: 'Dark mode' }));
+    await click(screen.getByRole('button', { name: /viewer theme/i }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(screen.getByAltText(data.title).getAttribute('src')).toBe(data.logo!.onDark);
     expect(localStorage.getItem('blazon-mode')).toBe('dark');
 
-    await click(screen.getByRole('button', { name: 'Dark mode' }));
+    await click(screen.getByRole('button', { name: /viewer theme/i }));
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('reports the mode on the toggle with aria-pressed and keeps its name', async () => {
     localStorage.clear();
     openViewer('#tokens/colors');
-    const toggle = () => screen.getByRole('button', { name: 'Dark mode' });
+    const toggle = () => screen.getByRole('button', { name: /viewer theme/i });
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
     await click(toggle());
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
@@ -579,7 +579,7 @@ describe('the brand book wears the brand', () => {
       localStorage.clear();
       openViewer('#tokens/colors');
       expect(document.documentElement.classList.contains('dark')).toBe(true);
-      expect(screen.getByRole('button', { name: 'Dark mode' }).getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('button', { name: /viewer theme/i }).getAttribute('aria-pressed')).toBe('true');
       cleanup();
       document.documentElement.classList.remove('dark');
       localStorage.setItem('blazon-mode', 'light');
@@ -794,7 +794,7 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
     expect(screen.getByRole('tablist', { name: 'Locale' })).toBeTruthy();
     expect(swatch()).not.toContain('#010203');
 
-    await click(screen.getByRole('button', { name: 'Dark mode' }));
+    await click(screen.getByRole('button', { name: /viewer theme/i }));
     expect(swatch()).toContain('#010203');
     localStorage.clear();
   });
@@ -859,7 +859,7 @@ describe('app shell (shadcn sidebar-07 layout)', () => {
     openViewer('#tokens/colors');
     const topBar = within(screen.getByRole('navigation', { name: 'breadcrumb' }).closest('header')!);
     expect(topBar.getByRole('combobox', { name: 'Search' })).toBeTruthy();
-    expect(topBar.getByRole('button', { name: 'Dark mode' })).toBeTruthy();
+    expect(topBar.getByRole('button', { name: /viewer theme/i })).toBeTruthy();
     const sidebar = within(document.querySelector<HTMLElement>('[data-slot="sidebar"][data-state]')!);
     expect(sidebar.queryByRole('combobox', { name: 'Search' })).toBeNull();
     expect(sidebar.queryByRole('button', { name: /mode/ })).toBeNull();

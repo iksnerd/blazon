@@ -10,6 +10,7 @@ import {
   type BlazonConfig,
   type McpSettings,
   type SiteLink,
+  type SiteLinkIcon,
   type SiteMeta,
   type ViewerConfig,
 } from '../../types/index.js';
@@ -135,6 +136,8 @@ function customSections(value: unknown): { kept: unknown[]; mistakes: Mistake[] 
 export const SITE_LINKS_MAX = 5;
 export const SITE_LINK_LABEL_MAX = 24;
 /** A link that leaves the site (`https://`, no spaces or quotes), or a path from the site root: one `/`, not `//host` and not a relative path */
+/** The icons a link may name; the viewer draws each from its own lucide set, so a name outside it would draw nothing */
+export const SITE_LINK_ICONS: readonly SiteLinkIcon[] = ['download', 'book', 'code', 'mail', 'help'];
 const SITE_LINK_HREF = /^(?:https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>\\]*)$/;
 
 /** The entries of `siteLinks` that are valid, and one mistake for each that is not. */
@@ -147,15 +150,16 @@ function siteLinks(value: unknown): { kept: unknown[]; mistakes: Mistake[] } {
     const where = `siteLinks[${index}]`;
     const wrong = (message: string) => mistakes.push({ path: where, message });
     if (!isObject(entry)) return wrong(`${where} must be {"label": text, "href": https URL or /path}`);
-    const unknownField = Object.keys(entry).find((field) => field !== 'label' && field !== 'href');
-    if (unknownField) return wrong(`${where} has unknown field "${unknownField}"; known: label, href`);
+    const unknownField = Object.keys(entry).find((field) => field !== 'label' && field !== 'href' && field !== 'icon');
+    if (unknownField) return wrong(`${where} has unknown field "${unknownField}"; known: label, href, icon`);
     if (!isText(entry.label) || entry.label.trim().length > SITE_LINK_LABEL_MAX) return wrong(`${where}.label must be text of 1 to ${SITE_LINK_LABEL_MAX} characters`);
     if (typeof entry.href !== 'string' || !SITE_LINK_HREF.test(entry.href))
       return wrong(`${where}.href must be an https URL, or a path from the site root that starts with one "/" (no "//", no relative path, no other scheme)`);
+    if (entry.icon !== undefined && !SITE_LINK_ICONS.includes(entry.icon as SiteLinkIcon)) return wrong(`${where}.icon must be one of ${SITE_LINK_ICONS.join(', ')}`);
     if (seen.has(entry.href)) return wrong(`${where}.href "${entry.href}" is used twice`);
     if (kept.length >= SITE_LINKS_MAX) return wrong(`${where} is over the limit of ${SITE_LINKS_MAX} links`);
     seen.add(entry.href);
-    kept.push({ label: entry.label.trim(), href: entry.href });
+    kept.push({ label: entry.label.trim(), href: entry.href, ...(entry.icon === undefined ? {} : { icon: entry.icon }) });
   });
   return { kept, mistakes };
 }
@@ -207,7 +211,8 @@ function mcp(value: unknown): { kept: McpSettings | undefined; mistakes: Mistake
   return { kept, mistakes };
 }
 
-const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion'];
+const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion', 'breadcrumb', 'linkStyle', 'searchPlaceholder'];
+export const SEARCH_PLACEHOLDER_MAX = 40;
 
 /** The valid fields of `viewer`, and one mistake for each that is not: a wrong field is left out, so the viewer keeps its default for it. */
 function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
@@ -232,6 +237,15 @@ function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
     } else if (field === 'motion') {
       if (entry === 'full' || entry === 'gentle' || entry === 'off') kept.motion = entry;
       else wrong(field, 'must be "full", "gentle" or "off"');
+    } else if (field === 'breadcrumb') {
+      if (typeof entry === 'boolean') kept.breadcrumb = entry;
+      else wrong(field, 'must be true or false');
+    } else if (field === 'linkStyle') {
+      if (entry === 'button' || entry === 'text') kept.linkStyle = entry;
+      else wrong(field, 'must be "button" or "text"');
+    } else if (field === 'searchPlaceholder') {
+      if (isText(entry) && entry.trim().length <= SEARCH_PLACEHOLDER_MAX) kept.searchPlaceholder = entry.trim();
+      else wrong(field, `must be text of 1 to ${SEARCH_PLACEHOLDER_MAX} characters`);
     } else {
       wrong(field, `is not a known field; known: ${VIEWER_FIELDS.join(', ')}`);
     }

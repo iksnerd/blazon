@@ -83,7 +83,7 @@ describe('the mode switch', () => {
     const start = fakeViewTransitions();
     openViewer('#tokens/colors');
     window.dispatchEvent(new Event('pointerdown'));
-    const toggle = screen.getByRole('button', { name: 'Dark mode' });
+    const toggle = screen.getByRole('button', { name: /viewer theme/i });
     toggle.getBoundingClientRect = () => ({ left: 100, top: 10, width: 20, height: 20 }) as DOMRect;
     await act(async () => {
       fireEvent.click(toggle, { detail: 1 });

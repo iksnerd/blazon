@@ -528,7 +528,7 @@ describe('the page cover logo', () => {
   it('follows dark mode on a canvas cover, which turns dark with it', () => {
     openViewer('#doc/guide', withDoc('<h2>Body</h2><p>Text.</p>', { opener: 'full' }));
     expect(coverLogo()).toBe(data.logo!.onLight);
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'Dark mode' })));
+    act(() => fireEvent.click(screen.getByRole('button', { name: /viewer theme/i })));
     expect(coverLogo()).toBe(data.logo!.onDark);
   });
 

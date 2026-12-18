@@ -23,7 +23,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from '@/com
 import { Toaster } from '@/components/ui/toast';
 import { Toggle } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
-import { TooltipProvider } from '@/components/ui/tooltip';
+import { Separator } from '@/components/ui/separator';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DocPage } from '@/pages/doc';
 import { SearchPage } from '@/pages/tokens';
 import { TOKEN_VIEWS } from '@/pages/token-views';
@@ -279,34 +280,50 @@ export function App() {
               <HeaderStart isFixed={isSidebarFixed}>
                 <Brand data={view} mode={mode} />
               </HeaderStart>
-              <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
-                <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
-                  <BreadcrumbItem className="font-mono tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">{here.section}</BreadcrumbItem>
-                  <BreadcrumbSeparator />
-                  <BreadcrumbItem className="min-w-0">
-                    <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
+              {options.breadcrumb ? (
+                <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
+                  <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
+                    {/* Under 1280 px the section name goes, so the page name keeps its room beside the search box and the context switcher (at 1024 px the section wrapped to two lines and cut the page name to three letters) */}
+                    <BreadcrumbItem className="hidden font-mono tracking-[var(--blazon-label-tracking,0)] whitespace-nowrap text-muted-foreground uppercase xl:inline-flex">
+                      {here.section}
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator className="hidden xl:block" />
+                    <BreadcrumbItem className="min-w-0">
+                      <BreadcrumbPage className="truncate font-heading text-sm font-semibold">{here.page}</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </BreadcrumbList>
+                </Breadcrumb>
+              ) : (
+                <span className="flex-1" />
+              )}
               {/* Search, the resolver's contexts and the viewer's mode, at the right as on most documentation sites */}
               <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                 <SiteLinks links={data.siteLinks} />
                 <HeaderSearch data={view} query={query} onQueryChange={setQuery} />
                 <ContextSwitcher data={data} selected={contexts} onSelect={selectContext} exclude={modeModifier(data)} className="hidden md:flex" />
                 <ConnectAgent />
-                <Toggle
-                  ref={modeToggle}
-                  aria-label="Dark mode"
-                  pressed={mode === 'dark'}
-                  onPressedChange={(pressed) => chooseMode(pressed ? 'dark' : 'light')}
-                  className="size-11 md:size-8"
-                >
-                  {/* Both icons stay in the button and swap by turning, so the change is a motion and not a cut (motion-a.css) */}
-                  <span className="grid place-items-center *:col-start-1 *:row-start-1">
-                    <SunIcon data-theme-icon data-shown={mode === 'dark'} data-motion-ok />
-                    <MoonIcon data-theme-icon data-shown={mode !== 'dark'} data-motion-ok />
-                  </span>
-                </Toggle>
+                {/* The viewer's own light and dark mode, apart from the resolver's contexts to its left: a rule between them says they are two things */}
+                <Separator orientation="vertical" className="mx-1 hidden h-6 self-center md:block" />
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Toggle
+                        ref={modeToggle}
+                        aria-label="Viewer theme: dark mode"
+                        pressed={mode === 'dark'}
+                        onPressedChange={(pressed) => chooseMode(pressed ? 'dark' : 'light')}
+                        className="size-11 md:size-8"
+                      />
+                    }
+                  >
+                    {/* Both icons stay in the button and swap by turning, so the change is a motion and not a cut (motion-a.css) */}
+                    <span className="grid place-items-center *:col-start-1 *:row-start-1">
+                      <SunIcon data-theme-icon data-shown={mode === 'dark'} data-motion-ok />
+                      <MoonIcon data-theme-icon data-shown={mode !== 'dark'} data-motion-ok />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">Viewer theme: {mode === 'dark' ? 'dark' : 'light'}. Changes this page only, not the brand's tokens.</TooltipContent>
+                </Tooltip>
               </div>
               {/* The brand's accent as a rule under the bar, fading out toward the right */}
               <span

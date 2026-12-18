@@ -76,6 +76,9 @@ export type ViewerSearchNavigate = 'enter' | 'live';
 /** The motion of the web book: `gentle` is what `prefers-reduced-motion: reduce` gives (fades only), `off` is none */
 export type ViewerMotion = 'full' | 'gentle' | 'off';
 
+/** How a `siteLinks` entry is drawn in the top bar: `button` is an outlined, button-sized control, `text` the plain ghost link */
+export type ViewerLinkStyle = 'button' | 'text';
+
 /** The `viewer` block of blazon.json. Every field is optional; an absent one has the default in `ViewerOptions` */
 export interface ViewerConfig {
   sidebar?: ViewerSidebar;
@@ -85,6 +88,12 @@ export interface ViewerConfig {
   /** The colored dot beside a color token's path in prose */
   colorDots?: boolean;
   motion?: ViewerMotion;
+  /** Whether the top bar shows where the reader is (section, then page) on a screen 768 px wide or more */
+  breadcrumb?: boolean;
+  /** How a `siteLinks` entry is drawn in the top bar */
+  linkStyle?: ViewerLinkStyle;
+  /** The words in the top bar's search box while it is empty; also its accessible description */
+  searchPlaceholder?: string;
 }
 
 /** `viewer` with every default filled in: what `BlazonData.viewer` holds */
@@ -109,7 +118,12 @@ export interface SiteMeta {
 export interface SiteLink {
   label: string;
   href: string;
+  /** A small icon before the label, from the fixed set in {@link SiteLinkIcon} */
+  icon?: SiteLinkIcon;
 }
+
+/** The icons a `siteLinks` entry may name */
+export type SiteLinkIcon = 'download' | 'book' | 'code' | 'mail' | 'help';
 
 export interface EmailSignatureConfig {
   /** The logo as mail apps load it: an absolute https URL of a PNG, GIF or JPG. Gmail and Outlook show no SVG and no data URI */
