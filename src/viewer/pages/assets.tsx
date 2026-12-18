@@ -39,11 +39,28 @@ function IconGrid({ assets }: { assets: Asset[] }) {
   );
 }
 
+/**
+ * One grid, one rule. The ordinary cards fill it first, in file order, and the wide ones take a full row each after them: a wide card
+ * between two ordinary ones left the card before it alone in its row. One ordinary card left over is wide too, because it would sit
+ * at half width beside nothing.
+ */
 function CardGrid({ assets }: { assets: Asset[] }) {
   const { stagger } = useEntrance();
+  const wide = assets.filter((asset) => isWide(asset, assets.length));
+  const ordinary = assets.filter((asset) => !wide.includes(asset));
+  const [alone] = ordinary.length === 1 ? ordinary : [];
   return (
     <div className={`${stagger ?? ''} grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] sm:gap-6`}>
-      {assets.map((asset) => (isWide(asset, assets.length) ? <WideAssetCard key={asset.filePath} asset={asset} /> : <AssetCard key={asset.filePath} asset={asset} />))}
+      {ordinary
+        .filter((asset) => asset !== alone)
+        .map((asset) => (
+          <AssetCard key={asset.filePath} asset={asset} />
+        ))}
+      {assets
+        .filter((asset) => wide.includes(asset) || asset === alone)
+        .map((asset) => (
+          <WideAssetCard key={asset.filePath} asset={asset} />
+        ))}
     </div>
   );
 }
