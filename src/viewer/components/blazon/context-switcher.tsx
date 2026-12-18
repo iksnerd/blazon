@@ -56,7 +56,7 @@ export function ContextSwitcher({
                   aria-labelledby={labelId}
                   aria-describedby={hintId}
                   data-context-group={m.name}
-                  className="inline-flex h-8 min-w-0 items-center rounded-lg border bg-background whitespace-nowrap"
+                  className="inline-flex h-8 min-w-0 items-center max-md:h-12 rounded-lg border bg-background whitespace-nowrap"
                 />
               }
             >
@@ -68,8 +68,8 @@ export function ContextSwitcher({
               </span>
               <Separator orientation="vertical" className="my-1.5" />
               {m.contexts.length <= MAX_TABS ? (
-                <Tabs value={current} onValueChange={(context) => onSelect(m.name, String(context))}>
-                  {/* The default (filled) tab list reads as a segmented control: the chosen context is the raised one. h-full and no padding fit it inside the 32 px frame */}
+                <Tabs value={current} className="max-md:h-full" onValueChange={(context) => onSelect(m.name, String(context))}>
+                  {/* The default (filled) tab list reads as a segmented control: the chosen context is the raised one. h-full and no padding fit it inside the 32 px frame (48 px under md, where the sidebar's drawer holds it and a finger needs 40 px of tab) */}
                   <TabsList aria-label={name} className="h-full! gap-0.5 rounded-none bg-transparent p-0.5">
                     {m.contexts.map((c) => (
                       <TabsTrigger key={c} value={c} className="px-2.5 text-[length:var(--blazon-caption-size,0.8125rem)] data-active:bg-muted data-active:font-semibold">

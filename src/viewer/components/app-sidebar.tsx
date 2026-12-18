@@ -84,7 +84,7 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
       {active && <span aria-hidden="true" data-nav-bar="" className="absolute inset-y-1.5 -left-2 w-1 rounded-full bg-primary" />}
       <SidebarMenuButton
         isActive={active}
-        className="data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground"
+        className="data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground max-md:h-10"
         render={<a href={href} aria-current={active ? 'page' : undefined} />}
       >
         <span>{label}</span>
@@ -106,7 +106,7 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
     >
       <SidebarGroupLabel
         render={<CollapsibleTrigger />}
-        className="w-full cursor-pointer justify-between gap-2 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
+        className="w-full cursor-pointer justify-between gap-2 max-md:h-10 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
       >
         <span aria-hidden="true" className="text-muted-foreground tabular-nums">
           {String(index + 1).padStart(2, '0')}
@@ -232,7 +232,7 @@ export function AppSidebar({
             size="xs"
             aria-pressed={allOpen}
             onClick={() => setAll(!allOpen)}
-            className="font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase"
+            className="font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase max-md:h-10"
           >
             {allOpen ? <ChevronsDownUpIcon data-icon="inline-start" /> : <ChevronsUpDownIcon data-icon="inline-start" />}
             {allOpen ? 'Collapse all' : 'Expand all'}
