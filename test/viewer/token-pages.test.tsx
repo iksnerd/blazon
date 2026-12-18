@@ -169,6 +169,29 @@ describe('colors', () => {
     expect(roles.querySelector('tr[data-token] [data-color-chip]')).not.toBeNull();
   });
 
+  it('draws palettes split by a short one as one section each, with a unique id', () => {
+    // Two ramps under `color` with a short palette between them used to make two sections of the same name and id,
+    // and the "On this page" tabs, which are keyed by id, never stopped re-rendering (React error 185, a blank page)
+    const ramp = (name: string) =>
+      ['50', '100', '200', '300', '400', '500'].map((step, i) => token(`color.${name}.${step}`, 'color', `#${(0x100000 * (i + 1)).toString(16).padStart(6, '0')}`));
+    const short = ['a', 'b', 'c'].map((step) => token(`color.pair.${step}`, 'color', '#123456'));
+    open('#tokens/colors', [...ramp('rampone'), ...short, ...ramp('ramptwo')]);
+    const ids = [
+      ...main()
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.closest('section')!.id),
+    ];
+    expect(ids.length).toBeGreaterThan(3);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const name of ['rampone', 'ramptwo'])
+      expect(
+        main()
+          .getAllByRole('button')
+          .some((b) => b.getAttribute('data-token') === `color.${name}.50`),
+      ).toBe(true);
+    expect(document.querySelectorAll('[role="tab"]').length).toBeGreaterThan(0);
+  });
+
   it('says what a palette is not for in an alert', () => {
     const items = base.tokens.items.map((t) => (t.path === 'color.primary.indigo' ? { ...t, blazon: { ...t.blazon, usage: { deny: ['body text'] } } } : t));
     open('#tokens/colors', [], (data) => ({ ...data, tokens: { ...data.tokens, items } }));
