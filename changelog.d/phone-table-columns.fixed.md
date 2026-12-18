@@ -1,0 +1,1 @@
+Tables in a doc page keep a readable column width on a phone and scroll sideways instead of breaking each cell to one word per line, and the edge that has more behind it is shaded more clearly. The printed book is unchanged.
