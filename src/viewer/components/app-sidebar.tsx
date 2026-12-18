@@ -84,12 +84,12 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
       {active && <span aria-hidden="true" data-nav-bar="" className="absolute inset-y-1.5 -left-2 w-1 rounded-full bg-primary" />}
       <SidebarMenuButton
         isActive={active}
-        className="data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground max-md:h-10"
+        className="text-muted-foreground hover:text-foreground data-active:bg-primary/10 data-active:font-semibold data-active:text-foreground max-md:h-10"
         render={<a href={href} aria-current={active ? 'page' : undefined} />}
       >
         <span>{label}</span>
       </SidebarMenuButton>
-      {count !== undefined && <SidebarMenuBadge>{count}</SidebarMenuBadge>}
+      {count !== undefined && <SidebarMenuBadge className="text-muted-foreground/70">{count}</SidebarMenuBadge>}
     </SidebarMenuItem>
   );
 }
@@ -106,13 +106,13 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
     >
       <SidebarGroupLabel
         render={<CollapsibleTrigger />}
-        className="w-full cursor-pointer justify-between gap-2 max-md:h-10 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-sidebar-foreground uppercase hover:bg-sidebar-accent [&[data-panel-open]>svg]:rotate-180"
+        className="w-full cursor-pointer justify-between gap-2 max-md:h-10 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase hover:bg-sidebar-accent hover:text-foreground [&[data-panel-open]>svg]:rotate-180"
       >
-        <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+        <span aria-hidden="true" className="text-muted-foreground/60 tabular-nums">
           {String(index + 1).padStart(2, '0')}
         </span>
         <span className="mr-auto truncate text-left">{title}</span>
-        <ChevronDownIcon aria-hidden="true" className="text-sidebar-foreground/60 transition-transform" />
+        <ChevronDownIcon aria-hidden="true" className="text-muted-foreground/60 transition-transform" />
       </SidebarGroupLabel>
       <CollapsibleContent data-motion-ok="">
         <SidebarMenu>{children}</SidebarMenu>
