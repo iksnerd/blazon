@@ -360,7 +360,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
             >
               {section.heading && (
                 <div {...(print ? {} : { 'data-reveal': '', 'data-motion-ok': '' })}>
-                  {!print && <Separator className="mb-3 bg-foreground data-horizontal:h-0.5" />}
+                  {!print && <Separator className="mb-3" />}
                   {!print && (
                     // The number is a column's label: stacked above its body it only adds a line
                     <p aria-hidden className="mb-2 hidden font-mono text-xs tabular-nums text-muted-foreground 2xl:block">

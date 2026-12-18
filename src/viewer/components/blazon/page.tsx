@@ -75,17 +75,14 @@ export function PageFooter({ title, trail, data, neighbours }: { title: string; 
           { src: onDark, className: 'hidden dark:block' },
         ];
   return (
-    <footer
-      data-page-footer=""
-      className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t-2 border-foreground py-6 text-xs text-muted-foreground')}
-    >
+    <footer data-page-footer="" className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t py-6 text-xs text-muted-foreground')}>
       <span className="flex items-center gap-3">
         {logos.map(({ src, className }) => src && <img key={src} src={src} alt="" height={24} loading="lazy" className={cn('h-6 w-auto', className)} />)}
         <span>{title}</span>
       </span>
       <span>{trail}</span>
       {(neighbours?.previous || neighbours?.next) && (
-        <nav aria-label="Pages" className="grid basis-full grid-cols-2 gap-px border-2 border-foreground bg-foreground">
+        <nav aria-label="Pages" className="grid basis-full grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border">
           {neighbours.previous ? <PagerLink doc={neighbours.previous} direction="previous" /> : <span className="bg-background" />}
           {neighbours.next ? <PagerLink doc={neighbours.next} direction="next" /> : <span className="bg-background" />}
         </nav>
