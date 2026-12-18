@@ -16,6 +16,7 @@ import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
 import { SiteLinks } from '@/components/blazon/site-links';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
+import { PageBoundary } from '@/components/blazon/page-boundary';
 import { SiteSearch } from '@/components/blazon/site-search';
 import { Button } from '@/components/ui/button';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
@@ -347,7 +348,10 @@ export function App() {
               />
               {/* :lang() rules and glyph shaping follow the chosen locale */}
               <SidebarInset ref={main} tabIndex={-1} lang={contextFor(data, 'locale', contexts)} className="min-w-0 outline-none">
-                <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
+                {/* The sidebar and the top bar stay up when one page throws; the next route draws afresh */}
+                <PageBoundary resetKey={`${hash}|${needle}`}>
+                  <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
+                </PageBoundary>
               </SidebarInset>
             </div>
           </SidebarProvider>
