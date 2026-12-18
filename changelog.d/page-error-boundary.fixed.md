@@ -1,1 +1,0 @@
-A page that fails to draw no longer blanks the whole viewer. The page area says "This page failed to draw. Choose another page, or reload.", offers a Try again button, and the sidebar and top bar keep working; the next page you open draws normally.

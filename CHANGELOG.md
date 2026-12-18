@@ -6,6 +6,41 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.22.0 (2026-12-18)
+
+### Added
+
+- The web book's top bar names what each control does. The resolver's context
+  switcher is one framed group with the modifier's name as its label (a Section
+  switcher reads "Section | Light | Navy"), and the modifier's description opens
+  as a tooltip on hover or focus and is its accessible description. A rule
+  separates it from the viewer's own light and dark button, which is now named
+  "Viewer theme: dark mode".
+- A `siteLinks` entry takes an optional `icon` (`download`, `book`, `code`, `mail`
+  or `help`), and the link is drawn as a button-sized control with a tooltip that
+  says where it goes. `viewer.linkStyle` set to `"text"` keeps the plain ghost
+  link. Three new `viewer` options: `breadcrumb` (hide the section and page name),
+  `linkStyle` (`"button"` or `"text"`) and `searchPlaceholder` (the search box's
+  empty text).
+
+### Changed
+
+- The sidebar shows inactive pages, counts and group labels in the muted color, so the current page stands out.
+
+### Fixed
+
+- Asset pages lay every card of a group out by one rule: ordinary cards fill the grid first, wide ones take a full row after them, and a lone ordinary card fills the row instead of sitting at half width. Download is in the footer of every card, rule chips wrap inside the card instead of being clipped, a file's size and dimensions no longer break across lines, and the size and ratio labels of the social formats are 12 px.
+- The Colors page no longer shows a blank page with React error 185 when a brand has
+  short palettes between its ramps under one group. The ramps of a group are now one
+  section, so the sections of the page have unique ids and the "On this page" tabs
+  settle.
+- A doc page with a `canvas` cover shows a tint of the brand's accent in the viewer's dark mode, as the accent and inverse covers keep their brand colour, instead of a flat grey.
+- Draw the rules between sections, above the footer and around the page links as hairlines instead of 2 px black lines.
+- A page that fails to draw no longer blanks the whole viewer. The page area says "This page failed to draw. Choose another page, or reload.", offers a Try again button, and the sidebar and top bar keep working; the next page you open draws normally.
+- Tables in a doc page keep a readable column width on a phone and scroll sideways instead of breaking each cell to one word per line, and the edge that has more behind it is shaded more clearly. The printed book is unchanged.
+- The "On this page" index no longer loops when a page draws two sections with the same id: each id is listed once, and the index re-renders only when its sections change.
+- On a phone the sidebar's links, group labels, "Collapse all" and the Section tabs are at least 40 px tall, as are the site links at its foot. The desktop sidebar keeps its sizes.
+
 ## 0.21.0 (2026-12-17)
 
 ### Added
