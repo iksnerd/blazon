@@ -89,7 +89,7 @@ function NavLink({ href, current, label, count }: { href: string; current: strin
       >
         <span>{label}</span>
       </SidebarMenuButton>
-      {count !== undefined && <SidebarMenuBadge className="text-muted-foreground/70">{count}</SidebarMenuBadge>}
+      {count !== undefined && <SidebarMenuBadge className="text-muted-foreground">{count}</SidebarMenuBadge>}
     </SidebarMenuItem>
   );
 }
@@ -108,11 +108,11 @@ function NavGroup({ title, index, open, onOpenChange, children }: { title: strin
         render={<CollapsibleTrigger />}
         className="w-full cursor-pointer justify-between gap-2 max-md:h-10 font-mono text-[11px] font-medium tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase hover:bg-sidebar-accent hover:text-foreground [&[data-panel-open]>svg]:rotate-180"
       >
-        <span aria-hidden="true" className="text-muted-foreground/60 tabular-nums">
+        <span aria-hidden="true" className="text-muted-foreground/80 tabular-nums">
           {String(index + 1).padStart(2, '0')}
         </span>
         <span className="mr-auto truncate text-left">{title}</span>
-        <ChevronDownIcon aria-hidden="true" className="text-muted-foreground/60 transition-transform" />
+        <ChevronDownIcon aria-hidden="true" className="text-muted-foreground/70 transition-transform" />
       </SidebarGroupLabel>
       <CollapsibleContent data-motion-ok="">
         <SidebarMenu>{children}</SidebarMenu>
