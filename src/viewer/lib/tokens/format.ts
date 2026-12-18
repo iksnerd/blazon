@@ -27,19 +27,23 @@ export function isRamp(tokens: TokenItem[]): boolean {
   return tokens.length >= 5 && tokens.every((t) => steps.test(t.name));
 }
 
-/** Splits tokens into consecutive blocks under one heading: a ramp's heading is its grandparent group. */
+/**
+ * Splits tokens into blocks under one heading: a ramp's heading is its grandparent group. A heading is one block, whatever sits
+ * between its palettes (a short palette in the middle of the ramps of `color`): two blocks of one heading would be two sections
+ * with the same key and id, and the page's "On this page" tabs are keyed by that id.
+ */
 export function colorBlocks(tokens: TokenItem[]): { heading: string; groups: TokenItem[][] }[] {
   const byParent = new Map<string, TokenItem[]>();
   for (const t of tokens) byParent.set(parentOf(t.path), [...(byParent.get(parentOf(t.path)) ?? []), t]);
 
-  const blocks: { heading: string; groups: TokenItem[][] }[] = [];
+  const byHeading = new Map<string, { heading: string; groups: TokenItem[][] }>();
   for (const [parent, group] of byParent) {
     const heading = isRamp(group) ? parentOf(parent) || parent : parent;
-    const last = blocks[blocks.length - 1];
-    if (last && last.heading === heading) last.groups.push(group);
-    else blocks.push({ heading, groups: [group] });
+    const block = byHeading.get(heading);
+    if (block) block.groups.push(group);
+    else byHeading.set(heading, { heading, groups: [group] });
   }
-  return blocks;
+  return [...byHeading.values()];
 }
 
 const WEIGHT_NAMES: Record<number, string> = {
