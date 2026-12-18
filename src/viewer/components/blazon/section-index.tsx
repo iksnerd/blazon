@@ -14,6 +14,32 @@ interface Entry {
 const MIN_SECTIONS = 4;
 
 /**
+ * The sections a page rendered, one entry per DOM id. Two sections can share an id (a page that draws the same heading
+ * twice): the entries are the keys of the tabs and the targets of the jumps, so the first one keeps the id and the rest are
+ * left out, and a section with no id has nothing to jump to.
+ */
+export function readEntries(page: ParentNode | null | undefined): Entry[] {
+  const sections = [...(page?.querySelectorAll<HTMLElement>('section[data-section]') ?? [])];
+  const counts = new Map<string, number>();
+  for (const s of sections) counts.set(s.dataset.section!, (counts.get(s.dataset.section!) ?? 0) + 1);
+  const seen = new Set<string>();
+  const entries: Entry[] = [];
+  for (const s of sections) {
+    if (!s.id || seen.has(s.id)) continue;
+    seen.add(s.id);
+    entries.push({
+      id: s.id,
+      label: counts.get(s.dataset.section!)! > 1 && s.dataset.path ? `${s.dataset.section} · ${s.dataset.path}` : s.dataset.section!,
+    });
+  }
+  return entries;
+}
+
+export function sameEntries(a: Entry[], b: Entry[]): boolean {
+  return a.length === b.length && a.every((entry, i) => entry.id === b[i]!.id && entry.label === b[i]!.label);
+}
+
+/**
  * The section being read: the last whose top has reached its own scroll margin, which is where a jump to it puts it (the
  * margin clears the bars at the top, so it is the same wherever the index sits), or the last when the page ends.
  */
@@ -47,21 +73,20 @@ export function SectionIndex() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [active, setActive] = useState<string>();
 
-  // No dependency list: the page's sections change whenever it re-renders (new data, another context)
+  // Read after every render of this component, because the page's sections change without any prop of ours changing (new data,
+  // another context), so a dependency list would miss them. What stops a loop is that the state is set only when the sections
+  // differ from the ones held: an equal read sets nothing and renders nothing.
+  const held = useRef<Entry[]>([]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the missing list is the point, as the comment above says
   useEffect(() => {
     const page = ref.current?.closest('main');
     // The print book hides this bar (pages/print/css.ts) and must never wait on it: its tabs measure and re-render, and a
     // page that does not stop changing is a page the browser cannot print
     if (page?.hasAttribute('data-print-book')) return;
-    const sections = [...(page?.querySelectorAll<HTMLElement>('section[data-section]') ?? [])];
-    const counts = new Map<string, number>();
-    for (const s of sections) counts.set(s.dataset.section!, (counts.get(s.dataset.section!) ?? 0) + 1);
-    const next = sections.map((s) => ({
-      id: s.id,
-      label: counts.get(s.dataset.section!)! > 1 && s.dataset.path ? `${s.dataset.section} · ${s.dataset.path}` : s.dataset.section!,
-    }));
-    setEntries((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    const next = readEntries(page);
+    if (sameEntries(held.current, next)) return;
+    held.current = next;
+    setEntries(next);
   });
 
   useEffect(() => {
