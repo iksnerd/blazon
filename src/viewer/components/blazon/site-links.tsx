@@ -86,7 +86,7 @@ export function SiteLinksFooter({ links }: { links: SiteLink[] }) {
               const Icon = link.icon && ICONS[link.icon];
               return (
                 <SidebarMenuItem key={link.href}>
-                  <SidebarMenuButton render={<a {...anchor(link)} />}>
+                  <SidebarMenuButton className="max-md:h-10" render={<a {...anchor(link)} />}>
                     {Icon && <Icon aria-hidden="true" />}
                     <span>{link.label}</span>
                     <External link={link} />
