@@ -82,7 +82,11 @@ export function fileSize(bytes: number): string {
 
 export function assetMeta(asset: Asset): string {
   const size = asset.width && asset.height ? `${asset.width} × ${asset.height}` : '';
-  return [asset.format.toUpperCase(), size, fileSize(asset.bytes)].filter(Boolean).join(', ');
+  // Each fact keeps its own spaces (no-break), so a line breaks between facts and never inside "1 KB" or "1080 × 1350".
+  return [asset.format.toUpperCase(), size, fileSize(asset.bytes)]
+    .filter(Boolean)
+    .map((fact) => fact.replace(/ /g, '\u00a0'))
+    .join(', ');
 }
 
 /** "width 90px", or "height 20px" when only a height is stated. */

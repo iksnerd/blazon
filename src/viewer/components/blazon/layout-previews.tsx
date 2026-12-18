@@ -71,11 +71,11 @@ export function FormatFrames({ data, args }: { data: BlazonData; args: string[] 
             </div>
             <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
               <span className="font-semibold">{format.name}</span>
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground">
                 {Math.round(format.width)} × {Math.round(format.height)} px · {ratioText(format.width, format.height)}
               </span>
               {(format.margin !== undefined || format.columns !== undefined) && (
-                <span className="font-mono text-[11px] text-muted-foreground">
+                <span className="font-mono text-xs text-muted-foreground">
                   {[format.margin !== undefined && `margin ${format.margin}px`, format.columns !== undefined && `${format.columns} columns`].filter(Boolean).join(' · ')}
                 </span>
               )}
@@ -115,7 +115,7 @@ function PatternTile({ pattern }: { pattern: PatternSpec }) {
       </div>
       <figcaption className="flex flex-col text-[length:var(--blazon-caption-size,0.8125rem)]">
         <span className="font-semibold">{pattern.name}</span>
-        <span className="font-mono text-[11px] text-muted-foreground">
+        <span className="font-mono text-xs text-muted-foreground">
           {pattern.kind} · {pattern.size}px · {pattern.stroke}px
         </span>
       </figcaption>

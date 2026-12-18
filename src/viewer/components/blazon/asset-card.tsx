@@ -107,7 +107,8 @@ function RuleBadges({ rules }: { rules: string[] }) {
   return (
     <div className="flex flex-wrap gap-1">
       {rules.map((rule) => (
-        <Badge key={rule} variant="outline" data-asset-rule="">
+        // A chip wraps inside the card instead of running past it: the badge is one nowrap line of fixed height by default.
+        <Badge key={rule} variant="outline" data-asset-rule="" className="h-auto min-h-5 max-w-full min-w-0 shrink rounded-xl text-left whitespace-normal [overflow-wrap:anywhere]">
           <ColorText text={rule} />
         </Badge>
       ))}
@@ -182,9 +183,6 @@ export function WideAssetCard({ asset }: { asset: Asset }) {
       <CardHeader>
         <CardTitle className="[overflow-wrap:anywhere]">{asset.name}</CardTitle>
         <CardDescription>{assetMeta(asset)}</CardDescription>
-        <CardAction>
-          <AssetActions asset={asset} />
-        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <div className="relative w-full" style={{ maxWidth: Number(asset.width) || undefined }}>
@@ -207,6 +205,9 @@ export function WideAssetCard({ asset }: { asset: Asset }) {
         <RuleBadges rules={ruleBadges(asset)} />
         <RulesPanel asset={asset} />
       </CardContent>
+      <CardFooter>
+        <AssetActions asset={asset} />
+      </CardFooter>
     </Card>
   );
 }

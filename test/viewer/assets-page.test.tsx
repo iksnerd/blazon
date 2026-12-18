@@ -94,6 +94,43 @@ describe('one or two files, or a wide one', () => {
   });
 });
 
+describe('one rule for every card of a group', () => {
+  const sheet = asset('sheet', { width: 1200, height: 300 });
+  const mixed = [asset('a', { width: 100, height: 100 }), sheet, asset('b', { width: 100, height: 100 }), asset('c', { width: 100, height: 100 })];
+  const wide = (card: HTMLElement) => card.className.includes('col-span-full');
+
+  it('puts the ordinary cards first and the wide ones after, so none sits alone beside a wide card', () => {
+    page(mixed);
+    expect(cards().map((card) => [card.dataset.asset, wide(card)])).toEqual([
+      ['logos/a', false],
+      ['logos/b', false],
+      ['logos/c', false],
+      ['logos/sheet', true],
+    ]);
+  });
+
+  it('gives a single ordinary card the full row too', () => {
+    page([asset('a', { width: 100, height: 100 }), asset('sheet2', { width: 1200, height: 300 }), asset('sheet3', { width: 1200, height: 300 })]);
+    expect(cards().every(wide)).toBe(true);
+  });
+
+  it('keeps Download in the footer of a wide card, as on every other card', () => {
+    page(mixed);
+    for (const card of cards()) {
+      const footer = card.querySelector('[data-slot="card-footer"]')!;
+      expect(within(footer as HTMLElement).getByRole('button', { name: 'Download' })).toBeTruthy();
+      expect(card.querySelector('[data-slot="card-header"] [data-slot="button-group"]')).toBeNull();
+    }
+  });
+
+  it('lets a rule chip wrap inside the card, and keeps each file fact on one line', () => {
+    page([asset('a', { bytes: 1024, meta: { background: 'dark' } }), asset('b'), asset('c')]);
+    const chip = cards()[0]!.querySelector<HTMLElement>('[data-slot="badge"][data-asset-rule]')!;
+    expect(chip.className).toContain('whitespace-normal');
+    expect(cards()[0]!.querySelector('[data-slot="card-description"]')!.textContent).toBe('SVG, 370\u00a0×\u00a080, 1\u00a0KB');
+  });
+});
+
 describe('a set of icons', () => {
   const icons = ['one', 'two', 'three'].map((name) => asset(name, { width: 24, height: 24, bytes: 258, meta: { background: 'light' } }));
 
