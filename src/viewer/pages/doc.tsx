@@ -26,7 +26,9 @@ import { ColorText } from '@/components/blazon/color-text';
 import { Separator } from '@/components/ui/separator';
 
 const COVERS = {
-  canvas: 'bg-muted text-foreground',
+  // In dark the muted tone is the page mixed with white: a flat grey that carries nothing of the brand beside the inverse and accent covers.
+  // The dark canvas cover takes a tint of the brand's accent instead, so a canvas page reads as the same brand in both modes.
+  canvas: 'bg-muted text-foreground dark:bg-[color-mix(in_srgb,var(--background)_82%,var(--primary))]',
   accent: 'bg-primary text-primary-foreground',
   inverse: 'bg-[var(--blazon-inverse)] text-[var(--blazon-inverse-text)]',
 } as const;

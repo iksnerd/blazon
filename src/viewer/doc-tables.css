@@ -7,8 +7,8 @@
   background:
     linear-gradient(to right, var(--background) 30%, transparent) left center / 2rem 100% no-repeat local,
     linear-gradient(to left, var(--background) 30%, transparent) right center / 2rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in oklab, var(--foreground) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in oklab, var(--foreground) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 38%, transparent), transparent) left center / 1.25rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--foreground) 38%, transparent), transparent) right center / 1.25rem 100% no-repeat scroll;
 }
 
 /* A first column of plain names stays in view while the rest scrolls under it. One that holds chips is not pinned: a chip is read whole,
@@ -25,4 +25,15 @@
 .blazon-table-scroll td code,
 .blazon-table-scroll td .blazon-badge {
   white-space: nowrap;
+}
+
+/* On a phone a column keeps a readable width instead of shrinking to one word per line: the table gets wider than the box and the box scrolls.
+   The selector is the screen-only box, so the print book's tables (no box) keep the widths the pages were counted with. */
+@media (width < 40rem) {
+  .blazon-table-scroll :is(th, td) {
+    min-width: 8.5rem;
+  }
+  .blazon-table-scroll :is(th, td):first-child {
+    min-width: 6.5rem;
+  }
 }

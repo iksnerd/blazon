@@ -115,3 +115,33 @@ describe('links to other pages', () => {
     expect(link(false)).toBe('#doc/color');
   });
 });
+
+describe('the scroll box keeps phone columns readable', () => {
+  it('sets a minimum column width only under the screen-only box, never on a bare table', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const css = await readFile(path.join(REPO, 'src/viewer/doc-tables.css'), 'utf8');
+    const rule = /@media \(width < 40rem\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/min-width/);
+    for (const selector of rule.match(/^\s*([^{}\n]+)\{/gm) ?? []) expect(selector).toContain('.blazon-table-scroll');
+  });
+});
+
+describe('the canvas cover in dark mode', () => {
+  it('takes a tint of the brand accent, not the grey muted tone', () => {
+    const doc: DocItem = {
+      slug: 'canvas-page',
+      filePath: 'docs/c.md',
+      title: 'Canvas page',
+      order: 98,
+      meta: { cover: 'canvas' },
+      sections: [],
+      markdown: '',
+      html: '<p>Text</p>',
+    };
+    const brand: BlazonData = { ...data, docs: [...data.docs, doc] };
+    const { container } = render(<DocPage data={brand} doc={doc} mode="light" />);
+    const cover = container.querySelector('section');
+    expect(cover?.className).toContain('bg-muted');
+    expect(cover?.className).toContain('dark:bg-[color-mix(in_srgb,var(--background)_82%,var(--primary))]');
+  });
+});
