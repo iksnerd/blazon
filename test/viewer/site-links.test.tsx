@@ -2,6 +2,8 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { SiteLinks, SiteLinksFooter } from '../../src/viewer/components/blazon/site-links';
+import { ViewerOptionsContext } from '../../src/viewer/lib/viewer-options';
+import { DEFAULT_VIEWER_OPTIONS } from '../../src/core/config/defaults';
 import { SidebarProvider } from '../../src/viewer/components/ui/sidebar';
 
 // The brand's `siteLinks`: plain links in the top bar, the same links at the foot of the drawer, nothing when there are none.
@@ -78,5 +80,37 @@ describe('SiteLinksFooter (drawer)', () => {
     expect(screen.getByRole('link', { name: 'Downloads' }).getAttribute('href')).toBe('/downloads/');
     expect(screen.getByRole('link', { name: /Acme home/ }).getAttribute('target')).toBe('_blank');
     expect(screen.getByRole('navigation', { name: 'Site links' }).closest('[data-slot="sidebar-footer"]')?.classList.contains('xl:hidden')).toBe(true);
+  });
+});
+
+describe('the look of a link in the top bar', () => {
+  it('is an outlined, button-sized control with its icon, by default', () => {
+    render(<SiteLinks links={[{ label: 'Downloads', href: '/downloads/', icon: 'download' }, LINKS[1]!]} />);
+    const link = screen.getByRole('link', { name: 'Downloads' });
+    expect(link.className).toContain('border-border');
+    expect(link.getAttribute('data-link-style')).toBe('button');
+    expect(link.querySelector('svg[data-site-link-icon]')?.getAttribute('aria-hidden')).toBe('true');
+    // No icon named, none drawn
+    expect(screen.getByRole('link', { name: /Acme home/ }).querySelector('[data-site-link-icon]')).toBeNull();
+  });
+
+  it('is the plain ghost link with viewer.linkStyle "text"', () => {
+    render(
+      <ViewerOptionsContext.Provider value={{ ...DEFAULT_VIEWER_OPTIONS, linkStyle: 'text' }}>
+        <SiteLinks links={LINKS} />
+      </ViewerOptionsContext.Provider>,
+    );
+    const link = screen.getByRole('link', { name: 'Downloads' });
+    expect(link.getAttribute('data-link-style')).toBe('text');
+    expect(link.className).not.toContain('border-border');
+  });
+
+  it('draws the icon in the sidebar list too', () => {
+    render(
+      <SidebarProvider>
+        <SiteLinksFooter links={[{ label: 'Downloads', href: '/downloads/', icon: 'book' }]} />
+      </SidebarProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Downloads' }).querySelector('svg')).not.toBeNull();
   });
 });

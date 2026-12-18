@@ -268,6 +268,15 @@ describe('site links', () => {
     expect(found[0]!.message).toContain(text);
   });
 
+  it('keeps a known icon, and drops an entry that names another', async () => {
+    const withIcon = { label: 'Downloads', href: '/downloads/', icon: 'download' };
+    expect((await compile(project(), { siteLinks: [withIcon, links[1]] })).siteLinks).toEqual([withIcon, links[1]]);
+    const data = await compile(project(), { siteLinks: [links[0], { label: 'Acme', href: '/x/', icon: 'rocket' }, links[1]] });
+    expect(data.siteLinks).toEqual(links);
+    const found = data.findings.filter((f) => f.code === 'config-invalid');
+    expect(found.map((f) => [f.path, f.message])).toEqual([['siteLinks[1]', 'siteLinks[1].icon must be one of download, book, code, mail, help']]);
+  });
+
   it('drops a repeated href', async () => {
     const data = await compile(project(), { siteLinks: [links[0], { label: 'Again', href: '/downloads/' }, links[1]] });
     expect(data.siteLinks).toEqual(links);

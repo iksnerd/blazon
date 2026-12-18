@@ -60,7 +60,7 @@ function SuggestionLead({ suggestion }: { suggestion: Suggestion }) {
  * is the app's query only then. With `viewer.searchNavigate` set to `live` the app's query follows every keystroke instead.
  */
 export function SiteSearch({ data, query, onQueryChange }: { data: BlazonData; query: string; onQueryChange: (query: string) => void }) {
-  const { searchNavigate } = useViewerOptions();
+  const { searchNavigate, searchPlaceholder } = useViewerOptions();
   const [text, setText] = useState(query);
   // Escape, a click away and opening the results close the popup; typing opens it again
   const [isDismissed, setIsDismissed] = useState(false);
@@ -118,7 +118,7 @@ export function SiteSearch({ data, query, onQueryChange }: { data: BlazonData; q
     >
       <ComboboxInput
         showTrigger={false}
-        placeholder="Search tokens and pages"
+        placeholder={searchPlaceholder}
         aria-label="Search"
         className="h-11 w-[clamp(140px,28vw,320px)] md:h-8 *:data-[slot=input-group-control]:h-full"
         onKeyDown={(event) => {

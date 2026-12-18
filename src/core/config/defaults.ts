@@ -20,4 +20,7 @@ export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   searchNavigate: 'enter',
   colorDots: true,
   motion: 'full',
+  breadcrumb: true,
+  linkStyle: 'button',
+  searchPlaceholder: 'Search tokens and pages',
 };
