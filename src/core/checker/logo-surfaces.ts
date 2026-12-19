@@ -124,7 +124,7 @@ export function logoSurfaceFindings(
         findings.push(
           finding('logo-variant-missing', {
             path: `logo.${variant}`,
-            message: `${label} is ${variant === 'onDark' ? 'dark' : 'light'} (${paint}) where the brand book shows it, so it asks for logo.${variant}, which is not configured: the book falls back to logo.${other}, which is made for the other kind of background`,
+            message: `${label} is ${variant === 'onDark' ? 'dark' : 'light'} (${paint}) where the brand book shows it, so it asks for logo.${variant}, which is not configured (set logo.${variant} in blazon.json): the book falls back to logo.${other}, which is made for the other kind of background`,
           }),
         );
       }

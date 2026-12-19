@@ -75,7 +75,35 @@ async function barAt(width: number, hash: string) {
   await page.setViewportSize({ width, height: 800 });
   await page.goto(`${origin}/${hash}`);
   await page.waitForSelector('header');
-  await page.waitForTimeout(300);
+  // Wait for what this width draws, not for a timer: the link is in the bar from XL, in the sidebar footer from 1024px, and below that
+  // the sheet is closed and the header's own parts are all there is
+  await page.waitForFunction(
+    ({ width, xl }) => {
+      const shown = (el: Element | null) => !!el && el.getClientRects().length > 0;
+      const header = document.querySelector('header');
+      if (!header) return false;
+      if (width >= xl) return shown(header.querySelector('nav[aria-label="Site links"] a'));
+      if (width >= 1024) return shown(document.querySelector('[data-slot="sidebar-footer"] nav[aria-label="Site links"] a'));
+      return [...header.children].some((el) => el.tagName !== 'SPAN' && shown(el));
+    },
+    { width, xl: XL },
+  );
+  // The layout has settled when two frames in a row give the page the same width
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = -1;
+        const tick = () => {
+          const now = document.documentElement.scrollWidth;
+          if (now === last) resolve();
+          else {
+            last = now;
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
   return page.evaluate(() => {
     const header = document.querySelector('header')!;
     const box = (el: Element) => {

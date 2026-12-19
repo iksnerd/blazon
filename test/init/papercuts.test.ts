@@ -67,6 +67,13 @@ describe('--logo-lockup', () => {
     expect(err).toContain('--logo-lockup');
     expect(fs.existsSync(dir)).toBe(false);
   });
+  it('exits 2 before copying anything when there is no --logo to put it on', async () => {
+    const dir = project();
+    const { code, err } = await capture(dir, { logoLockup: 'mark' });
+    expect(code).toBe(2);
+    expect(err).toContain('--logo-lockup needs --logo');
+    expect(fs.existsSync(dir)).toBe(false);
+  });
   it('is accepted with a standard name and leaves no favicon step', async () => {
     const dir = project();
     const { code, out } = await capture(dir, { logo: logoFile(), logoLockup: 'mark' });

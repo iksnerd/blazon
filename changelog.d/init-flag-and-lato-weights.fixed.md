@@ -1,0 +1,1 @@
+`blazon init --logo-lockup` without `--logo` exits 2 instead of being ignored. The Google Fonts link for Lato asks only for the weights it has (400 and 700), as a request for 500 or 600 made Google refuse the stylesheet. `logo-variant-missing` names where to set the variant.

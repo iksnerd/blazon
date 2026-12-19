@@ -144,6 +144,8 @@ describe('the logo of a page with no <header>', () => {
 
 describe('the Google Fonts list', () => {
   it('links Noto Sans, which many sites use for Bulgarian and other Cyrillic text', () => {
+    // Lato is a static family with no 500 or 600: asking for them makes Google refuse the whole stylesheet
+    expect(googleFontsUrl('Lato')).toBe('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
     expect(googleFontsUrl('noto sans')).toBe('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap');
   });
 });

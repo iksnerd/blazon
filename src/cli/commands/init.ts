@@ -174,6 +174,12 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
       return 2;
     }
   }
+  if (options.logoLockup !== undefined && options.logo === undefined) {
+    const message = '--logo-lockup needs --logo: it names what that file is, and is written into its sidecar';
+    console.error(pc.red(`blazon init: ${message}`));
+    options.failure?.({ code: 'invalid-option-value', message });
+    return 2;
+  }
   const answers: Answers = {};
   for (const [flag, key, parse] of FLAGS) {
     const given = options[key];

@@ -28,6 +28,7 @@ const DEFAULT_WEIGHTS = [400, 500, 600, 700];
 const STATIC_WEIGHTS: Record<string, number[]> = {
   'IBM Plex Sans': [100, 200, 300, 400, 500, 600, 700],
   'Space Grotesk': [300, 400, 500, 600, 700],
+  Lato: [100, 300, 400, 700, 900],
 };
 
 /** The link for a family blazon knows; `weights` are the ones the brand's tokens use, asked for besides 400 to 700. A weight a static family lacks becomes its nearest one. */
