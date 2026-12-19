@@ -74,6 +74,46 @@ describe('injectBlazonData', () => {
     expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />');
   });
 
+  it('links the brand fonts in the HTML, with a preconnect for Google Fonts, so the first paint has them', () => {
+    const url = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;800&display=swap';
+    const page = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', fonts: [url] });
+    const doc = new DOMParser().parseFromString(page, 'text/html');
+    expect(doc.querySelector('link[data-blazon-font]')?.getAttribute('href')).toBe(url);
+    expect(doc.querySelector('link[rel="stylesheet"][data-blazon-font]')).not.toBeNull();
+    expect(doc.querySelector('link[rel="preconnect"][href="https://fonts.googleapis.com"]')).not.toBeNull();
+    const gstatic = doc.querySelector('link[rel="preconnect"][href="https://fonts.gstatic.com"]');
+    expect(gstatic?.hasAttribute('crossorigin')).toBe(true);
+  });
+
+  it('links a font stylesheet from another host without a Google preconnect, and adds no font tags for a brand without fonts', () => {
+    const own = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', fonts: ['https://fonts.acme.example/brand.css'] });
+    expect(own).toContain('href="https://fonts.acme.example/brand.css"');
+    expect(own).not.toContain('preconnect');
+    const none = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', fonts: [] });
+    expect(none).not.toMatch(/data-blazon-font|preconnect/);
+  });
+
+  it('leaves an embedded font (a data: stylesheet) to the viewer, so the page does not carry the font twice', () => {
+    const url = 'https://fonts.googleapis.com/css2?family=Inter&display=swap';
+    const page = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', fonts: [url, 'data:text/css;base64,QUJD'] });
+    const doc = new DOMParser().parseFromString(page, 'text/html');
+    expect([...doc.querySelectorAll('link[data-blazon-font]')].map((l) => l.getAttribute('href'))).toEqual([url]);
+    expect(page).not.toContain('data:text/css');
+  });
+
+  it('escapes a font address so it cannot end the attribute', () => {
+    const page = withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', fonts: ['https://fonts.acme.example/a.css?x="><script>'] });
+    const doc = new DOMParser().parseFromString(page, 'text/html');
+    expect(doc.querySelectorAll('script')).toHaveLength(0);
+    expect(doc.querySelector('link[data-blazon-font]')?.getAttribute('href')).toBe('https://fonts.acme.example/a.css?x="><script>');
+  });
+
+  it('injectBlazonData carries the font links too', () => {
+    const url = 'https://fonts.googleapis.com/css2?family=Inter&display=swap';
+    const doc = new DOMParser().parseFromString(injectBlazonData(VIEWER_HTML, { title: 'Acme', description: 'x', fonts: [url] } as BlazonData), 'text/html');
+    expect(doc.querySelector('link[data-blazon-font]')?.getAttribute('href')).toBe(url);
+  });
+
   it('asks for the small card when there is no image, and for no site tags without site.url', () => {
     expect(withBrandHead('<html><head></head></html>', { title: 'Acme', description: 'Brand', site: { url: 'https://brand.acme.example' } })).toContain(
       '<meta name="twitter:card" content="summary" />',

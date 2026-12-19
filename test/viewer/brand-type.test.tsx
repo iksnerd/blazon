@@ -104,3 +104,32 @@ describe('the label tracking, caption size and section gap roles', () => {
     expect(css).not.toMatch(/--blazon-(label-tracking|caption-size|section-gap)\s*:/);
   });
 });
+
+// The built page links the brand's font stylesheets itself, so the first paint has them. The viewer must keep those links, not remove
+// and fetch them again, and must still follow a change of fonts (a resolver context, the dev server's reload).
+describe('the font stylesheets', () => {
+  const fontLinks = () => [...document.head.querySelectorAll<HTMLLinkElement>('link[data-blazon-font]')];
+  const withFonts = (fonts: string[]) => ({ theme: {}, fonts, title: 'Acme' }) as unknown as BlazonData;
+
+  afterEach(() => document.head.querySelectorAll('link[data-blazon-font]').forEach((l) => l.remove()));
+
+  it('keeps a link the page already has for the same address', () => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.acme.example/a.css';
+    link.dataset.blazonFont = '';
+    document.head.appendChild(link);
+    applyTheme(withFonts(['https://fonts.acme.example/a.css']));
+    expect(fontLinks()).toHaveLength(1);
+    expect(fontLinks()[0]).toBe(link);
+  });
+
+  it('adds a link the page lacks, and removes one whose font the brand dropped', () => {
+    applyTheme(withFonts(['https://fonts.acme.example/a.css']));
+    expect(fontLinks().map((l) => l.getAttribute('href'))).toEqual(['https://fonts.acme.example/a.css']);
+    applyTheme(withFonts(['https://fonts.acme.example/b.css']));
+    expect(fontLinks().map((l) => l.getAttribute('href'))).toEqual(['https://fonts.acme.example/b.css']);
+    applyTheme(withFonts([]));
+    expect(fontLinks()).toEqual([]);
+  });
+});

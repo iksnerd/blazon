@@ -36,12 +36,31 @@ function siteTags(site: BlazonData['site']): string[] {
   ];
 }
 
+/** The origins a Google Fonts stylesheet and its font files come from: a connection opened early saves a round trip on the first paint. */
+const GOOGLE_FONTS_STYLES = 'https://fonts.googleapis.com';
+const GOOGLE_FONTS_FILES = 'https://fonts.gstatic.com';
+
+/**
+ * The brand's font stylesheets as link tags, so the first paint has the fonts and a page with no script still gets them; the viewer keeps
+ * these links and only adds or removes the ones a change of fonts needs (`applyTheme`). A Google Fonts address also gets the two preconnects.
+ */
+function fontTags(fonts: readonly string[]): string[] {
+  // An embedded font is a data: stylesheet already inside the data script: linking it too would carry the font twice, so the viewer adds it
+  const linked = fonts.filter((href) => /^https?:\/\//i.test(href));
+  if (linked.length === 0) return [];
+  const google = linked.some((href) => href.startsWith(`${GOOGLE_FONTS_STYLES}/`));
+  return [
+    ...(google ? [`<link rel="preconnect" href="${GOOGLE_FONTS_STYLES}" />`, `<link rel="preconnect" href="${GOOGLE_FONTS_FILES}" crossorigin />`] : []),
+    ...linked.map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}" data-blazon-font />`),
+  ];
+}
+
 /**
  * The page's own name in its HTML: the `<title>` and the description and Open Graph tags, from the brand's title and description. The
  * viewer sets `document.title` itself once its script runs, but a link preview, a search result and the tab while the page loads read the
  * HTML, which would otherwise say "Brand Book" for every brand. No description tag when the brand has no description.
  */
-export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'description'> & { site?: BlazonData['site'] }): string {
+export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'description'> & { site?: BlazonData['site']; fonts?: BlazonData['fonts'] }): string {
   const title = typeof data.title === 'string' && data.title !== '' ? data.title : undefined;
   const description = typeof data.description === 'string' && data.description !== '' ? data.description : undefined;
   let page = html;
@@ -50,6 +69,7 @@ export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'de
     page = /<title>[\s\S]*?<\/title>/i.test(page) ? page.replace(/<title>[\s\S]*?<\/title>/i, () => tag) : page.replace('</head>', () => `    ${tag}\n  </head>`);
   }
   const tags = [
+    ...fontTags(data.fonts ?? []),
     ...(description !== undefined ? [`<meta name="description" content="${escapeHtml(description)}" />`] : []),
     ...(title !== undefined ? [`<meta property="og:title" content="${escapeHtml(title)}" />`] : []),
     ...(description !== undefined ? [`<meta property="og:description" content="${escapeHtml(description)}" />`] : []),

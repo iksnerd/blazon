@@ -75,8 +75,17 @@ export function applyTheme(data: BlazonData): void {
   // A color tile's edge is the brand's border where it shows; a pale rule on its own page does not
   setOrRemove(root, '--blazon-edge-light', edgeColor(data.theme.border, background));
 
-  document.querySelectorAll('link[data-blazon-font]').forEach((link) => link.remove());
+  // The built page already links the brand's fonts in its HTML: keep those links, so the stylesheets are not fetched again, and touch
+  // only the ones a change of fonts adds or drops (a resolver context, the dev server's reload).
+  const wanted = new Set(data.fonts);
+  const have = new Set<string>();
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[data-blazon-font]')) {
+    const href = link.getAttribute('href') ?? '';
+    if (wanted.has(href) && !have.has(href)) have.add(href);
+    else link.remove();
+  }
   for (const href of data.fonts) {
+    if (have.has(href)) continue;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
