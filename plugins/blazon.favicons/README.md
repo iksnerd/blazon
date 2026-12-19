@@ -14,7 +14,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
 
 ```json
 {
-  "plugins": [ { "name": "blazon.favicons" } ]
+  "plugins": [ { "name": "blazon.favicons", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 

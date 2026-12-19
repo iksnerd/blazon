@@ -117,6 +117,12 @@ describe('the favicons plugin: what the options and the brand say', () => {
     expect(p).toMatchObject({ ground: '#0B1120', favicon: '#0B1120', themeColor: '#0B1120' });
   });
 
+  it('names the token a bad default ground was read from, and says nothing of one when the option gave it', () => {
+    const fromTheme = project({}, [], { roles: { accent: 'notacolor' }, tokens: { accent: 'interactive.primary' }, fonts: [] });
+    planFails({}, 'ground is "notacolor" (the theme accent, from the token interactive.primary), which is neither a color token of the brand nor a CSS color', fromTheme);
+    planFails({ ground: 'notacolor' }, 'ground is "notacolor", which is neither a color token of the brand nor a CSS color', fromTheme);
+  });
+
   it('reads a color token whose resolved value is a DTCG color object by its CSS-ready value', () => {
     expect(plan({ ground: 'brand.struct' })).toMatchObject({ ground: '#3F73F8' });
     expect(plan({ ground: '{brand.struct}', ink: 'brand.struct' })).toMatchObject({ ground: '#3F73F8', ink: '#3F73F8' });

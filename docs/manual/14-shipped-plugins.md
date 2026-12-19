@@ -212,6 +212,7 @@ Wrong options are findings, and the rest is still written. A broken request is e
   "plugins": [
     {
       "name": "blazon.favicons",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": { "symbol": "logos/mark", "ground": "brand.primary", "ink": "#FFFFFF" }
     }
   ]
@@ -264,7 +265,7 @@ The print book (`blazon.print-book`) gets a Favicons chapter the same way: after
 
 ```json
 {
-  "plugins": [ { "name": "blazon.favicons" }, { "name": "blazon.print-book" } ]
+  "plugins": [ { "name": "blazon.favicons", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] }, { "name": "blazon.print-book", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 
@@ -289,7 +290,7 @@ Measures the logos in the brand and draws the construction figure that brand gui
 
 ```json
 {
-  "plugins": [ { "name": "blazon.logo-geometry", "options": { "require": [ "mirror-x" ], "grid": 4 } } ]
+  "plugins": [ { "name": "blazon.logo-geometry", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"], "options": { "require": [ "mirror-x" ], "grid": 4 } } ]
 }
 ```
 
@@ -341,7 +342,7 @@ Draws the files a brand's logo rules describe, from the `partnership`, `initiati
 
 ```json
 {
-  "plugins": [ { "name": "blazon.logo-kit" } ]
+  "plugins": [ { "name": "blazon.logo-kit", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 
@@ -658,7 +659,7 @@ Packs what a person outside the brand (a journalist, a partner, an agency) needs
 
 ```json
 {
-  "plugins": [ { "name": "blazon.press-kit" } ]
+  "plugins": [ { "name": "blazon.press-kit", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 
@@ -695,6 +696,7 @@ A logo is left out, and a finding says which and why, when its sidecar marks it 
   "plugins": [
     {
       "name": "blazon.press-kit",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": {
         "company": {
           "description": "Acme builds payment tools for teams that move money across borders.",
@@ -744,7 +746,7 @@ It states no color's CMYK, Pantone or RAL value that a token does not, no font l
 
 ```json
 {
-  "plugins": [ { "name": "blazon.print-book", "options": { "preset": "essentials" } } ]
+  "plugins": [ { "name": "blazon.print-book", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"], "options": { "preset": "essentials" } } ]
 }
 ```
 
@@ -777,19 +779,22 @@ Every option set writes the same file names, so to print more than one book list
     {
       "name": "blazon.print-book",
       "as": "blazon.print-logo",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": { "pages": [ "doc/logo" ] }
     },
     {
       "name": "blazon.print-book",
       "as": "blazon.print-colors",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": { "pages": [ "tokens/colors" ] }
     },
     {
       "name": "blazon.print-book",
       "as": "blazon.print-both",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": { "pages": [ "doc/logo", "tokens/colors" ] }
     },
-    { "name": "blazon.print-book", "as": "blazon.print-all" }
+    { "name": "blazon.print-book", "as": "blazon.print-all", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] }
   ]
 }
 ```
@@ -804,6 +809,7 @@ Two books of one brand, told apart by `title` and `subtitle`:
     {
       "name": "blazon.print-book",
       "as": "blazon.print-logo",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": {
         "pages": [ "doc/logo" ],
         "title": "Acme Logo Guide",
@@ -813,6 +819,7 @@ Two books of one brand, told apart by `title` and `subtitle`:
     {
       "name": "blazon.print-book",
       "as": "blazon.print-colors",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": {
         "pages": [ "tokens/colors" ],
         "title": "Acme Colour Guide",
@@ -871,6 +878,7 @@ This is what the `shadcn` key of `blazon.json` did before it became this option;
   "plugins": [
     {
       "name": "blazon.social-cards",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": {
         "cards": [
           {

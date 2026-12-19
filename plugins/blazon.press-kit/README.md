@@ -12,7 +12,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
 
 ```json
 {
-  "plugins": [ { "name": "blazon.press-kit" } ]
+  "plugins": [ { "name": "blazon.press-kit", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 

@@ -14,7 +14,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
 
 ```json
 {
-  "plugins": [ { "name": "blazon.logo-kit" } ]
+  "plugins": [ { "name": "blazon.logo-kit", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] } ]
 }
 ```
 

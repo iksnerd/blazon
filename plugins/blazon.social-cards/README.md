@@ -17,6 +17,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
   "plugins": [
     {
       "name": "blazon.social-cards",
+      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
       "options": {
         "cards": [
           {

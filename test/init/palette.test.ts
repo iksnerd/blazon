@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrast, contrastOf, labelOn, level } from '../../src/core/init/palette.js';
+import { contrast, contrastOf, hexToRgb, labelOn, level, nearestPassing } from '../../src/core/init/palette.js';
 
 // The contrast math is pure: strings in, numbers and hex out.
 
@@ -28,5 +28,23 @@ describe('the ink on a color', () => {
     expect(labelOn('#e00000')).toMatchObject({ ink: 'white', aa: true });
     expect(labelOn('#808080')).toMatchObject({ ink: 'black', aa: true });
     expect(labelOn('#777777')).toMatchObject({ aa: false });
+  });
+});
+
+describe('the nearest color a label reaches AA on', () => {
+  const lightness = (hex: string): number => {
+    const rgb = hexToRgb(hex)!;
+    return (Math.max(...rgb) + Math.min(...rgb)) / 2;
+  };
+
+  it('is a small lightness shift for a mid-tone no ink reaches AA on', () => {
+    expect(labelOn('#d9480f').aa).toBe(false);
+    const near = nearestPassing('#d9480f');
+    expect(labelOn(near).aa).toBe(true);
+    expect(Math.abs(lightness(near) - lightness('#d9480f'))).toBeLessThan(0.15);
+  });
+  it('is the color itself when it already passes', () => {
+    expect(nearestPassing('#ffd24a')).toBe('#ffd24a');
+    expect(nearestPassing('#2563eb')).toBe('#2563eb');
   });
 });

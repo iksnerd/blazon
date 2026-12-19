@@ -453,7 +453,7 @@ export const CHECKS = {
   'plugin-failed': {
     severity: 'error',
     summary: 'A check plugin could not run or broke the plugin protocol.',
-    fix: 'Read the message: it names the plugin and what stopped it, and the plugins chapter of the manual lists each cause with its fix.',
+    fix: "Read the message: it names the plugin and what stopped it. A plugin whose manifest lists variables such as HOME or TMPDIR needs them approved in its entry's `env` in blazon.json: copy the entry from the plugin's README. The plugins chapter of the manual lists each cause with its fix.",
     appliesTo: ['config'],
     rfc: '1#4',
     manual: '03-checks',

@@ -72,3 +72,68 @@ export function labelOn(hex: string): { ink: LabelInk; ratio: number; aa: boolea
   const extra = w >= k ? { ink: 'white' as const, ratio: w, aa: w >= 4.5 } : { ink: 'black' as const, ratio: k, aa: k >= 4.5 };
   return extra.aa ? extra : starter;
 }
+
+/** The best of all four inks on this color, whether or not any reaches AA. */
+export function bestInk(hex: string): { ink: LabelInk; ratio: number } {
+  const inks: [LabelInk, string][] = [
+    ['graphite', GRAPHITE],
+    ['bone', BONE],
+    ['white', WHITE],
+    ['black', BLACK],
+  ];
+  return inks.map(([ink, color]) => ({ ink, ratio: contrast(hex, color) })).reduce((best, next) => (next.ratio > best.ratio ? next : best));
+}
+
+const toHexColor = (rgb: Rgb): string =>
+  `#${rgb
+    .map((c) =>
+      Math.round(c * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+
+function toHsl([r, g, b]: Rgb): [number, number, number] {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function fromHsl(h: number, s: number, l: number): Rgb {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number): number => {
+    const k = (n + h / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [channel(0), channel(8), channel(4)];
+}
+
+/**
+ * The color closest to `hex` (by luminance) that a label reaches AA on: hue and saturation stay, HSL lightness moves in steps of
+ * one percent, darker and lighter, until `labelOn` passes. A color that already passes is returned as it is.
+ */
+export function nearestPassing(hex: string): string {
+  if (labelOn(hex).aa) return hex;
+  const [h, s, l] = toHsl(must(hex));
+  const search = (direction: 1 | -1): string | undefined => {
+    for (let lightness = l + direction * 0.01; lightness >= 0 && lightness <= 1; lightness += direction * 0.01) {
+      const candidate = toHexColor(fromHsl(h, s, Math.min(1, Math.max(0, lightness))));
+      if (labelOn(candidate).aa) return candidate;
+    }
+    return undefined;
+  };
+  const target = luminance(hex);
+  const found = [search(1), search(-1)].filter((c): c is string => c !== undefined);
+  return found.reduce((best, next) => (Math.abs(luminance(next) - target) < Math.abs(luminance(best) - target) ? next : best), found[0]!);
+}
+
+/** What is said when no ink reaches AA on the color: the real best ink and the nearest color that passes. The color itself is never changed. */
+export function noInkNote(hex: string): string {
+  const { ink, ratio } = bestInk(hex);
+  return `None of graphite, bone, white or black reaches AA (4.5:1) as a label on ${hex} (best is ${ink} at ${ratio.toFixed(1)}:1). Nearest passing: ${nearestPassing(hex)}. Keeping ${hex}; blazon check will report it.`;
+}

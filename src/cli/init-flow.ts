@@ -2,6 +2,7 @@ import path from 'node:path';
 import pc from '../core/colors.js';
 import { inspectLogo, isWebAddress, parseColor, parseDescription, parseFont, parseLogo, type Answers } from '../core/init/answers.js';
 import { inspectSite, type SiteFindings } from '../core/init/from-site/index.js';
+import { labelOn, nearestPassing } from '../core/init/palette.js';
 import { googleFontsUrl } from '../core/init/shared/google-fonts.js';
 import type { Prompter, Validate } from '../core/init/prompts.js';
 import type { Network } from '../core/drift/fetch.js';
@@ -103,6 +104,10 @@ export async function runGuided(ctx: FlowContext): Promise<Plan> {
     answers.color = hex;
     p.log.info(contrastLines(hex, look).join('\n'));
     p.log.info(labelNote(hex));
+    if (!labelOn(hex).aa) {
+      const suggestion = nearestPassing(hex);
+      if (await p.confirm({ message: `Use ${suggestion} instead?`, initialValue: false })) answers.color = suggestion;
+    }
   }
 
   p.log.step(stepTitle(3, TOTAL, 'Type'));

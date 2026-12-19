@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { contrast, GRAPHITE, labelOn, NEAR_BLACK, type LabelInk } from './palette.js';
+import { contrast, GRAPHITE, labelOn, NEAR_BLACK, noInkNote, type LabelInk } from './palette.js';
 
 // The token names `blazon init` writes: the starter is blazon's own brand book, so they are blazon's (surface.*, text.*,
 // interactive.*, rule.*), the vocabulary `inferTheme` already reads. One signal color is the brand's action color:
@@ -95,11 +95,7 @@ export function setLabelInk(tree: Json, hex: string, ref: string, pairAlways = f
       hints.push(`Labels on ${hex} are ${pick.ink}, because graphite is ${contrast(hex, GRAPHITE).toFixed(1)}:1 there; blazon's hazard yellow has no label pair now`);
     }
   }
-  if (!pick.aa) {
-    hints.push(
-      `None of graphite, bone, white or black reaches AA (4.5:1) as a label on ${hex} (best is ${pick.ink} at ${pick.ratio.toFixed(1)}:1): blazon check will report text.onSignal, so choose a lighter or darker color`,
-    );
-  }
+  if (!pick.aa) hints.push(noInkNote(hex));
   if (label !== 'graphite' || pairAlways) {
     const blazon = ((tree['text'] as Json | undefined)?.['$extensions'] as Json | undefined)?.['dev.blazon'] as Json | undefined;
     for (const pair of (blazon?.['pairs'] ?? []) as Json[]) if (pair['bg'] === '{color.signal.*}') pair['bg'] = ref;

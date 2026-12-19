@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from '../support/spawn';
+import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
 import { CHECKS } from '../../src/core/checker/catalogue.js';
@@ -90,5 +91,16 @@ describe('blazon explain <code>', () => {
     expect(ran.status).toBe(0);
     expect(ran.stdout).toContain('docs/manual/14-shipped-plugins.md#blazonfavicons');
     expect(blazon('explain', 'blazon.nothing/adaptive-safe-zone').status).toBe(2);
+  });
+
+  it('names the manual file by a path that exists in the installed package, since the reader is not in the blazon folder', () => {
+    const ran = blazon('explain', 'blazon.favicons/contrast');
+    expect(ran.status).toBe(0);
+    const file = path.join(REPO, 'docs/manual/14-shipped-plugins.md');
+    expect(ran.stdout).toContain(`${file}#blazonfavicons`);
+    expect(fs.existsSync(file)).toBe(true);
+    expect(ran.stdout).not.toContain('not in the catalogue');
+    const report = JSON.parse(blazon('explain', 'blazon.favicons/contrast', '--json').stdout);
+    expect(report).toMatchObject({ code: 'blazon.favicons/contrast', plugin: 'blazon.favicons', manual: 'docs/manual/14-shipped-plugins.md#blazonfavicons' });
   });
 });

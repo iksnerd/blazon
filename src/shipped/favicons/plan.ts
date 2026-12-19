@@ -48,8 +48,11 @@ const asString = (value: unknown, what: string): string | undefined => {
   return value.trim();
 };
 
-/** A color as #RRGGBB: a token of the brand (`brand.primary` or `{brand.primary}`), or a CSS color. Not see-through. */
-export function colorOf(spec: string, brand: Record<string, unknown>, what: string): string {
+/**
+ * A color as #RRGGBB: a token of the brand (`brand.primary` or `{brand.primary}`), or a CSS color. Not see-through. `origin` says
+ * where a default came from, for the message when it is not a color: a value read from the theme names no token by itself.
+ */
+export function colorOf(spec: string, brand: Record<string, unknown>, what: string, origin?: string): string {
   const tokenPath = spec.replace(/^\{(.*)\}$/, '$1');
   const tokens = Array.isArray(brand.tokens) ? brand.tokens.filter(isObject) : [];
   const token = tokens.find((item) => item.path === tokenPath && item.type === 'color');
@@ -59,7 +62,7 @@ export function colorOf(spec: string, brand: Record<string, unknown>, what: stri
   try {
     color = new Color(text);
   } catch {
-    throw new OptionError(`${what} is ${JSON.stringify(spec)}, which is neither a color token of the brand nor a CSS color`);
+    throw new OptionError(`${what} is ${JSON.stringify(spec)}${origin ? ` (${origin})` : ''}, which is neither a color token of the brand nor a CSS color`);
   }
   if ((color.alpha ?? 1) < 1) throw new OptionError(`${what} is see-through; an icon ground and a symbol color must be solid`);
   const [r, g, b] = color.to('srgb').coords.map((channel) => Math.round(Math.min(1, Math.max(0, channel ?? 0)) * 255));
@@ -120,9 +123,11 @@ export function planFor(request: Request): Plan {
   // brand.json holds the theme's colors under theme.roles
   const theme = isObject(brand.theme) ? brand.theme : {};
   const roles = isObject(theme.roles) ? theme.roles : {};
-  const groundSpec = asString(options.ground, 'ground') ?? (typeof roles.accent === 'string' ? roles.accent : undefined);
+  const groundOption = asString(options.ground, 'ground');
+  const groundSpec = groundOption ?? (typeof roles.accent === 'string' ? roles.accent : undefined);
   if (!groundSpec) throw new OptionError('no ground color: set the option ground to a color token or a CSS color, or give the theme an accent');
-  const ground = colorOf(groundSpec, brand, 'ground');
+  const accentToken = isObject(theme.tokens) && typeof theme.tokens.accent === 'string' ? theme.tokens.accent : undefined;
+  const ground = colorOf(groundSpec, brand, 'ground', groundOption === undefined && accentToken ? `the theme accent, from the token ${accentToken}` : undefined);
   const ink = colorOf(asString(options.ink, 'ink') ?? '#FFFFFF', brand, 'ink');
   const favicon = colorOf(asString(options.favicon, 'favicon') ?? ground, brand, 'favicon');
   const tabsOption = options.tabs ?? {};

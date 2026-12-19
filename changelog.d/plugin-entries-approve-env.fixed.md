@@ -1,0 +1,1 @@
+The manual, the plugin READMEs and the `plugin-failed` fix now show the `env` list that a plugin entry needs for a plugin whose manifest lists HOME, TMPDIR or `BLAZON_CHROME`, so a first `blazon.favicons` or `blazon.print-book` entry copied from the docs runs.

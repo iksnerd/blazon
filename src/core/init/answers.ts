@@ -3,6 +3,7 @@ import path from 'node:path';
 import { SYSTEM_FAMILIES } from '../fonts.js';
 import { googleFontsUrl } from './shared/google-fonts.js';
 import { toHex } from './shared/hex.js';
+import { STANDARD_LOGO_LOCKUPS } from '../../types/assets.js';
 import { cleanSvg } from './shared/svg.js';
 import { estimateClearSpace, flagReview, LOGO_RULES_NOTE, readJson, setSignal, STARTER_LOGOS, STARTER_LOGO_FILES, tokenAt, withFontStylesheets, writeJson } from './vocabulary.js';
 
@@ -25,6 +26,8 @@ export interface Answers {
   font?: string;
   /** A logo file, resolved */
   logo?: string;
+  /** The lockup the logo's sidecar names: one of the standard lockups */
+  logoLockup?: string;
 }
 
 const LOGO_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.webp'];
@@ -50,6 +53,11 @@ export function parseLogo(text: string, cwd: string = process.cwd()): Parsed<str
   return { value: file };
 }
 
+export function parseLogoLockup(text: string): Parsed<string> {
+  const name = text.trim();
+  return (STANDARD_LOGO_LOCKUPS as readonly string[]).includes(name) ? { value: name } : { hint: `Give one of the standard lockups: ${STANDARD_LOGO_LOCKUPS.join(', ')}.` };
+}
+
 export interface LogoInfo {
   bytes: number;
   svg: boolean;
@@ -67,6 +75,26 @@ export function inspectLogo(file: string): LogoInfo {
 /** Said when a brand's logo replaces blazon's: the numbers in blazon's sidecars belong to blazon's mark. */
 export const LOGO_RULES_NOT_CARRIED =
   "The clear space and minimum size of blazon's mark were not carried to your logo's sidecar: it has a stand-in clear space and no minimum size, so set both in assets/logos/";
+
+/** Every number a `fontWeight` property holds anywhere in the tokens. */
+function fontWeightsIn(node: unknown, found: number[] = []): number[] {
+  if (typeof node !== 'object' || node === null) return found;
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'fontWeight' && typeof value === 'number') found.push(value);
+    else fontWeightsIn(value, found);
+  }
+  return found;
+}
+
+/** A replaced family keeps nothing of the starter's face: its description, source and license named blazon's own fonts. */
+function dropStarterFontMetadata(token: Json): void {
+  delete token['$description'];
+  const blazon = (token['$extensions'] as Json | undefined)?.['dev.blazon'] as Json | undefined;
+  if (!blazon) return;
+  delete blazon['font'];
+  if (Object.keys(blazon).length === 0) delete (token['$extensions'] as Json)['dev.blazon'];
+  if (Object.keys(token['$extensions'] as Json).length === 0) delete token['$extensions'];
+}
 
 export const isWebAddress = (text: string): boolean => /^https?:\/\/[^\s/]/i.test(text);
 
@@ -133,7 +161,8 @@ export function applyAnswers(destDir: string, answers: Answers, created: Set<str
         // One family answers both: the display face and the body face. The mono face is still blazon's.
         display['$value'] = [answers.font, 'sans-serif'];
         body['$value'] = [answers.font, 'sans-serif'];
-        const url = googleFontsUrl(answers.font);
+        for (const token of [display, body]) dropStarterFontMetadata(token);
+        const url = googleFontsUrl(answers.font, fontWeightsIn(tree));
         if (url && needsConfig('font stylesheet')) {
           config!['fonts'] = withFontStylesheets(config!['fonts'], [url]);
           applied.set.push(`font ${answers.font} (font.family.display and font.family.body)`);
@@ -185,7 +214,16 @@ export function applyAnswers(destDir: string, answers: Answers, created: Set<str
       fs.writeFileSync(path.join(logos, base), base.toLowerCase().endsWith('.svg') ? cleanSvg(bytes.toString('utf8')) : bytes);
       fs.writeFileSync(
         path.join(logos, `${stem}.json`),
-        `${JSON.stringify({ title: 'Logo', description: `The brand's logo. ${LOGO_RULES_NOTE}`, clearSpace: estimateClearSpace({ svg: base.toLowerCase().endsWith('.svg'), text: bytes.toString('utf8') }) }, null, 2)}\n`,
+        `${JSON.stringify(
+          {
+            title: 'Logo',
+            description: `The brand's logo. ${LOGO_RULES_NOTE}`,
+            clearSpace: estimateClearSpace({ svg: base.toLowerCase().endsWith('.svg'), text: bytes.toString('utf8') }),
+            ...(answers.logoLockup !== undefined && { lockup: answers.logoLockup }),
+          },
+          null,
+          2,
+        )}\n`,
       );
       config!['logo'] = `./assets/logos/${base}`;
       applied.files.push(`assets/logos/${base}`, `assets/logos/${stem}.json`);

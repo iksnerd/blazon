@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contrast, GRAPHITE, BONE, WHITE, BLACK, nearestPassing } from '../../src/core/init/palette.js';
 import { contrastLines, kilobytes, labelNote, lookFor, PLAIN, swatch } from '../../src/cli/init-ui.js';
 
 // The formatting layer: the same facts with and without color.
@@ -44,6 +45,12 @@ describe('what the lines say', () => {
     expect(labelNote('#2563eb')).toMatch(/will be bone/);
     expect(labelNote('#e00000')).toMatch(/will be white/);
     expect(labelNote('#777777')).toMatch(/None of graphite, bone, white or black reaches AA/);
+  });
+  it('reports the true best of the four inks and the nearest passing color when none reaches AA', () => {
+    const best = Math.max(...[GRAPHITE, BONE, WHITE, BLACK].map((ink) => contrast('#d9480f', ink)));
+    const note = labelNote('#d9480f');
+    expect(note).toContain(`black at ${best.toFixed(1)}:1`);
+    expect(note).toContain(`Nearest passing: ${nearestPassing('#d9480f')}. Keeping #d9480f; blazon check will report it.`);
   });
   it('writes sizes in words', () => {
     expect([kilobytes(500), kilobytes(2048)]).toEqual(['500 bytes', '2.0 KB']);

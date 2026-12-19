@@ -6,6 +6,7 @@ import { blazonPinFindings } from '../../core/blazon-pin.js';
 import { compileBlazonData } from '../../core/index.js';
 import { fixOf } from '../../core/checker/fixes.js';
 import { findingLocation } from '../../core/checker/location.js';
+import { saysTokenMissing } from '../../core/checker/cascade.js';
 import { summarizeFindings, type CheckResult } from '../../core/checker/index.js';
 import type { Finding, BlazonData } from '../../types/index.js';
 import { applyCheckPlugins } from '../../plugins/roles/integrate.js';
@@ -99,9 +100,24 @@ function lines(findings: Finding[], dir: string): string[] {
   return [...out, ...afterwards];
 }
 
-/** Every command that reports findings in text (check, tokens, build) prints them here. `dir` is the project as shownDir gives it. */
-export function printFindings(result: CheckResult, dir: string = ''): void {
+/**
+ * A resolver that failed to load leaves the brand with no tokens, so every page that places a token and every theme role reports
+ * one missing. When that happened, the errors that only say "no such token" are set aside from the text: `shown` is the result
+ * without them, `folded` how many there were. `--json` and the exit status still see every finding.
+ */
+export function foldTokenCascade(result: CheckResult, tokenCount: number): { shown: CheckResult; folded: number } {
+  if (tokenCount > 0 || !result.errors.some((f) => f.code === 'resolver-invalid')) return { shown: result, folded: 0 };
+  const errors = result.errors.filter((f) => !saysTokenMissing(f));
+  return { shown: { ...result, errors }, folded: result.errors.length - errors.length };
+}
+
+const foldedLine = (folded: number): string =>
+  `${folded} more error${folded === 1 ? '' : 's'} follow${folded === 1 ? 's' : ''} from this; fix the error above first, then run check again`;
+
+/** Every command that reports findings in text (check, tokens, build) prints them here. `dir` is the project as shownDir gives it; `folded` is how many errors `foldTokenCascade` left out. */
+export function printFindings(result: CheckResult, dir: string = '', folded: number = 0): void {
   for (const line of lines(result.errors, dir)) console.log(`  ${pc.bgRed(pc.white(' ERROR '))} ${line}`);
+  if (folded > 0) console.log(`  ${pc.bgRed(pc.white(' ERROR '))} ${foldedLine(folded)}`);
   for (const line of lines(result.warnings, dir)) console.log(`  ${pc.bgYellow(pc.black(' WARN '))}  ${line}`);
   for (const line of lines(result.infos, dir)) console.log(`  ${pc.bgCyan(pc.black(' NOTE '))}  ${line}`);
 }
@@ -147,8 +163,9 @@ export function assertTokensPass(data: BlazonData, cwd: string = process.cwd()):
   const result = summarizeFindings(data.findings);
   if (result.all.length === 0) return;
   const dir = shownDir(cwd);
+  const { shown, folded } = foldTokenCascade(result, data.tokens.items.length);
   console.log();
-  printFindings(result, dir);
+  printFindings(shown, dir, folded);
   console.log();
   if (result.errors.length > 0) {
     throw new CheckFailed(`blazon check found ${result.errors.length} error(s)`, data.findings, `Fix them, or run ${blazonCommand('check', dir)} for details.`);
@@ -181,10 +198,11 @@ export async function runCheck(cwd: string = process.cwd(), strict: boolean = fa
       : counts.join(' and ');
   const dir = shownDir(cwd);
   console.log(`\nFound ${headline}:\n`);
-  printFindings(result, dir);
+  const { shown, folded } = foldTokenCascade(result, data.tokens.items.length);
+  printFindings(shown, dir, folded);
   console.log();
   // The starter's three steps are for a book that checks out; with errors, the next step is to fix them
-  if (result.errors.length > 0) printFailed(result, dir);
+  if (result.errors.length > 0) printFailed(shown, dir);
   else printNext(result, dir, fs.existsSync(path.resolve(cwd, config.docsDir ?? './docs')));
 
   if (!result.passed) {

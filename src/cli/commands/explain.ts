@@ -1,6 +1,8 @@
+import path from 'node:path';
 import pc from '../../core/colors.js';
 import { CHECKS, type CheckCode } from '../../core/checker/catalogue.js';
 import { fixFor } from '../../core/checker/fixes.js';
+import { packageRoot } from '../../core/package-root.js';
 import { closest } from '../../core/suggest.js';
 import { shippedNames } from '../../core/shipped-names.js';
 import { UsageError } from '../errors.js';
@@ -70,7 +72,7 @@ export function runExplain(code: string | undefined, options: { json?: boolean }
   if (plugin !== undefined) {
     const manual = `docs/manual/14-shipped-plugins.md#${plugin.replaceAll('.', '')}`;
     if (options.json) printJson('explain', true, { code, plugin, manual });
-    else console.log(`\n  ${pc.bold(code)}  a finding of the plugin ${plugin}, which is not in the catalogue\n\n  ${pc.bold('Read')}  ${manual}\n`);
+    else console.log(`\n  ${pc.bold(code)}  a finding of the plugin ${plugin}, which reports its own codes\n\n  ${pc.bold('Read')}  ${path.join(packageRoot(), manual)}\n`);
     return 0;
   }
   if (!Object.hasOwn(CHECKS, code)) {

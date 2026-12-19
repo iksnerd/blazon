@@ -106,7 +106,7 @@ describe('the manual path', () => {
     expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-mark.svg'))).toBe(false);
     expect(out).toMatch(/note What was written:[\s\S]*Set name "Acme Payments"[\s\S]*Set primary color #ff0066/);
     expect(out).toMatch(/note Next steps: 1\. Run blazon dev/);
-    expect(out).toMatch(/Next steps:[\s\S]*sample text: replace or delete[\s\S]*blazon preview/);
+    expect(out).toMatch(/Next steps:[\s\S]*sample text and artwork: replace or delete[\s\S]*blazon\.copy checks pages[\s\S]*blazon preview/);
     expect(out).toContain('outro: Done');
   });
 
@@ -153,12 +153,22 @@ describe('the manual path', () => {
   it('says, without blocking, when no ink can label the primary, and leaves the starter ink', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', '#777777', '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '#777777', false, '', '', false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(p.output.join('\n')).toMatch(/info: None of graphite, bone, white or black reaches AA/);
     expect(colors.color.signal.primary.$value).toBe('#777777');
     expect(colors.text.onSignal.$value).toBe('{color.ink.graphite}');
     expect(colors.color.base.white).toBeUndefined();
+  });
+
+  it('offers the nearest passing color for a primary no ink reaches AA on, and uses it on yes', async () => {
+    quiet();
+    const dir = project();
+    const { p } = await run(dir, ['', '', 'manual', '#d9480f', true, '', '', false]);
+    expect(p.asked.some((a) => a.kind === 'confirm' && /Use #[0-9a-f]{6} instead\?/.test(a.message))).toBe(true);
+    const primary = json(dir, 'tokens/colors.json').color.signal.primary.$value;
+    expect(primary).not.toBe('#d9480f');
+    expect(primary).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
   it('labels a red that only white reaches with a white base token, and the pair names the primary', async () => {
@@ -387,7 +397,7 @@ describe('without questions', () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await runInit(project(), { logo: logoFile('acme.svg'), yes: true })).toBe(0);
-    expect(log.mock.calls.flat().join('\n')).toContain('manual chapter 14, section blazon.favicons');
+    expect(log.mock.calls.flat().join('\n')).toContain('add "lockup": "mark" to assets/logos/acme.json');
     log.mockClear();
     expect(await runInit(project(), { yes: true })).toBe(0);
     expect(log.mock.calls.flat().join('\n')).not.toContain('blazon.favicons');

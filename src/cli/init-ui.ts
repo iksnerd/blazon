@@ -1,5 +1,5 @@
 import { colorWanted } from '../core/colors.js';
-import { contrastOf, hexToRgb, labelOn, type Contrast, type Level } from '../core/init/palette.js';
+import { contrastOf, hexToRgb, labelOn, noInkNote, type Contrast, type Level } from '../core/init/palette.js';
 
 // How the guided start looks: swatches, contrast lines, the ramp row. Every function takes a `Look` and returns a
 // string; with color off the same information is written as plain text, so a screen reader or a log loses nothing.
@@ -50,8 +50,7 @@ export function contrastLines(hex: string, look: Look, c: Contrast = contrastOf(
 /** What the label on the color will be: blazon's labels are graphite, bone when graphite is under AA, white or black when neither starter ink reaches it, and a warning when nothing does. */
 export function labelNote(hex: string): string {
   const { ink, ratio, aa } = labelOn(hex);
-  if (!aa)
-    return `None of graphite, bone, white or black reaches AA (4.5:1) as a label on ${hex} (best is ${ink} at ${ratio.toFixed(1)}:1). blazon check will report it; a lighter or darker color fixes that.`;
+  if (!aa) return noInkNote(hex);
   return `Labels on ${hex} will be ${ink} (${ratio.toFixed(1)}:1).`;
 }
 

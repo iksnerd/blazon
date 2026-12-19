@@ -3,7 +3,7 @@ import path from 'node:path';
 import pc from '../../core/colors.js';
 import { copyStarter, ensureBuildIgnored, getTemplateDir } from '../../core/starter.js';
 import { applyFromSite, savedSite, webSite, type FromSiteResult, type FromSiteSummary, type SiteInput, type SitePage } from '../../core/init/from-site/index.js';
-import { applyAnswers, parseColor, parseDescription, parseFont, parseLogo, parseName, type Answers } from '../../core/init/answers.js';
+import { applyAnswers, parseColor, parseDescription, parseFont, parseLogo, parseLogoLockup, parseName, type Answers } from '../../core/init/answers.js';
 import { readJson, writeJson } from '../../core/init/vocabulary.js';
 import { clackPrompter, PromptCancelled, type Prompter } from '../../core/init/prompts.js';
 import { runGuided, type Plan } from '../init-flow.js';
@@ -16,8 +16,12 @@ import { blazonCommand, inDir, shownDir } from '../where.js';
 const SKILL_LINE =
   'To fill what the site did not show (fonts, voice, a logo the page does not draw), have an agent follow skills/blazon-from-url/SKILL.md in the blazon repository';
 
-/** Said only with --logo: the favicons plugin refuses a brand whose logo is not marked as the symbol, and chapter 14 says how */
-const FAVICON_LINE = 'To add the blazon.favicons plugin, mark the symbol first: manual chapter 14, section blazon.favicons';
+/** Said when a logo was written without a lockup: the favicons plugin refuses a brand whose logo is not marked as the symbol (manual chapter 14) */
+const faviconLine = (sidecar: string): string =>
+  `If this file is only the symbol, add "lockup": "mark" to ${sidecar} (or pass --logo-lockup mark); blazon.favicons needs it, and its entry in blazon.json needs \`env\` (copy it from manual chapter 14)`;
+
+/** The starter's copy plugin checks pages against blazon's word rules, which are not the brand's */
+const COPY_LINE = "blazon.copy checks pages against blazon's word rules: set its options in blazon.json to the brand's own, or remove it";
 
 /** The end-of-run summary of a site read: what was taken and from where, then what is still blazon's and the file to replace. */
 function summaryLines(summary: FromSiteSummary): { took: string[]; starter: string[] } {
@@ -97,6 +101,8 @@ export interface InitOptions {
   font?: string;
   /** A logo file to copy in */
   logo?: string;
+  /** The lockup to write into the logo's sidecar: horizontal, stacked, mark or wordmark */
+  logoLockup?: string;
   /** Copy only what the smallest brand needs: four token files, the logo and the config, with no pages, fonts, dark theme or agent guide */
   minimal?: boolean;
   /** Start `blazon dev` in the folder when init is done */
@@ -140,6 +146,7 @@ const FLAGS = [
   ['--color', 'color', parseColor],
   ['--font', 'font', parseFont],
   ['--logo', 'logo', (t: string) => parseLogo(t)],
+  ['--logo-lockup', 'logoLockup', parseLogoLockup],
 ] as const;
 
 /** Returns the exit status: 0; 2 when a flag is not valid or the site cannot be read; 130 when the questions are cancelled. */
@@ -198,7 +205,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   if (!fs.existsSync(templateDir)) throw new Error(`Template directory not found at ${templateDir}`);
 
   const tty = options.tty ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
-  const givenAny = [options.from, options.fromDir, options.name, options.description, options.color, options.font, options.logo].some((v) => v !== undefined);
+  const givenAny = [options.from, options.fromDir, options.name, options.description, options.color, options.font, options.logo, options.logoLockup].some((v) => v !== undefined);
   const guided = tty && !givenAny && !options.yes && options.input !== false;
   const prompter = guided ? (options.prompter ?? clackPrompter()) : undefined;
   const look = options.look ?? lookFor(process.env, tty);
@@ -309,6 +316,9 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   const em = (t: string): string => (look.color ? pc.cyan(t) : t);
   const dir = shownDir(destDir);
   // A minimal book has no pages and no agent guide, so its steps name neither
+  const onDisk = written.filter((file) => fs.existsSync(path.join(destDir, file)));
+  const inFolder = (folder: string): number => onDisk.filter((file) => file.startsWith(`${folder}/`)).length;
+  const starterLine = `The ${plural(inFolder('docs'), 'page', 'pages')} in ${em(inDir(dir, 'docs/'))} and ${plural(inFolder('assets'), 'file', 'files')} in ${em(inDir(dir, 'assets/'))} are blazon's sample text and artwork: replace or delete each one (blazon check lists them as starter-file-unchanged)`;
   const nextSteps = options.minimal
     ? [
         `Run ${em(blazonCommand('dev', dir))} to see the book`,
@@ -321,7 +331,8 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
         `Replace blazon's artwork in ${em(inDir(dir, 'assets/'))} and the text in ${em(inDir(dir, 'docs/'))}`,
         `Run ${em(blazonCommand('check', dir))} to see what is left`,
         `Point a coding agent at ${em(inDir(dir, 'AGENTS.md'))}: it is the guide for editing this brand`,
-        `The pages in ${em(inDir(dir, 'docs/'))} are blazon's sample text: replace or delete each one`,
+        starterLine,
+        COPY_LINE,
         `Run ${em(blazonCommand('build', dir))}, then ${em(blazonCommand('preview', dir))} to open the built site: it must be served, a double-clicked index.html shows nothing`,
       ];
   // A site that gave no logo leaves blazon's own: say what to do, since blazon check warns about it
@@ -332,7 +343,8 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
       `Add your logo: the book still shows blazon's own. Put it in ${em(inDir(dir, 'assets/logos/'))} and point ${em('logo')} in ${em(inDir(dir, 'blazon.json'))} at it`,
     );
   if (site) nextSteps.push(SKILL_LINE);
-  if (options.logo !== undefined) nextSteps.push(FAVICON_LINE);
+  const sidecar = applied.files.find((file) => /^assets\/logos\/[^/]+\.json$/.test(file));
+  if (sidecar !== undefined && plan.answers.logoLockup === undefined) nextSteps.push(faviconLine(sidecar));
   // The colors step says what is already done: --color set the primary, a site wrote the palette
   const colors = em(inDir(dir, 'tokens/colors.json'));
   const colorStep = applied.set.some((item) => item.startsWith('primary color'))

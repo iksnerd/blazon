@@ -7,7 +7,7 @@ const QUOTED_ALIAS = /^"\{[^}]+\}"/;
 const NO_TOKEN_AT = /: no (?:[a-z, ]+ )?(?:token|format|pattern) at /;
 
 /** Findings that say only that a token is missing. With a token file unread they cannot be told from a token that is in it. */
-const saysTokenMissing = (finding: Finding): boolean =>
+export const saysTokenMissing = (finding: Finding): boolean =>
   finding.code === 'alias-unresolved' ||
   finding.code === 'theme-unresolved' ||
   (finding.code === 'token-value-invalid' && QUOTED_ALIAS.test(finding.message)) ||

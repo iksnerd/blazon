@@ -118,7 +118,7 @@ An asset that a `blazon:section` of the same page draws is not drawn again in a 
 
 ```json
 {
-  "plugins": [ { "name": "blazon.brand-deck", "options": { "skip": [ "favicons-supplied" ] } } ]
+  "plugins": [ { "name": "blazon.brand-deck", "env": ["BLAZON_CHROME", "BLAZON_DECK_FONTS", "HOME", "TMPDIR"], "options": { "skip": [ "favicons-supplied" ] } } ]
 }
 ```
 

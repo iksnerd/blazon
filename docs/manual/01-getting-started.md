@@ -46,7 +46,7 @@ node bin/blazon.js dev my-brand
 
 For a small brand without the pages, fonts and dark theme, use [`--minimal`](#a-minimal-brand) instead.
 
-The `blazon.json` it writes lists three plugins: `blazon.copy` (the house-style copy rules), `blazon.tailwind` and `blazon.shadcn` (a Tailwind theme and a shadcn/ui theme written from the tokens). To drop one, delete its entry from `plugins` in `blazon.json`; to add another, such as `blazon.favicons`, see [Shipped plugins](14-shipped-plugins.md).
+The `blazon.json` it writes lists three plugins: `blazon.copy` (the house-style copy rules), `blazon.tailwind` and `blazon.shadcn` (a Tailwind theme and a shadcn/ui theme written from the tokens). To drop one, delete its entry from `plugins` in `blazon.json`; to add another, such as `blazon.favicons`, see [Shipped plugins](14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and each section there has the entry to copy.
 
 ```text
 my-brand/
@@ -102,8 +102,9 @@ Next steps:
   3. Replace blazon's artwork in acme-brand/assets/ and the text in acme-brand/docs/
   4. Run blazon check acme-brand to see what is left
   5. Point a coding agent at acme-brand/AGENTS.md: it is the guide for editing this brand
-  6. The pages in acme-brand/docs/ are blazon's sample text: replace or delete each one
-  7. Run blazon build acme-brand, then blazon preview acme-brand to open the built site: it must be served, a double-clicked index.html shows nothing
+  6. The 12 pages in acme-brand/docs/ and 24 files in acme-brand/assets/ are blazon's sample text and artwork: replace or delete each one (blazon check lists them as starter-file-unchanged)
+  7. blazon.copy checks pages against blazon's word rules: set its options in blazon.json to the brand's own, or remove it
+  8. Run blazon build acme-brand, then blazon preview acme-brand to open the built site: it must be served, a double-clicked index.html shows nothing
 
   This folder is your project: the one holding blazon.json. Run blazon here, or give its path.
 ```
@@ -274,7 +275,7 @@ If you choose your website, leave the address empty to go back to typing the val
 
 At the end a box lists what was written, a second box gives three next steps, and "Start the dev server now?" (default no) runs `blazon dev` in the folder when you say yes. Press Ctrl-C at any question to stop: the starter stays as copied and the exit status is 130.
 
-Each question has a flag, so a script can give the same answers: `--name <text>`, `--description <text>` (one sentence, 240 characters at most), `--color <hex>`, `--font <family>`, `--logo <file>`, `--minimal` (the smallest brand, see [A minimal brand](#a-minimal-brand)) and `--dev`. `--from <url>` writes everything the site shows, as accepting every box in the review would. `--from-dir <folder>` does the same from a [saved copy](#starting-from-a-saved-copy). `--name` may be combined with `--from` or `--from-dir`, and then wins over the site's title. An invalid value exits 2 before anything is copied. A file that already existed is kept, as everywhere in `blazon init`.
+Each question has a flag, so a script can give the same answers: `--name <text>`, `--description <text>` (one sentence, 240 characters at most), `--color <hex>`, `--font <family>`, `--logo <file>`, `--logo-lockup <name>` (with `--logo`: the lockup the logo is, `horizontal`, `stacked`, `mark` or `wordmark`, written into its sidecar; `blazon.favicons` needs `mark` for a file that is only the symbol), `--minimal` (the smallest brand, see [A minimal brand](#a-minimal-brand)) and `--dev`. `--from <url>` writes everything the site shows, as accepting every box in the review would. `--from-dir <folder>` does the same from a [saved copy](#starting-from-a-saved-copy). `--name` may be combined with `--from` or `--from-dir`, and then wins over the site's title. An invalid value exits 2 before anything is copied. A file that already existed is kept, as everywhere in `blazon init`.
 
 `blazon init` never asks when `--yes` or `--no-input` is given (the same thing), when any of `--from`, `--from-dir`, `--name`, `--description`, `--color`, `--font` or `--logo` is given, or when stdin or stdout is not a terminal. CI and scripts therefore never wait for input, and `blazon init --yes` runs the whole flow with every default. Colors in the guided output are turned off by `NO_COLOR`, `TERM=dumb` and a non-terminal; swatches then print as `[#2563eb]`, with the same facts.
 

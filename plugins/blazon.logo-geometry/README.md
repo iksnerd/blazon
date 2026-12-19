@@ -15,7 +15,7 @@ Install blazon in the project, not globally: `npm install --save-dev @iksnerd/bl
 ```json
 {
   "plugins": [
-    { "name": "blazon.logo-geometry", "options": { "require": ["mirror-x"], "grid": 4 } }
+    { "name": "blazon.logo-geometry", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"], "options": { "require": ["mirror-x"], "grid": 4 } }
   ]
 }
 ```
