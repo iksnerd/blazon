@@ -75,10 +75,10 @@ describe('the plugin entries in the docs and the starter', () => {
     expect(missing).toEqual([]);
   });
 
-  it.each(['README.md', 'docs/manual/01-getting-started.md'])('%s says an added blazon.favicons entry needs env', (file) => {
+  it.each(['README.md', 'docs/manual/01-getting-started.md'])('%s says an added blazon.print-book entry needs env', (file) => {
     const text = read(file);
-    const at = text.indexOf('such as `blazon.favicons`');
-    expect(at, 'the sentence that suggests blazon.favicons').toBeGreaterThan(-1);
+    const at = text.indexOf('such as `blazon.print-book`');
+    expect(at, 'the sentence that suggests blazon.print-book').toBeGreaterThan(-1);
     expect(text.slice(at, at + 400)).toContain('`env`');
   });
 });

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Blazon is 0.x. Only the latest minor version gets fixes (for example, 0.3.x when 0.3 is the newest), because a brand pins one blazon and moves the pin to take a fix ([stability](docs/manual/18-stability.md)). Today that is 0.15.x, published on npm as `@iksnerd/blazon`. A fix that is not released yet is on `main`.
+Blazon is 0.x. Only the latest minor version gets fixes (for example, 0.3.x when 0.3 is the newest), because a brand pins one blazon and moves the pin to take a fix ([stability](docs/manual/18-stability.md)). The latest release is on npm as `@iksnerd/blazon`, and the [releases page](https://github.com/iksnerd/blazon/releases) lists the rest. A fix that is not released yet is on `main`.
 
 ## Reporting a vulnerability
 
@@ -14,7 +14,7 @@ If you cannot use that page, email <me@iksnerd.xyz> and say only that you have a
 
 ## What to expect
 
-Expect an acknowledgement within a few days, best effort and not a guarantee. A fix goes into `main`, and into a release once releases exist, and the advisory credits you unless you ask it not to.
+Expect an acknowledgement within a few days, best effort and not a guarantee. A fix goes into `main`, and into the next release, and the advisory credits you unless you ask it not to.
 
 ## The MCP server's dependencies
 

@@ -46,7 +46,7 @@ node bin/blazon.js dev my-brand
 
 For a small brand without the pages, fonts and dark theme, use [`--minimal`](#a-minimal-brand) instead.
 
-The `blazon.json` it writes lists three plugins: `blazon.copy` (the house-style copy rules), `blazon.tailwind` and `blazon.shadcn` (a Tailwind theme and a shadcn/ui theme written from the tokens). To drop one, delete its entry from `plugins` in `blazon.json`; to add another, such as `blazon.favicons`, see [Shipped plugins](14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and each section there has the entry to copy.
+The `blazon.json` it writes lists ten plugins: `blazon.copy` (the house-style copy rules), `blazon.favicons`, `blazon.logo-kit`, `blazon.brand-deck`, `blazon.social-cards`, `blazon.press-kit`, `blazon.platform-tokens`, `blazon.tailwind`, `blazon.shadcn` and `blazon.office-template`. To drop one, delete its entry from `plugins` in `blazon.json`; to add another, such as `blazon.print-book`, see [Shipped plugins](14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and each section there has the entry to copy.
 
 ```text
 my-brand/

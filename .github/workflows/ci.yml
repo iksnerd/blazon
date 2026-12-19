@@ -239,8 +239,7 @@ jobs:
 
   # Off until the owner turns it on. Nothing publishes by accident: this job is skipped unless the repository variable NPM_PUBLISH
   # is the string true. To turn it on, once: (1) on npmjs.com, open the package's Settings, Trusted Publisher, and add GitHub
-  # Actions with this repository (iksnerd/blazon), the workflow file ci.yml and no environment; for the first publish the package
-  # does not exist yet, so publish 0.x once by hand or create the package with a granular token first, as npm requires.
+  # Actions with this repository (iksnerd/blazon), the workflow file ci.yml and no environment.
   # (2) In the repository settings, Actions, Variables, set NPM_PUBLISH to true. No npm token is stored: the job authenticates with
   # its OIDC token, which is what `--provenance` signs with. It publishes the tarball the release job attested, not a new build.
   # mcp/ is private and has no package of its own; its built file ships inside this package.
