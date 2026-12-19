@@ -1,1 +1,0 @@
-`blazon init --logo-lockup <name>` writes the logo sidecar's lockup (horizontal, stacked, mark or wordmark). Without it, the next steps name the sidecar file to edit, so `blazon.favicons` has a symbol to draw.

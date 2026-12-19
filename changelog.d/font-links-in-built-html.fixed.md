@@ -1,1 +1,0 @@
-The built brand book links its font stylesheets in the HTML, with a preconnect for Google Fonts, instead of adding them with a script after load. The first paint now uses the brand's font, and a visitor with scripts off or a slow script still gets it.

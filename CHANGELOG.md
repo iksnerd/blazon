@@ -6,6 +6,33 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.23.0 (2026-12-19)
+
+### Added
+
+- `blazon init --logo-lockup <name>` writes the logo sidecar's lockup (horizontal, stacked, mark or wordmark). Without it, the next steps name the sidecar file to edit, so `blazon.favicons` has a symbol to draw.
+
+### Changed
+
+- `blazon check`, `tokens` and `build` print a failed resolver or token source
+  first and fold the errors that only say a token is missing into one count line,
+  so a deleted token file no longer buries its own error among dozens. `--json`
+  still lists every finding.
+- `blazon.favicons` names the token behind a ground color it cannot read, when the
+  ground comes from the theme accent: `ground is "notacolor" (the theme accent,
+  from the token interactive.primary)`.
+- `blazon init --color` with a mid-tone no label ink reaches AA on now names the true best ink and the nearest passing color, and the guided start offers it. The color you give is kept.
+- The next steps of `blazon init` count the sample pages and files that were written, and say that `blazon.copy` checks against blazon's word rules until its options are set.
+
+### Fixed
+
+- `blazon explain blazon.favicons/contrast` names the plugin chapter of the manual by a full path inside the installed package, and no longer says the code is missing from the catalogue.
+- The built brand book links its font stylesheets in the HTML, with a preconnect for Google Fonts, instead of adding them with a script after load. The first paint now uses the brand's font, and a visitor with scripts off or a slow script still gets it.
+- `blazon init --logo-lockup` without `--logo` exits 2 instead of being ignored. The Google Fonts link for Lato asks only for the weights it has (400 and 700), as a request for 500 or 600 made Google refuse the stylesheet. `logo-variant-missing` names where to set the variant.
+- `blazon init --font` drops the starter's description, source and license metadata from the display and body font tokens it replaces, which named Big Shoulders and IBM Plex Sans.
+- `blazon init --font` asks Google Fonts for every weight the typography tokens use, so 800 headings are no longer drawn at 700, and keeps to the weights a static family offers.
+- The manual, the plugin READMEs and the `plugin-failed` fix now show the `env` list that a plugin entry needs for a plugin whose manifest lists HOME, TMPDIR or `BLAZON_CHROME`, so a first `blazon.favicons` or `blazon.print-book` entry copied from the docs runs.
+
 ## 0.22.0 (2026-12-18)
 
 ### Added
