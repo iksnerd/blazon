@@ -1,8 +1,6 @@
 # Blazon
 
-Brand as code: design tokens, guidelines and brand assets in one repo, compiled into CSS, TypeScript and a brand book that looks like your brand.
-
-After `npm install @iksnerd/blazon`, run `npx blazon init <folder>` and give that folder to every later command (`npx blazon build <folder>`, `npx blazon doctor <folder>`); `npx blazon` without the install runs an unrelated package.
+Brand as code: DTCG design tokens and Markdown guidelines in a repo, built into CSS, a typed module and a static brand book, with the brand's own rules checked in CI.
 
 [Website](https://blazon-dev.vercel.app) · [Manual](docs/manual/index.md) · [Blazon's own brand book, as source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/) · [Plugins](#plugins) · [Architecture](https://github.com/iksnerd/blazon/blob/main/ARCHITECTURE.md) · [RFCs](https://github.com/iksnerd/blazon/tree/main/docs/rfc)
 
@@ -10,17 +8,15 @@ After `npm install @iksnerd/blazon`, run `npx blazon init <folder>` and give tha
 
 [![The colors page of blazon's own brand book: proportions of base, ink and signal color, with the page's sections listed at the right](https://raw.githubusercontent.com/iksnerd/blazon/main/docs/images/brand-book-colors.png)](https://blazon-dev.vercel.app)
 
-The brand book above is built from blazon's own tokens, pages and assets ([the source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/)). Click it to browse the live one.
+Blazon's own brand book, built from [its own source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/). Click the image for the live one.
 
-Brand guidelines usually live in a PDF or a slide deck, and the values developers need are copied out of it by hand. Blazon keeps them in the repo as [DTCG](https://www.designtokens.org/TR/2025.10/format/) (Design Tokens Community Group) token files and Markdown. One build writes the CSS variables, a typed TypeScript module and a static brand book, and `blazon check` fails the build when a token breaks the brand's own rules. It reads the same DTCG files as Style Dictionary and Tokens Studio, and adds the rules, the checks and the book.
+Brand guidelines usually live in a PDF or a slide deck, and developers copy the values out by hand. Blazon keeps the brand in the repo as [DTCG](https://www.designtokens.org/TR/2025.10/format/) (Design Tokens Community Group) token files and Markdown, and `blazon check` fails the build when a token breaks the brand's own rules. It reads the same DTCG files as Style Dictionary and Tokens Studio, and adds the rules, the checks and the book.
 
-> **Status: pre-1.0, on npm as `@iksnerd/blazon`.** It is 0.x, so a minor version may break ([versioning](#versioning-and-stability)). The npm package named `blazon` is an unrelated project (a type checker): `npx blazon` in a folder where `@iksnerd/blazon` is not installed runs that one, not this tool. Run it with `npx @iksnerd/blazon <command>`, or install it and run `npx blazon` (the installed program wins) or `./node_modules/.bin/blazon`.
-
-Jump to: [Quick start](#quick-start), [Set up with your agent](#set-up-with-your-agent), [A rule that fails the build](#a-rule-that-fails-the-build), [When not to use blazon](#when-not-to-use-blazon), [How it works](#how-it-works), [Plugins](#plugins), [Documentation](#documentation), [Contributing](#contributing).
+> **Status: pre-1.0, on npm as `@iksnerd/blazon`.** It is 0.x, so a minor version may break ([versioning](#versioning-and-stability)).
 
 ## Quick start
 
-Node 24 or later; macOS and Linux, and WSL on Windows is untried. Install blazon in the folder that holds your brand, then run it:
+Node 24 or later; macOS and Linux. Windows and WSL are untried. Install blazon in the folder that holds your brand, then run it. Install first: the npm package named `blazon` is an unrelated project (a type checker), so `npx blazon` without the install runs that one.
 
 ```bash
 npm install @iksnerd/blazon
@@ -28,13 +24,19 @@ npx blazon init my-brand
 npx blazon dev my-brand   # the book, with live reload, at http://localhost:3000
 ```
 
-`blazon init` copies blazon's own brand book, [`examples/blazon/`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/), into the folder: tokens, twelve pages, assets, fonts and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). Its `blazon.json` lists ten plugins (`blazon.copy`, `blazon.favicons`, `blazon.logo-kit`, `blazon.brand-deck`, `blazon.social-cards`, `blazon.press-kit`, `blazon.platform-tokens`, `blazon.tailwind`, `blazon.shadcn` and `blazon.office-template`); delete an entry to drop one, and add others such as `blazon.print-book` or `blazon.motion` from the [shipped plugins](docs/manual/14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and its README has the entry to copy. It asks a few short questions in a terminal; Enter accepts each default and `--yes` skips them. `npx blazon check my-brand` lists what is still the starter's, and `npx blazon build my-brand` writes `my-brand/dist/`; open the built site with `npx blazon preview my-brand`, because `dist/site/index.html` shows nothing when opened as a file. `npx blazon doctor my-brand` checks the machine and the folder when something does not work.
+Without an install, write `npx @iksnerd/blazon`. The rest of this README writes `blazon` for either.
+
+`blazon init` copies blazon's own brand book, [`examples/blazon/`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/), into the folder: tokens, twelve pages, assets, fonts and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). In a terminal it asks a few short questions; Enter accepts each default and `--yes` skips them. Then:
+
+- `npx blazon check my-brand` lists what is still the starter's.
+- `npx blazon build my-brand` writes `my-brand/dist/`. Open it with `npx blazon preview my-brand`, because `dist/site/index.html` shows nothing when opened as a file.
+- `npx blazon doctor my-brand` checks the machine and the folder when something does not work.
+
+The starter's `blazon.json` lists ten plugins (see [Plugins](#plugins)). Delete an entry to drop one, and add others such as `blazon.print-book` or `blazon.motion` from the [shipped plugins](docs/manual/14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and its README has the entry to copy.
 
 To set your own brand without the questions, pass `--name`, `--color` (the primary, as hex), `--font` (a Google Fonts name) and `--logo` (an SVG or PNG file), for example `blazon init acme-brand --yes --color 2563eb --font Inter --logo acme.svg`. A fresh starter passes `blazon check`, with a `starter-logo-unchanged` warning until you replace the logo; `blazon check --strict` fails on that warning, so use `--strict` once the starter's files are yours.
 
 Other starts: `blazon init acme-brand --from https://acme.com` reads a site's colors, fonts and logo ([how](docs/manual/01-getting-started.md#starting-from-a-live-site)), and `--minimal` writes the smallest brand that passes `check` and `build` ([what it holds](docs/manual/01-getting-started.md#a-minimal-brand)). To look at a finished book first, clone the repository and run `npm run dev:blazon` ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#local-setup)).
-
-After the install, `npx blazon` runs the installed program. Without an install, write `npx @iksnerd/blazon`, because `npx blazon` alone runs an unrelated package. The rest of this README writes `blazon` for either.
 
 ## Set up with your agent
 
@@ -65,7 +67,7 @@ The rules of a brand sit next to its values. In blazon's own tokens, the signal 
 }
 ```
 
-A token that sets text in Signal Orange breaks that rule, and `blazon check` says so:
+A token that sets text in Signal Orange breaks that rule, and `blazon check` says so (the file, line and token name here are an example):
 
 ```text
 ERROR  tokens/colors.json:155  text.warning: Used as text, but {color.signal.orange} is not allowed as text [usage-violated]

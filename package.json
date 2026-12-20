@@ -1,7 +1,7 @@
 {
   "name": "@iksnerd/blazon",
   "version": "0.23.0",
-  "description": "Brand as code: DTCG design tokens, brand rules checked by blazon check, and a static brand book that wears the brand",
+  "description": "Brand as code: DTCG design tokens and Markdown guidelines in a repo, built into CSS, a typed module and a static brand book, with the brand's own rules checked in CI",
   "type": "module",
   "bin": {
     "blazon": "./bin/blazon.js",
