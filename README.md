@@ -6,9 +6,9 @@ Brand as code: DTCG design tokens and Markdown guidelines in a repo, built into 
 
 [![npm](https://img.shields.io/npm/v/@iksnerd/blazon.svg)](https://www.npmjs.com/package/@iksnerd/blazon) [![Release CI](https://github.com/iksnerd/blazon/actions/workflows/ci.yml/badge.svg)](https://github.com/iksnerd/blazon/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Node 24 or later](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)
 
-[![The colors page of blazon's own brand book: proportions of base, ink and signal color, with the page's sections listed at the right](https://raw.githubusercontent.com/iksnerd/blazon/main/docs/images/brand-book-colors.png)](https://blazon-dev.vercel.app)
+[![The colors page of blazon's own brand book: proportions of base, ink and signal color, with the page's sections listed at the right](https://raw.githubusercontent.com/iksnerd/blazon/main/docs/images/brand-book-colors.png)](https://github.com/iksnerd/blazon/tree/main/examples/blazon/)
 
-Blazon's own brand book, built from [its own source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/). Click the image for the live one.
+A page of blazon's own brand book, which is the starter `blazon init` copies. Click the image for its [source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/).
 
 Brand guidelines usually live in a PDF or a slide deck, and developers copy the values out by hand. Blazon keeps the brand in the repo as [DTCG](https://www.designtokens.org/TR/2025.10/format/) (Design Tokens Community Group) token files and Markdown, and `blazon check` fails the build when a token breaks the brand's own rules. It reads the same DTCG files as Style Dictionary and Tokens Studio, and adds the rules, the checks and the book.
 
