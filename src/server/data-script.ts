@@ -1,4 +1,6 @@
 import { ASSET_URL_BASE, type BlazonData } from '../types/index.js';
+import { escapeHtml } from './escape-html.js';
+import { firstPaintTags, type FirstPaintData } from './first-paint.js';
 
 /** Id of the inline JSON script the prebuilt viewer reads its BlazonData from. */
 export const DATA_SCRIPT_ID = 'blazon-data';
@@ -16,9 +18,6 @@ export const FAVICONS_FILE = 'favicons/favicons.json';
 export function serializeBlazonData(data: BlazonData): string {
   return JSON.stringify(data).replace(/</g, '\\u003c');
 }
-
-/** Text inside a tag or an attribute value: every character that could end it or start markup becomes a numeric reference. */
-const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /**
  * The tags a shared link and a search engine read from an absolute address: the canonical link, `og:url`, and, with a picture, `og:image`,
@@ -58,9 +57,10 @@ function fontTags(fonts: readonly string[]): string[] {
 /**
  * The page's own name in its HTML: the `<title>` and the description and Open Graph tags, from the brand's title and description. The
  * viewer sets `document.title` itself once its script runs, but a link preview, a search result and the tab while the page loads read the
- * HTML, which would otherwise say "Brand Book" for every brand. No description tag when the brand has no description.
+ * HTML, which would otherwise say "Brand Book" for every brand. No description tag when the brand has no description. With a theme, also
+ * the icon and colors of the first paint (`firstPaintTags`), in place of the viewer's blank icon.
  */
-export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'description'> & { site?: BlazonData['site']; fonts?: BlazonData['fonts'] }): string {
+export function withBrandHead(html: string, data: FirstPaintData & Pick<BlazonData, 'description'> & { site?: BlazonData['site']; fonts?: BlazonData['fonts'] }): string {
   const title = typeof data.title === 'string' && data.title !== '' ? data.title : undefined;
   const description = typeof data.description === 'string' && data.description !== '' ? data.description : undefined;
   let page = html;
@@ -68,6 +68,7 @@ export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'de
     const tag = `<title>${escapeHtml(title)}</title>`;
     page = /<title>[\s\S]*?<\/title>/i.test(page) ? page.replace(/<title>[\s\S]*?<\/title>/i, () => tag) : page.replace('</head>', () => `    ${tag}\n  </head>`);
   }
+  if (data.theme !== undefined) page = page.replace(/[ \t]*<link rel="icon" href="data:,"\s*\/?>\n?/, '');
   const tags = [
     ...fontTags(data.fonts ?? []),
     ...(description !== undefined ? [`<meta name="description" content="${escapeHtml(description)}" />`] : []),
@@ -75,6 +76,7 @@ export function withBrandHead(html: string, data: Pick<BlazonData, 'title' | 'de
     ...(description !== undefined ? [`<meta property="og:description" content="${escapeHtml(description)}" />`] : []),
     ...(title !== undefined ? ['<meta property="og:type" content="website" />'] : []),
     ...siteTags(data.site),
+    ...(data.theme !== undefined ? firstPaintTags(data) : []),
   ];
   return tags.length === 0 ? page : page.replace('</head>', () => `${tags.map((tag) => `    ${tag}`).join('\n')}\n  </head>`);
 }

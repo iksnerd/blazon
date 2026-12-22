@@ -8,16 +8,16 @@ import { OPERATIONS, toolOf, toolOperations } from '../../src/core/operations/in
 import { REPO } from '../support/paths';
 import { starterProject } from '../support/init-project';
 
-// The starter carries notes for a coding agent (examples/blazon/AGENTS.md). They are guidance, not brand text, so a fresh
+// The starter carries notes for a coding agent (examples/starter/AGENTS.md). They are guidance, not brand text, so a fresh
 // copy must not be told to replace them, and every command and flag they name must exist.
 
 const read = (file: string) => fs.readFileSync(path.join(REPO, file), 'utf-8');
-const agents = read('examples/blazon/AGENTS.md');
+const agents = read('examples/starter/AGENTS.md');
 
 describe('the starter AGENTS.md', () => {
   it('is in the starter, with a CLAUDE.md that points to it', () => {
     expect(starterFiles()).toEqual(expect.arrayContaining(['AGENTS.md', 'CLAUDE.md']));
-    expect(read('examples/blazon/CLAUDE.md').trim()).toBe('@AGENTS.md');
+    expect(read('examples/starter/CLAUDE.md').trim()).toBe('@AGENTS.md');
   });
 
   it('is copied by init and is not a starter-file-unchanged finding', async () => {
@@ -73,7 +73,7 @@ describe('the starter AGENTS.md', () => {
   });
 
   it('the starter pages carry no web address for the manual, and name a chapter file that exists', () => {
-    const docs = path.join(REPO, 'examples/blazon/docs');
+    const docs = path.join(REPO, 'examples/starter/docs');
     const pages = fs
       .readdirSync(docs)
       .map((file) => fs.readFileSync(path.join(docs, file), 'utf-8'))

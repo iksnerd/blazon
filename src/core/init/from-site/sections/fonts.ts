@@ -62,9 +62,9 @@ export function applyFonts(ctx: Ctx): FontsWritten {
       }
       weights[name] = { $value: pick.weight, $extensions: devBlazon({ source: source(pick.locator), review }) };
     }
-    // The mono face is not on the site's pages that were read: it stays blazon's, and is flagged
+    // The mono face is not on the site's pages that were read: it stays the system's, and is flagged
     const mono = families['mono'] as Json | undefined;
-    if (mono) flagReview(mono, `${note} Still blazon's mono font: the site's stylesheets named no monospace font. Set the brand's own.`);
+    if (mono) flagReview(mono, `${note} Still the system mono font: the site's stylesheets named no monospace font. Set the brand's own.`);
     writeJson(file, tree);
     result.written.push(rel('tokens', 'typography.json'));
   }

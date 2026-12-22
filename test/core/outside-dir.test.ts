@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { spawnSync } from '../support/spawn';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig, resolveConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { operatorDirs, setApprovedDirs } from '../../src/core/confine.js';
@@ -31,7 +31,7 @@ describe('an assets dir outside the project', () => {
   let shared: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
     parent = tempDir('blazon-allow-');
     shared = path.join(parent, 'shared');
     fs.mkdirSync(path.join(shared, 'sub'), { recursive: true });

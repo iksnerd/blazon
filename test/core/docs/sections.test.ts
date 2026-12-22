@@ -7,7 +7,7 @@ import { DIRECTIVES } from '../../../src/core/docs/directives.js';
 import { buildBrandExport } from '../../../src/core/brand/export.js';
 import { STANDARD_SECTION_IDS as SECTION_IDS, type BlazonConfig } from '../../../src/types/index.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { REPO } from '../../support/paths';
 import { hasReference, referencePath } from '../../support/reference';
 import { acmeChecksProject } from '../../support/acme-checks';
@@ -193,7 +193,7 @@ describe('blazon:section', () => {
 
 describe('the projects that ship with blazon', () => {
   it.each(['examples/blazon', 'a new project', 'the Acme fixture'])('%s raises no section error', async (dir) => {
-    const root = dir === 'a new project' ? await starterProject() : dir === 'the Acme fixture' ? acmeChecksProject() : path.resolve(REPO, dir);
+    const root = dir === 'a new project' ? await blazonProject() : dir === 'the Acme fixture' ? acmeChecksProject() : path.resolve(REPO, dir);
     const data = await compileBlazonData(await loadConfig(root), root);
     expect(data.findings.filter((f) => f.code === 'section-invalid')).toEqual([]);
   });

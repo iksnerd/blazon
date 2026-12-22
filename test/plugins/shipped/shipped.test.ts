@@ -14,7 +14,7 @@ import type { BlazonConfig } from '../../../src/types/index.js';
 import { BRAND, answer, script as shell } from '../support/fixtures.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 
 // Plugins that ship inside blazon's package (RFC 0005 section 3.6). Each test builds a fake install, a plugins
 // folder with a lock beside it, and runs a real fixture plugin through PluginRun. The install is made where every
@@ -439,7 +439,7 @@ describe('blazon plugin check', () => {
 
 describe('blazon check', () => {
   it('shows plugin-failed for a name that is not pinned, not shipped and not found, as it does today', async () => {
-    const cwd = await starterProject({ plugins: ['acme.none'] });
+    const cwd = await blazonProject({ plugins: ['acme.none'] });
     const tsx = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
     const result = spawnSync(process.execPath, ['--import', tsx, path.join(ROOT_DIR, 'scripts/blazon-src.ts'), 'check'], { encoding: 'utf-8', cwd, env: { ...process.env, NO_COLOR: '1' } });
     expect(result.status).toBe(1);

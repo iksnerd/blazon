@@ -21,14 +21,14 @@ function provenance(ctx: Ctx): string {
     .filter(([, ok]) => !ok)
     .map(([name]) => name);
   if (read.length === 0)
-    return `Nothing could be read from ${url} on ${date}: it gave no brand colors, no fonts and no logo. This brand book is still blazon's own starter, so replace its colors, fonts and logo with the brand's.`;
+    return `Nothing could be read from ${url} on ${date}: it gave no brand colors, no fonts and no logo. This brand book still holds the starter's placeholders, so replace its colors, fonts and logo with the brand's.`;
   const first = `The ${list(read)} in this brand book ${single(read) ? 'was' : 'were'} read from ${url} on ${date}. They are what the site shows today, so the brand owner needs to confirm them before anyone relies on them.`;
   return left.length === 0
     ? first
-    : `${first} The ${list(left)} ${single(left) ? 'was' : 'were'} not found, so ${single(left) ? 'it is' : 'they are'} still blazon's own starter: replace ${single(left) ? 'it' : 'them'}.`;
+    : `${first} The ${list(left)} ${single(left) ? 'was' : 'were'} not found, so ${single(left) ? 'it is' : 'they are'} still the starter's placeholders: replace ${single(left) ? 'it' : 'them'}.`;
 }
 
-/** The intro page says where the values came from, in place of blazon's principles. */
+/** The intro page says where the values came from, in place of the placeholder introduction. */
 export function writeIntro(ctx: Ctx, title: string | undefined, description: string | undefined) {
   const { destDir, site, created, result } = ctx;
   const introFile = 'docs/01-principles.md';

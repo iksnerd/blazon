@@ -5,7 +5,7 @@ import { createServer, type ViteDevServer } from 'vite';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { createBlazonVitePlugin } from '../../../src/server/plugin.js';
 import { tempDir } from '../../support/project';
-import { initStarter } from '../../support/init-project';
+import { initBlazon } from '../../support/init-project';
 
 // blazon dev on a real project: a token file that breaks is said in the terminal, with where, and so is the fix. A real Vite dev server
 // and a real file change, with console.error watched. The viewer gets the findings either way; this is for whoever watches the terminal.
@@ -28,7 +28,7 @@ const until = async (read: () => boolean, what: string, ms = 20_000): Promise<vo
 describe('blazon dev, in its terminal', () => {
   it('says a broken token file, where it is and what to do, and says when it is fixed', async () => {
     const root = tempDir('blazon-dev-terminal-');
-    await initStarter(root);
+    await initBlazon(root);
     const viewer = path.join(root, 'viewer');
     fs.mkdirSync(viewer);
     fs.writeFileSync(path.join(viewer, 'index.html'), '<!DOCTYPE html><html><head><title>x</title></head><body></body></html>');

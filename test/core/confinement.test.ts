@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { setApprovedDirs } from '../../src/core/confine.js';
@@ -20,7 +20,7 @@ describe('paths that leave the project folder', () => {
   let outside: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
     outside = tempDir('blazon-outside-');
     fs.mkdirSync(path.join(outside, 'tokens'));
     fs.mkdirSync(path.join(outside, 'docs'));
@@ -57,7 +57,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it('refuses a docs folder that is a link out', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     fs.rmSync(path.join(copy, 'docs'), { recursive: true });
     fs.symlinkSync(path.join(outside, 'docs'), path.join(copy, 'docs'));
     const data = await compileBlazonData(await loadConfig(copy), copy);
@@ -66,7 +66,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it('refuses a token file and a page that are links out', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     fs.rmSync(path.join(copy, 'blazon.resolver.json'), { force: true });
     fs.symlinkSync(path.join(outside, 'tokens', 'leak.json'), path.join(copy, 'tokens', 'zz-leak.json'));
     fs.symlinkSync(path.join(outside, 'docs', '99-leak.md'), path.join(copy, 'docs', '99-leak.md'));
@@ -94,7 +94,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it('refuses a logo that is a link out', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     fs.symlinkSync(path.join(outside, 'logo.svg'), path.join(copy, 'assets', 'logos', 'link.svg'));
     const data = await compileBlazonData({ ...(await loadConfig(copy)), logo: './assets/logos/link.svg' }, copy);
     expect(refusals(data)).toHaveLength(1);
@@ -102,7 +102,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it('refuses an icon set categories file that is a link out', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     fs.mkdirSync(path.join(copy, 'node_modules', 'fakepkg', 'svg'), { recursive: true });
     fs.writeFileSync(path.join(copy, 'node_modules', 'fakepkg', 'package.json'), '{"name":"fakepkg"}');
     fs.writeFileSync(path.join(copy, 'node_modules', 'fakepkg', 'svg', 'a.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
@@ -126,7 +126,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it.each(['outDir', 'tokensOutDir'])('refuses %s in blazon.json outside the project and writes nothing there', async (key) => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     const target = path.join(outside, `${key}-target`);
     fs.mkdirSync(target);
     fs.writeFileSync(path.join(target, 'keep.txt'), 'keep');
@@ -138,7 +138,7 @@ describe('paths that leave the project folder', () => {
   });
 
   it('refuses an outDir that reaches outside through a link', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     const target = path.join(outside, 'dist-target');
     fs.mkdirSync(target);
     fs.symlinkSync(target, path.join(copy, 'dist'));
@@ -147,14 +147,14 @@ describe('paths that leave the project folder', () => {
   });
 
   it('still lets the person running blazon pick any output folder with -o', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     const target = path.join(outside, 'chosen');
     await runBuild(copy, target);
     expect(fs.existsSync(path.join(target, 'index.html'))).toBe(true);
   });
 
   it('buildSite still writes where a caller says, for a config the caller built', async () => {
-    const copy = await starterProject();
+    const copy = await blazonProject();
     const target = path.join(outside, 'api');
     await buildSite({ ...(await loadConfig(copy)), outDir: target }, copy);
     expect(fs.existsSync(path.join(target, 'index.html'))).toBe(true);

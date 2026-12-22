@@ -70,9 +70,10 @@ export const refused = (promise: Promise<unknown>): Promise<boolean> =>
   );
 
 /** The client, brand folder and blazon program that a file's tests share: one server for the file, started in its `beforeAll`. */
-export async function startShared() {
+/** `project` writes the brand served: the neutral starter, or `blazonProject` for a test that reads blazon's own colours and fonts. */
+export async function startShared(project: () => Promise<string> = starterProject) {
   const { Client, InMemoryTransport } = await import('@modelcontextprotocol/client');
-  const brand = await starterProject();
+  const brand = await project();
   const bin = blazonFromSource();
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const createServer = await loadServer();

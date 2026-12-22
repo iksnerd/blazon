@@ -212,7 +212,7 @@ function mcp(value: unknown): { kept: McpSettings | undefined; mistakes: Mistake
   return { kept, mistakes };
 }
 
-const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion', 'breadcrumb', 'linkStyle', 'searchPlaceholder'];
+const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion', 'breadcrumb', 'linkStyle', 'searchPlaceholder', 'technicalMarks', 'overview'];
 export const SEARCH_PLACEHOLDER_MAX = 40;
 
 /** The valid fields of `viewer`, and one mistake for each that is not: a wrong field is left out, so the viewer keeps its default for it. */
@@ -247,6 +247,12 @@ function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
     } else if (field === 'searchPlaceholder') {
       if (isText(entry) && entry.trim().length <= SEARCH_PLACEHOLDER_MAX) kept.searchPlaceholder = entry.trim();
       else wrong(field, `must be text of 1 to ${SEARCH_PLACEHOLDER_MAX} characters`);
+    } else if (field === 'technicalMarks') {
+      if (typeof entry === 'boolean') kept.technicalMarks = entry;
+      else wrong(field, 'must be true or false');
+    } else if (field === 'overview') {
+      if (typeof entry === 'boolean') kept.overview = entry;
+      else wrong(field, 'must be true or false');
     } else {
       wrong(field, `is not a known field; known: ${VIEWER_FIELDS.join(', ')}`);
     }

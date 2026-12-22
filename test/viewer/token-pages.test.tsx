@@ -212,13 +212,14 @@ describe('typography', () => {
     expect(link.getAttribute('title')).toBe('https://openfontlicense.org/');
   });
 
-  it('lists the font scale in a table: a sample set in the style, its spec as badges, its token', () => {
+  it('lists the font scale in a table: a sample set in the style that wraps, its spec as badges, its token', () => {
     open('#tokens/typography');
     const row = main().getByText('type.h1').closest('tr') as HTMLElement;
     const cells = within(row).getAllByRole('cell');
     expect(cells).toHaveLength(3);
     const sample = cells[0]!.firstElementChild as HTMLElement;
-    expect(sample.className).toContain('truncate');
+    expect(sample.className).not.toContain('truncate');
+    expect(sample.style.fontSize).toBe('64px');
     expect(sample.style.fontFamily).not.toBe('');
     expect([...cells[1]!.querySelectorAll('[data-slot="badge"]')].map((b) => b.textContent)).toEqual(expect.arrayContaining(['Inter', 'Semibold', '64/72px']));
     expect(within(row).getByRole('button', { name: 'Copy type-h1' })).toBeTruthy();

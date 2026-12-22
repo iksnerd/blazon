@@ -668,6 +668,7 @@
           },
           "uniqueItems": true
         },
+        "context": { "type": "array", "items": { "type": "string", "pattern": "^[^=]+=.+$" }, "minItems": 1, "uniqueItems": true },
         "markdown": {
           "type": "string"
         },
@@ -708,6 +709,7 @@
     "assetMeta": {
       "type": "object",
       "properties": {
+        "context": { "type": "array", "items": { "type": "string", "pattern": "^[^=]+=.+$" }, "minItems": 1, "uniqueItems": true },
         "title": {
           "type": "string",
           "minLength": 1

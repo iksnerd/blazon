@@ -149,7 +149,7 @@ export function SectionIndex() {
             orientation="vertical"
             className="hidden xl:absolute xl:top-10 xl:right-[clamp(24px,5vw,72px)] xl:block xl:max-h-[calc(100vh-8rem)] xl:w-56 xl:overflow-y-auto"
           >
-            <p className="pb-3 pl-3 text-xs font-semibold tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">On this page</p>
+            <p className="pb-3 pl-3 text-xs font-semibold tracking-[var(--blazon-label-tracking,0)] text-muted-foreground marks:uppercase">On this page</p>
             <Tabs.List className="relative flex flex-col">
               {/* The column's mark: one bar for the whole list, which motion-c.css slides to the marked tab, in place of a rule on each tab.
                   Base UI measures the tab's offsets and writes them as variables. */}

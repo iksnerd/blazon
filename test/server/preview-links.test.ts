@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { describe, it, expect } from 'vitest';
 import { runPreview } from '../../src/cli/commands/preview.js';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `blazon preview` serves a built folder that may come from anywhere (a repository can ship its dist/). A link in it that leaves the folder
 // is not a file of the site.
@@ -13,7 +13,7 @@ const CANARY = 'CANARY_PREVIEW_7c1e';
 
 describe('blazon preview and links out of the built site', () => {
   it('serves the site and refuses a file or a folder that is a link out', async () => {
-    const project = await starterProject();
+    const project = await blazonProject();
     const outside = tempDir('blazon-outside-');
     fs.writeFileSync(path.join(outside, 'secret.txt'), CANARY);
     const site = path.join(project, 'dist/site');

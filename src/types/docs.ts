@@ -74,6 +74,8 @@ export interface DocItem {
   meta: DocFrontmatter;
   /** The standard sections the page holds, from `section:` in the front matter; once each, standard ids only */
   sections: SectionId[];
+  /** The resolver contexts the page belongs to, as `modifier=name`; absent means every context */
+  context?: string[];
   /** Raw markdown content without frontmatter */
   markdown: string;
   /** Compiled HTML content */

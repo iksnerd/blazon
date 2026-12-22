@@ -8,7 +8,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { CHROME } from '../../support/chrome';
 
 // The print book sets code in the brand's `mono` font role. The viewer's own stylesheet falls back to Menlo, and an older
@@ -27,7 +27,7 @@ let embeddedFonts = '';
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.writeFileSync(path.join(root, 'docs/09-code.md'), '---\ntitle: Code\nsection: overview\norder: 9\n---\n\n## Example\n\nRun it:\n\n```sh\nacme build --out dist\n```\n');
   const dir = tempDir('blazon-mono-');
   const site = path.join(dir, 'site');

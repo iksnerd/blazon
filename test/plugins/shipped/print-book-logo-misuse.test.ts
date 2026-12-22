@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The logo misuse figures, printed in a real browser (the jsdom tests measure every block as 0px high): nine figures
@@ -26,7 +26,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const logos = path.join(root, 'assets/logos');
   fs.writeFileSync(path.join(logos, 'acme-misuse.svg'), svg);
   fs.writeFileSync(

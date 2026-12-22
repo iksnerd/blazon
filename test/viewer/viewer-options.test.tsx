@@ -219,3 +219,33 @@ describe('viewer.motion', () => {
     expect(document.documentElement.dataset.motion).toBe('full');
   });
 });
+
+describe('viewer.technicalMarks', () => {
+  it('leaves the house style off unless the brand asks for it', () => {
+    openViewer('#tokens/colors');
+    expect(document.documentElement.hasAttribute('data-technical-marks')).toBe(false);
+    cleanup();
+    openViewer('#tokens/colors', { technicalMarks: true });
+    expect(document.documentElement.hasAttribute('data-technical-marks')).toBe(true);
+  });
+});
+
+describe('a group of pages named like a built-in one', () => {
+  it('is one group in the sidebar, holding its pages and the built-in links', () => {
+    const doc = { slug: 'kit', filePath: 'docs/kit.md', title: 'Kit', order: 99, meta: { group: 'Assets' }, sections: [], markdown: '', html: '' };
+    openViewerAt('#tokens/colors', { ...data, docs: [...data.docs, doc] });
+    const nav = within(screen.getByRole('navigation', { name: 'Brand book' }));
+    expect(nav.getAllByRole('button', { name: /Assets$/ })).toHaveLength(1);
+    const group = nav.getByRole('button', { name: /Assets$/ }).closest('[data-sidebar="group"]') as HTMLElement;
+    expect(within(group).getByRole('link', { name: 'Kit' })).toBeTruthy();
+    expect(within(group).getByRole('link', { name: /Logos/ })).toBeTruthy();
+  });
+
+  it('tells an asset link from a page with the same title', () => {
+    const doc = { slug: 'marks', filePath: 'docs/marks.md', title: 'Logos', order: 99, meta: { group: 'Assets' }, sections: [], markdown: '', html: '' };
+    openViewerAt('#tokens/colors', { ...data, docs: [...data.docs, doc] });
+    const nav = within(screen.getByRole('navigation', { name: 'Brand book' }));
+    expect(nav.getByRole('link', { name: 'Logos' }).getAttribute('href')).toBe('#doc/marks');
+    expect(nav.getByRole('link', { name: /^Logos files/ }).getAttribute('href')).toBe('#assets/logos');
+  });
+});

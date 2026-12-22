@@ -114,8 +114,8 @@
     }
   ],
   "checks": {
-    "total": 78,
-    "error": 47,
+    "total": 79,
+    "error": 48,
     "warning": 23,
     "info": 8
   },

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { initStarter } from '../../support/init-project';
+import { initBlazon } from '../../support/init-project';
 import { compileBlazonData } from '../../../src/core/index.js';
 import { DevChecks } from '../../../src/plugins/roles/dev.js';
 import { LOCK_FILE, recordPin } from '../../../src/plugins/pins/lock.js';
@@ -26,7 +26,7 @@ const lines = (file: string): string[] => (fs.existsSync(file) ? fs.readFileSync
 /** The starter project with the plugins installed, and its compiled data. */
 async function project(plugins: Parameters<typeof install>[0]): Promise<{ installed: Installed; data: BlazonData }> {
   const installed = install(plugins);
-  await initStarter(installed.cwd);
+  await initBlazon(installed.cwd);
   return { installed, data: await compileBlazonData(installed.config, installed.cwd) };
 }
 const clock = () => {

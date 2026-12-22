@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { approveTempDirs, tempDir } from '../support/project';
-import { initStarter } from '../support/init-project';
+import { initBlazon } from '../support/init-project';
 import { DEFAULT_CONFIG } from '../../src/core/config/index.js';
 import { buildSite } from '../../src/builder/site-builder.js';
 import { startDevServer } from '../../src/server/dev-server.js';
@@ -82,7 +82,7 @@ describe('dev server: a category folder outside assets/', () => {
 describe('buildSite: a category folder outside assets/', () => {
   it('copies its images to brand-assets/<key>/ with the folders under them, and only images', async () => {
     const { project } = fixture();
-    await initStarter(project);
+    await initBlazon(project);
     const { siteOutDir } = await buildSite({ ...(await loadConfig(project)), assets: { illustrations: { dir: '../shared' } } }, project);
 
     const copied = path.join(siteOutDir, 'brand-assets/illustrations');

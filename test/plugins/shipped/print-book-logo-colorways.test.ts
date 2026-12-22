@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The logo colorway figures, printed in a real browser: each colorway is a whole figure with its name and its result in words, on a slide.
@@ -24,7 +24,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const logos = path.join(root, 'assets/logos');
   fs.writeFileSync(path.join(logos, 'acme-dark.svg'), svg('#1E1F21'));
   fs.writeFileSync(path.join(logos, 'acme-light.svg'), svg('#F2F0EB'));

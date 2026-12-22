@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The logo contrast grid, printed in a real browser: eight background tokens, two configured logos and four more that
@@ -28,7 +28,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const logos = path.join(root, 'assets/logos');
   // The configured pair: a blue logo for light backgrounds and a white one for dark, each declaring its ink
   fs.writeFileSync(path.join(logos, 'blazon-graphite.svg'), svg('#3f73f8'));

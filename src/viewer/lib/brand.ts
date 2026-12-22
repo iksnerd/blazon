@@ -1,5 +1,5 @@
 import type { Asset, AssetRules, DocItem, Finding, BlazonData, GroupMeta, ThemeRole, TokenItem } from '../../types/index.js';
-import { blackContrast, whiteContrast } from './theme/color';
+import { brandPalette, isDarkBackground } from '../../core/palette.js';
 import { humanize, parentOf } from './tokens/format';
 import { logoDenialUnder } from '../../core/checker/logo-rules.js';
 import { paintContrast } from '../../core/checker/contrast.js';
@@ -106,6 +106,8 @@ export function assetKind(data: BlazonData, asset: Asset): CategoryKind | undefi
   return category ? categoryKind(category) : undefined;
 }
 
+export { isDarkBackground };
+
 /** The logo variant for a background, per primary usage: dark artwork on light, light artwork on dark. */
 export function logoFor(data: BlazonData, background: 'light' | 'dark'): string | undefined {
   if (!data.logo) return undefined;
@@ -114,14 +116,18 @@ export function logoFor(data: BlazonData, background: 'light' | 'dark'): string 
 
 /**
  * Whether the page the reader sees is dark: the `background` theme role as the chosen contexts resolve it, judged by `logoVariantFor`, the rule
- * `blazon check` holds the logo to in every context. The mode answers when the brand maps no background, and in dark mode without a `theme` modifier, where the viewer's own dark
- * palette paints the page and the brand's background does not describe it.
+ * `blazon check` holds the logo to in every context. In dark mode without a `theme` modifier a light brand's page is painted from its
+ * inverse, so that is judged; a dark-first brand keeps its own page. The mode answers when the brand says nothing of its page.
  */
 export function isDarkPage(view: BlazonData, mode: Mode): boolean {
-  const { background } = view.theme;
-  if (!background || (mode === 'dark' && modeModifier(view) === undefined)) return mode === 'dark';
-  return logoVariantFor(view.theme) === 'onDark';
+  const { roles, isDarkFirst } = brandPalette(view.theme);
+  if (!roles.background) return mode === 'dark';
+  if (isInverted(view, mode, isDarkFirst)) return logoVariantFor({ background: roles.inverse, text: roles.inverseText }) === 'onDark';
+  return logoVariantFor(view.theme.background ? view.theme : roles) === 'onDark';
 }
+
+/** Whether index.css paints the page from the brand's inverse pair: dark mode, for a light brand with no dark theme of its own. */
+const isInverted = (view: BlazonData, mode: Mode, isDarkFirst: boolean): boolean => mode === 'dark' && !isDarkFirst && modeModifier(view) === undefined;
 
 /**
  * The logo variant for the page the reader sees, from `view`, the brand as the chosen contexts resolve it. A brand with one variant keeps the
@@ -130,6 +136,24 @@ export function isDarkPage(view: BlazonData, mode: Mode): boolean {
 export function logoForPage(view: BlazonData, mode: Mode): string | undefined {
   const hasBoth = view.logo?.onLight !== undefined && view.logo.onDark !== undefined;
   return logoFor(view, hasBoth && isDarkPage(view, mode) ? 'dark' : hasBoth ? 'light' : mode);
+}
+
+/** The plate a logo is set on where the page would hide it: the neutral ground its variant is drawn for. */
+export const LOGO_PLATES = { light: 'rounded-md bg-white p-1', dark: 'rounded-md bg-black p-1' } as const;
+
+/**
+ * The logo to show on the page, and the plate under it if it needs one. A brand with both variants has `logoForPage`'s. A brand with one
+ * keeps it in both modes: on a plate where the page is not the ground it is drawn for and its own colors are not all seen there (or cannot be read).
+ */
+export function pageLogo(view: BlazonData, mode: Mode): { src?: string; plate?: keyof typeof LOGO_PLATES } {
+  const { onLight, onDark } = view.logo ?? {};
+  if (onLight !== undefined && onDark !== undefined) return { src: logoForPage(view, mode) };
+  const src = onLight ?? onDark;
+  if (src === undefined || isDarkPage(view, mode) === (onDark !== undefined)) return { src, plate: undefined };
+  const { roles, isDarkFirst } = brandPalette(view.theme);
+  const page = isInverted(view, mode, isDarkFirst) ? roles.inverse : roles.background;
+  const isSeen = paintedColors(src).length > 0 && logoReadsOn(src, page ?? (mode === 'dark' ? '#000' : '#fff'));
+  return { src, plate: isSeen ? undefined : onDark !== undefined ? 'dark' : 'light' };
 }
 
 /** The token that fills a theme role (`background`, `inverse`, `accent`), when the brand maps it. */
@@ -201,7 +225,10 @@ export function logoOn(data: BlazonData, paint: string | undefined, dark: boolea
   if (paint === undefined) return picked;
   const input = { background, ratioOn: (ink: string) => paintContrast(ink, paint), files: viewerFiles(data) };
   // A plain configured file is chosen by `dark`, an input core does not have; only an inked logo is judged by ratio
-  const chosen = selectInkedLogo(data, input).winner?.file;
+  // A logo scoped to the chosen context (`scopeData` has taken out the others) is preferred over one that is everywhere
+  const own = data.assets.logos.filter((a) => a.meta?.context);
+  const scoped = own.length > 0 ? selectInkedLogo({ ...data, assets: { ...data.assets, logos: own } }, input).winner?.file : undefined;
+  const chosen = scoped ?? selectInkedLogo(data, input).winner?.file;
   return chosen ?? picked;
 }
 
@@ -219,21 +246,6 @@ export function logoReadsOn(src: string, paint: string): boolean {
  */
 export function isDarkPaint(data: BlazonData, paint: string, background?: TokenItem): boolean {
   return darkSurfaceOn(data, { background, ratioOn: (ink) => paintContrast(ink, paint) });
-}
-
-/**
- * Whether a theme background is dark, judged first by the text color the brand pairs with it (light
- * text means a dark background), then by white reaching graphic contrast (3:1) on the background itself.
- * A role the brand does not map is the viewer's default, which is dark for the accent and the inverse.
- */
-export function isDarkBackground(background: string | undefined, ink: string | undefined): boolean {
-  if (ink) {
-    const onWhite = blackContrast(ink);
-    const onBlack = whiteContrast(ink);
-    if (onWhite !== undefined && onBlack !== undefined) return onWhite > onBlack;
-  }
-  const white = background ? whiteContrast(background) : undefined;
-  return white === undefined ? true : white >= 3;
 }
 
 /** The findings on a token, plus a `review-pending` on a group above it: a flagged group is listed once on the Review page, and its tokens still show the flag. */

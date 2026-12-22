@@ -5,6 +5,7 @@ import { copyStarter, ensureBuildIgnored, getTemplateDir } from '../../core/star
 import { applyFromSite, savedSite, webSite, type FromSiteResult, type FromSiteSummary, type SiteInput, type SitePage } from '../../core/init/from-site/index.js';
 import { applyAnswers, parseColor, parseDescription, parseFont, parseLogo, parseLogoLockup, parseName, type Answers } from '../../core/init/answers.js';
 import { readJson, writeJson } from '../../core/init/vocabulary.js';
+import { addMobileSurface, parseSurfaces } from '../../core/init/surfaces.js';
 import { clackPrompter, PromptCancelled, type Prompter } from '../../core/init/prompts.js';
 import { runGuided, type Plan } from '../init-flow.js';
 import { lookFor, type Look } from '../init-ui.js';
@@ -20,10 +21,7 @@ const SKILL_LINE =
 const faviconLine = (sidecar: string): string =>
   `If this file is only the symbol, add "lockup": "mark" to ${sidecar} (or pass --logo-lockup mark); blazon.favicons needs it, and its entry in blazon.json needs \`env\` (copy it from manual chapter 14)`;
 
-/** The starter's copy plugin checks pages against blazon's word rules, which are not the brand's */
-const COPY_LINE = "blazon.copy checks pages against blazon's word rules: set its options in blazon.json to the brand's own, or remove it";
-
-/** The end-of-run summary of a site read: what was taken and from where, then what is still blazon's and the file to replace. */
+/** The end-of-run summary of a site read: what was taken and from where, then what is still the starter's and the file to replace. */
 function summaryLines(summary: FromSiteSummary): { took: string[]; starter: string[] } {
   return {
     took: summary.took.map((l) => `${l.what}: ${l.detail}`),
@@ -79,11 +77,10 @@ function brandTitle(dir: string): string {
     .basename(dir)
     .split(/[-_\s]+/)
     .filter(Boolean);
-  const named = words.length > 0;
   while (words.length > 0 && TITLE_SUFFIX.test(words[words.length - 1]!)) words = words.slice(0, -1);
   const name = words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   // A folder that is only "brand" says nothing more than the title does
-  return name ? `${name} Brand Book` : named ? 'Brand Book' : 'Blazon Brand Book';
+  return name ? `${name} Brand Book` : 'Brand Book';
 }
 
 export interface InitOptions {
@@ -103,6 +100,8 @@ export interface InitOptions {
   logo?: string;
   /** The lockup to write into the logo's sidecar: horizontal, stacked, mark or wordmark */
   logoLockup?: string;
+  /** The product's surfaces, comma separated: `web,mobile` adds a `surface` modifier with a mobile override file */
+  surfaces?: string;
   /** Copy only what the smallest brand needs: four token files, the logo and the config, with no pages, fonts, dark theme or agent guide */
   minimal?: boolean;
   /** Start `blazon dev` in the folder when init is done */
@@ -180,6 +179,22 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
     options.failure?.({ code: 'invalid-option-value', message });
     return 2;
   }
+  let hasMobile = false;
+  if (options.surfaces !== undefined) {
+    const parsed = parseSurfaces(String(options.surfaces));
+    const refusal =
+      'hint' in parsed
+        ? { code: 'invalid-option-value' as const, message: `--surfaces: ${parsed.hint}` }
+        : options.minimal
+          ? { code: 'conflicting-options' as const, message: '--surfaces needs the resolver document, which --minimal leaves out: give one of them' }
+          : undefined;
+    if (refusal) {
+      console.error(pc.red(`blazon init: ${refusal.message}`));
+      options.failure?.(refusal);
+      return 2;
+    }
+    hasMobile = 'value' in parsed && parsed.value;
+  }
   const answers: Answers = {};
   for (const [flag, key, parse] of FLAGS) {
     const given = options[key];
@@ -211,7 +226,9 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   if (!fs.existsSync(templateDir)) throw new Error(`Template directory not found at ${templateDir}`);
 
   const tty = options.tty ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
-  const givenAny = [options.from, options.fromDir, options.name, options.description, options.color, options.font, options.logo, options.logoLockup].some((v) => v !== undefined);
+  const givenAny = [options.from, options.fromDir, options.name, options.description, options.color, options.font, options.logo, options.logoLockup, options.surfaces].some(
+    (v) => v !== undefined,
+  );
   const guided = tty && !givenAny && !options.yes && options.input !== false;
   const prompter = guided ? (options.prompter ?? clackPrompter()) : undefined;
   const look = options.look ?? lookFor(process.env, tty);
@@ -237,18 +254,17 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   // A new config is named after the project folder: "acme-brand" -> "Acme Brand Book".
   if (!hadConfig && fs.existsSync(configPath)) {
     const config = readJson(configPath);
-    // The description is blazon's own: a new book says what it is until its owner writes it
-    writeJson(configPath, { ...config, title: brandTitle(destDir), description: 'Brand guidelines, built from design tokens' });
+    writeJson(configPath, { ...config, title: brandTitle(destDir) });
   }
 
   // One line for each top-level folder and file init wrote, built from what was written so the list cannot fall behind the starter
   const created_lines = topLevelLines(written, ignored.added);
   const updated_lines = ignored.status === 'updated' ? [`.gitignore (added ${ignored.added.join(', ')})`] : [];
 
-  let plan: Plan = { answers };
+  let plan: Plan = { answers, hasMobile };
   if (prompter) {
     try {
-      plan = await runGuided({ prompter, look, dir: destDir, kept: kept.length, network: options.network });
+      plan = await runGuided({ prompter, look, dir: destDir, kept: kept.length, network: options.network, canAddSurfaces: !options.minimal });
     } catch (err) {
       if (err instanceof PromptCancelled) {
         prompter.cancel('Stopped. The starter was copied as it is, and nothing else was changed.');
@@ -286,7 +302,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
           for (const line of lines.took) console.log(`  ${pc.green('✔')} ${line}`);
         }
         if (lines.starter.length > 0) {
-          console.log(pc.bold("\nStill blazon's, replace these:"));
+          console.log(pc.bold("\nStill the starter's, replace these:"));
           for (const line of lines.starter) console.log(`  ${pc.yellow('!')} ${line}`);
         }
         console.log(pc.dim('\n  All of it is marked needs-review: it is a starting point, so confirm it with the brand owner.\n'));
@@ -312,6 +328,11 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   let applied: ReturnType<typeof applyAnswers>;
   try {
     applied = applyAnswers(destDir, plan.answers, created);
+    if (plan.hasMobile) {
+      const surfaces = addMobileSurface(destDir, created);
+      applied.set.push(...surfaces.set);
+      applied.hints.push(...surfaces.hints);
+    }
   } catch (err) {
     spin?.error('Could not write the brand book');
     throw err;
@@ -324,29 +345,31 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   // A minimal book has no pages and no agent guide, so its steps name neither
   const onDisk = written.filter((file) => fs.existsSync(path.join(destDir, file)));
   const inFolder = (folder: string): number => onDisk.filter((file) => file.startsWith(`${folder}/`)).length;
-  const starterLine = `The ${plural(inFolder('docs'), 'page', 'pages')} in ${em(inDir(dir, 'docs/'))} and ${plural(inFolder('assets'), 'file', 'files')} in ${em(inDir(dir, 'assets/'))} are blazon's sample text and artwork: replace or delete each one (blazon check lists them as starter-file-unchanged)`;
+  // A logo of one's own replaces every placeholder file in assets/, and there is then nothing there to name
+  const assetCount = inFolder('assets');
+  const assetsPart = assetCount === 0 ? '' : ` and ${plural(assetCount, 'file', 'files')} in ${em(inDir(dir, 'assets/'))}`;
+  const starterLine = `The ${plural(inFolder('docs'), 'page', 'pages')} in ${em(inDir(dir, 'docs/'))}${assetsPart} are placeholders: replace or delete each one (blazon check lists them as starter-file-unchanged)`;
   const nextSteps = options.minimal
     ? [
         `Run ${em(blazonCommand('dev', dir))} to see the book`,
-        `Replace blazon's logo in ${em(inDir(dir, 'assets/logos/'))}`,
+        `Replace the placeholder logo in ${em(inDir(dir, 'assets/logos/'))}`,
         `Run ${em(blazonCommand('check', dir))} to see what is left`,
         `Run ${em(blazonCommand('build', dir))}, then ${em(blazonCommand('preview', dir))} to open the built site: it must be served, a double-clicked index.html shows nothing`,
       ]
     : [
         `Run ${em(blazonCommand('dev', dir))} to see the book`,
-        `Replace blazon's artwork in ${em(inDir(dir, 'assets/'))} and the text in ${em(inDir(dir, 'docs/'))}`,
+        `Replace the placeholder artwork in ${em(inDir(dir, 'assets/'))} and the text in ${em(inDir(dir, 'docs/'))}`,
         `Run ${em(blazonCommand('check', dir))} to see what is left`,
         `Point a coding agent at ${em(inDir(dir, 'AGENTS.md'))}: it is the guide for editing this brand`,
         starterLine,
-        COPY_LINE,
         `Run ${em(blazonCommand('build', dir))}, then ${em(blazonCommand('preview', dir))} to open the built site: it must be served, a double-clicked index.html shows nothing`,
       ];
-  // A site that gave no logo leaves blazon's own: say what to do, since blazon check warns about it
+  // A site that gave no logo leaves the placeholder: say what to do, since blazon check warns about it
   if (site && !site.written.some((file) => file.startsWith('assets/logos/')))
     nextSteps.splice(
       1,
       0,
-      `Add your logo: the book still shows blazon's own. Put it in ${em(inDir(dir, 'assets/logos/'))} and point ${em('logo')} in ${em(inDir(dir, 'blazon.json'))} at it`,
+      `Add your logo: the book still shows the placeholder. Put it in ${em(inDir(dir, 'assets/logos/'))} and point ${em('logo')} in ${em(inDir(dir, 'blazon.json'))} at it`,
     );
   if (site) nextSteps.push(SKILL_LINE);
   const sidecar = applied.files.find((file) => /^assets\/logos\/[^/]+\.json$/.test(file));
@@ -354,7 +377,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
   // The colors step says what is already done: --color set the primary, a site wrote the palette
   const colors = em(inDir(dir, 'tokens/colors.json'));
   const colorStep = applied.set.some((item) => item.startsWith('primary color'))
-    ? `Finish the palette in ${colors}: the primary color is set, the rest is still blazon's`
+    ? `Finish the palette in ${colors}: the primary color is set, the rest is still the starter's`
     : site?.written.includes('tokens/colors.json')
       ? `Confirm the colors read from the site in ${colors} with the brand owner`
       : `Edit ${colors} with your colors`;
@@ -364,7 +387,7 @@ export async function runInit(targetDir: string = '.', options: InitOptions = {}
       wrote.push(`Read from ${fromLabel}: ${site.written.length} files written, ${site.removed.length} starter files removed`, ...site.missing.map((m) => `Not found: ${m}`));
     if (site) {
       const lines = summaryLines(site.summary);
-      wrote.push(...lines.took.map((l) => `Taken from the site: ${l}`), ...lines.starter.map((l) => `Still blazon's: ${l}`));
+      wrote.push(...lines.took.map((l) => `Taken from the site: ${l}`), ...lines.starter.map((l) => `Still the starter's: ${l}`));
     }
     for (const item of applied.set) wrote.push(`Set ${item}`);
     wrote.push(...applied.hints.map((h) => `Note: ${h}`));

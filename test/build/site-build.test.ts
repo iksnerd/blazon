@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig } from '../../src/core/config/index.js';
 import { buildSite } from '../../src/builder/site-builder.js';
 
@@ -10,7 +10,7 @@ describe('blazon build with the prebuilt viewer', () => {
 
   // test/support/global-setup.ts has compiled the viewer into dist/ui
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   it('writes the viewer, the brand book data and the brand assets', async () => {

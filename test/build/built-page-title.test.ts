@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { buildSite } from '../../src/builder/site-builder.js';
 import { loadConfig } from '../../src/core/config/index.js';
 
@@ -12,7 +12,7 @@ describe('a built site names itself', () => {
   let project: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   const pageOf = async (title: string, description?: string) => {

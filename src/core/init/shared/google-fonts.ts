@@ -1,6 +1,6 @@
 // The Google Fonts stylesheets blazon knows how to link, shared by `blazon init` and what it reads from a site.
 
-/** The families a built-in stylesheet link is written for. Any other family needs its stylesheet added by hand. */
+/** The families blazon knows the spelling and weights of. A site's font gets a link only when it is one; a family the user names gets one anyway. */
 export const GOOGLE_FAMILIES = [
   'Inter',
   'Roboto',
@@ -31,10 +31,21 @@ const STATIC_WEIGHTS: Record<string, number[]> = {
   Lato: [100, 300, 400, 700, 900],
 };
 
-/** The link for a family blazon knows; `weights` are the ones the brand's tokens use, asked for besides 400 to 700. A weight a static family lacks becomes its nearest one. */
+const knownFamily = (family: string): string | undefined => GOOGLE_FAMILIES.find((f) => f.toLowerCase() === family.toLowerCase());
+
+export const isKnownGoogleFamily = (family: string): boolean => knownFamily(family) !== undefined;
+
+/** The link for a family blazon knows, else undefined: a site's own font may not be on Google Fonts. */
 export function googleFontsUrl(family: string, weights: number[] = []): string | undefined {
-  const known = GOOGLE_FAMILIES.find((f) => f.toLowerCase() === family.toLowerCase());
-  if (!known) return undefined;
+  return isKnownGoogleFamily(family) ? anyGoogleFontsUrl(family, weights) : undefined;
+}
+
+/**
+ * The link for a family the user names; `weights` are the ones the brand's tokens use, asked for besides 400 to 700. A weight a known static
+ * family lacks becomes its nearest one. Google Fonts names are case-sensitive, so an unknown one gets a capital on each word.
+ */
+export function anyGoogleFontsUrl(family: string, weights: number[] = []): string {
+  const known = knownFamily(family) ?? family.replace(/(^| )[a-z]/g, (start) => start.toUpperCase());
   const offered = STATIC_WEIGHTS[known];
   const nearest = (w: number): number => (offered ? offered.reduce((a, b) => (Math.abs(b - w) < Math.abs(a - w) ? b : a)) : w);
   const asked = [...new Set([...DEFAULT_WEIGHTS, ...weights].map(nearest))].sort((a, b) => a - b);

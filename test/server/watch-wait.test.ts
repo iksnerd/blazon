@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ViteDevServer } from 'vite';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig } from '../../src/core/config/index.js';
 import { createBlazonVitePlugin } from '../../src/server/plugin.js';
 
@@ -37,7 +37,7 @@ function fakeWatcher() {
 describe('the dev server waits for a moved folder to be watched', () => {
   it('sends the update only once the watcher reports the new folder', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const project = await starterProject();
+    const project = await blazonProject();
     const extras = path.join(project, 'extras');
     fs.mkdirSync(extras);
 

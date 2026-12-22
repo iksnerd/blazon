@@ -6,7 +6,7 @@ import { spawnSync } from '../support/spawn';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { shippedPluginNames } from '../support/starter-facts';
 
 // A plugin named in the config that blazon cannot find: the message says which plugin it thinks was meant.
@@ -20,7 +20,7 @@ const blazon = (...args: string[]) =>
   });
 
 async function projectWithPlugin(name: string): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.writeFileSync(path.join(root, 'blazon.json'), `${JSON.stringify({ title: 'T', plugins: [{ name }] })}\n`);
   return root;
 }
@@ -43,7 +43,7 @@ describe('a plugin name that matches nothing', () => {
 
 describe('plugins: ["nope"] in the config', () => {
   it('says each entry is an object, lists the shipped plugins, and offers the near one', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, 'blazon.json'), '{"title": "T", "plugins": ["blazon.favicns"]}\n');
     const ran = blazon('check', root, '--json');
     expect(ran.status, ran.stdout + ran.stderr).toBe(1);

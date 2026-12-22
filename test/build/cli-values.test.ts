@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The value of an option is the text typed. An empty one is a mistake (an unset variable in a script), and a number-looking one
 // is still text: the parser turned both into numbers, so `--name ""` became the title "0".
@@ -48,7 +48,7 @@ describe('an option value that looks like a number', () => {
 
 describe('blazon preview with nothing built', () => {
   it('exits 2 and says to build first, instead of serving an empty folder', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const ran = blazon('preview', root, '--port=3978');
     expect(ran.status, ran.stdout + ran.stderr).toBe(2);
     expect(ran.stderr.split('\n').slice(0, 2)).toEqual([`blazon preview: no built site at "${path.join(root, 'dist', 'site')}"`, `  Run blazon build ${root} first.`]);

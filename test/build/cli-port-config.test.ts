@@ -4,7 +4,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The port of `blazon dev` and `blazon preview` is the `port` in blazon.json, else 3000, and `-p` wins over both. The option
 // once carried a default of 3000 of its own, so a port passed on the command line always won and the config's was never read.
@@ -45,7 +45,7 @@ function listensOn(args: string[]): Promise<number | undefined> {
 
 /** A starter with a built page, so `preview` has something to serve, and `port` set in its config. */
 async function projectOnPort(port: number): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.mkdirSync(path.join(root, 'dist/site'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist/site/index.html'), '<!doctype html><title>x</title>');
   fs.writeFileSync(path.join(root, 'blazon.json'), `${JSON.stringify({ title: 'T', outDir: 'dist/site', port })}\n`);

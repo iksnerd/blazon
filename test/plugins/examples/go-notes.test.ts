@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { blazon, output } from '../../support/plugin-reference';
 
 // The third reference plugin, examples/plugins/acme.go-notes: a Go program built on the grovyx plugin SDK. It was written for the
@@ -37,7 +37,7 @@ beforeAll(() => {
 
 /** The starter with the built program copied in, pinned by the real command, and allowed in blazon.json. */
 async function projectWithPlugin(): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   const folder = path.join(root, 'plugins', NAME);
   fs.mkdirSync(folder, { recursive: true });
   fs.copyFileSync(built, path.join(folder, `blazon-${NAME}`));

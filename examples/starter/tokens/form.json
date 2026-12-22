@@ -1,0 +1,117 @@
+{
+  "radius": {
+    "$type": "dimension",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    },
+    "none": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "control": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$description": "Inputs and buttons"
+    }
+  },
+  "border": {
+    "$type": "border",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic"
+      }
+    },
+    "rule": {
+      "$value": {
+        "color": "{rule.default}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "hairline": {
+      "$value": {
+        "color": "{rule.quiet}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    },
+    "onSignal": {
+      "$value": {
+        "color": "{rule.onSignal}",
+        "width": {
+          "value": 1,
+          "unit": "px"
+        },
+        "style": "solid"
+      }
+    }
+  },
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "primitive"
+        }
+      },
+      "move": {
+        "$value": {
+          "value": 200,
+          "unit": "ms"
+        }
+      },
+      "fast": {
+        "$value": {
+          "value": 120,
+          "unit": "ms"
+        }
+      }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "primitive"
+        }
+      },
+      "standard": {
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "transition": {
+      "$type": "transition",
+      "$extensions": {
+        "dev.blazon": {
+          "tier": "semantic"
+        }
+      },
+      "default": {
+        "$value": {
+          "duration": "{motion.duration.move}",
+          "delay": {
+            "value": 0,
+            "unit": "ms"
+          },
+          "timingFunction": "{motion.easing.standard}"
+        }
+      }
+    }
+  }
+}

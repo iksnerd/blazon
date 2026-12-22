@@ -6,7 +6,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { MAX_TEXT } from '../../../src/core/operations/limits.js';
 import { OutputsError, describeOutputs } from '../../../src/core/read/index.js';
 import type { BlazonConfig } from '../../../src/types/index.js';
-import { starterProject } from '../../support/init-project.js';
+import { blazonProject } from '../../support/init-project.js';
 import { tempDir } from '../../support/project.js';
 
 // `describeOutputs` only reads what `blazon tokens` wrote: it lists the files, says whether an input of the brand is newer than each, and
@@ -26,7 +26,7 @@ const tokenFile = () =>
   );
 
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
   config = await loadConfig(root);
   await runTokens(root);
 }, 120_000);

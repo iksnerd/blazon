@@ -5,7 +5,7 @@ import type { LogoFiles } from './logo.js';
 import { readJson, writeJson } from '../tree.js';
 import { estimateClearSpace, LOGO_RULES_NOTE, STARTER_LOGOS, STARTER_LOGO_FILES } from '../../vocabulary.js';
 
-/** Blazon's own logo goes once the config points at the site's. The site's sidecar gets no number of blazon's mark: the clear space is a stand-in measured on the site's artwork, the minimum size is not carried. */
+/** The placeholder logo goes once the config points at the site's. The site's sidecar gets no number of the placeholder's: the clear space is a stand-in measured on the site's artwork, the minimum size is not carried. */
 export function removePlaceholderLogo(ctx: Ctx, logoFiles: LogoFiles, configLogo: boolean): void {
   const { destDir, created, result } = ctx;
   const siteLogo = logoFiles.single ?? logoFiles.onLight;
@@ -18,7 +18,7 @@ export function removePlaceholderLogo(ctx: Ctx, logoFiles: LogoFiles, configLogo
       const svg = file.toLowerCase().endsWith('.svg');
       sidecarData['clearSpace'] ??= estimateClearSpace({ svg, text: svg ? fs.readFileSync(path.join(destDir, file), 'utf-8') : undefined });
       sidecarData['description'] = `${String(sidecarData['description'])} ${LOGO_RULES_NOTE}`;
-      result.missing.push("the logo's minimum size, and a measured clear space: blazon's mark numbers were not carried to the site logo's sidecar");
+      result.missing.push("the logo's minimum size, and a measured clear space: the placeholder's numbers were not carried to the site logo's sidecar");
       writeJson(siteSidecar, sidecarData);
     }
     for (const name of STARTER_LOGO_FILES) {
@@ -26,7 +26,7 @@ export function removePlaceholderLogo(ctx: Ctx, logoFiles: LogoFiles, configLogo
         const old = `assets/logos/${name}.${ext}`;
         if (!created.has(old)) continue;
         fs.rmSync(path.join(destDir, old), { force: true });
-        result.removed.push(`${old} (blazon's own logo)`);
+        result.removed.push(`${old} (the placeholder logo)`);
       }
     }
   }

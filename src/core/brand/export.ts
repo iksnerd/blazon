@@ -103,6 +103,8 @@ export interface BrandExport {
     order: number;
     meta: Record<string, unknown>;
     sections: SectionId[];
+    /** The resolver contexts the page belongs to, as `modifier=name`; absent means every context */
+    context?: string[];
     markdown: string;
     directives: { name: string; args: string[] }[];
   }[];
@@ -215,6 +217,7 @@ export function buildBrandExport(data: BlazonData, config: BlazonConfig, cwd: st
       order: doc.order,
       meta: doc.meta,
       sections: doc.sections,
+      ...(doc.context && { context: doc.context }),
       markdown: doc.markdown,
       directives: directivesIn(doc.markdown).map(({ name, args }) => ({ name, args })),
     })),

@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { blazon } from '../support/blazon-src';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `list`, `get` and `can` with --tier, --theme, --pair and --no-verbose. Split from the read-command tests.
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
 }, 120_000);
 
 describe('blazon list, get and can: tier, theme, pairs and quiet', () => {

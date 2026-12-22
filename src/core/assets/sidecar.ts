@@ -20,6 +20,7 @@ import { CONTRAST_MINIMUM } from '../checker/contrast.js';
 import { isMisuseKind, unknownMisuseMessage } from '../logo/misuse.js';
 import { cleanReview, reviewProblem } from '../checker/review.js';
 import { isObject } from '../is-object.js';
+import { readContextScope } from '../context-scope.js';
 import { isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js';
 import { finding } from '../checker/catalogue.js';
 
@@ -48,6 +49,7 @@ const FIELDS = [
   'source',
   'review',
   'generated',
+  'context',
 ];
 /** The most characters (code points) an `alt` may hold */
 const ALT_MAX = 200;
@@ -372,6 +374,9 @@ export function readSidecar(
   if (errors.length > 0) return { problems: errors.map((message) => finding('asset-sidecar-invalid', { path: where, message })) };
 
   const problems: Finding[] = [];
+  const context = readContextScope(isObject(raw) ? raw.context : undefined, tokens && (tokens.modifiers ?? []));
+  if (context.scope) meta.context = context.scope;
+  problems.push(...context.errors.map((message) => finding('context-scope-invalid', { path: where, message })));
   if (unknownMisuse.length > 0) problems.push(finding('asset-misuse-unknown', { path: where, message: `misuse: ${unknownMisuseMessage(unknownMisuse)}` }));
   if (meta.review?.status === 'needs-review') {
     problems.push(finding('review-pending', { path: assetId, message: meta.review.note ?? 'Marked needs-review' }));

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compileBlazonData } from '../../../src/core/index.js';
 import { CHECKS } from '../../../src/core/checker/catalogue.js';
-import { starterProject } from '../../support/init-project.js';
+import { blazonProject } from '../../support/init-project.js';
 import { TEST_CONFIG, writeProject } from '../../support/helpers.js';
 
 // A context that leaves a default token out cannot take its custom property away in CSS: theme.css keeps the default's value there.
@@ -88,7 +88,7 @@ describe('context-css-unchanged', () => {
   });
 
   it('is not raised for the starter, which removes nothing', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     roots.push(root);
     expect(await notes(root)).toEqual([]);
   }, 120_000);

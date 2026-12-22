@@ -6,7 +6,7 @@ import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The `layout` option of blazon.print-book, in a real browser: `compact` (the default) squeezes pictures and sets the prose
@@ -30,7 +30,7 @@ let siteRoot = '';
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const out = tempDir('blazon-spacing-');
   await buildSite({ ...(await loadConfig(root)), outDir: out }, root, { allowErrors: true });
   siteRoot = out;

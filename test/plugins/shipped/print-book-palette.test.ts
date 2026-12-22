@@ -5,7 +5,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { writePalette } from '../../support/palette';
 import { SLIDE } from '../../support/print-slide';
 
@@ -25,7 +25,7 @@ let names: string[] = [];
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   names = writePalette(root, { count: 36, group: 'swatch', file: '16-palette.md', order: 16 });
   writePalette(root, { count: 8, group: 'few', file: '17-few.md', order: 17 });
   const out = tempDir('blazon-palette-');

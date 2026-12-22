@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from '../support/spawn';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // A person types the brand folder first (`blazon list acme`). The read commands take it last, so the folder is read as a group, path or token.
 // The parse stays as it is; the failure says what happened, in one extra line on standard error.
@@ -25,7 +25,7 @@ const blazonIn = (cwd: string, ...args: string[]) =>
 let outside: string; // a folder that is not a project, with the brand folder `acme` and a stray folder `stuff` inside it
 let inside: string; // a project, with another brand folder `acme` inside it
 beforeAll(async () => {
-  const starter = await starterProject();
+  const starter = await blazonProject();
   outside = tempDir('blazon-first-out-');
   fs.cpSync(starter, path.join(outside, 'acme'), { recursive: true });
   fs.mkdirSync(path.join(outside, 'stuff'));

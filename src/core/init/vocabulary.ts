@@ -1,17 +1,15 @@
 import fs from 'node:fs';
 import { contrast, GRAPHITE, labelOn, NEAR_BLACK, noInkNote, type LabelInk } from './palette.js';
 
-// The token names `blazon init` writes: the starter is blazon's own brand book, so they are blazon's (surface.*, text.*,
-// interactive.*, rule.*), the vocabulary `inferTheme` already reads. One signal color is the brand's action color:
+// The token names `blazon init` writes: the starter (`examples/starter/`) is a neutral placeholder brand with the vocabulary
+// `inferTheme` already reads (surface.*, text.*, interactive.*, rule.*). One signal color is the brand's action color:
 // `interactive.primary` aliases it, and `text.onSignal` is the ink on it. There is no hover state, secondary color,
 // accent or gradient in the starter, so init writes none.
 
 type Json = Record<string, unknown>;
 
-/** The starter's signal color, a primitive named for what blazon's was; init renames it once the brand has its own. */
-export const STARTER_SIGNAL = 'color.signal.orange';
+/** The starter's signal color. */
 export const SIGNAL = 'color.signal.primary';
-export const HAZARD = 'color.signal.hazard';
 
 export const isToken = (node: unknown): node is Json => typeof node === 'object' && node !== null && '$value' in node;
 
@@ -32,33 +30,15 @@ export function flagReview(token: Json, note: string): void {
 }
 
 /**
- * Gives the brand's own color to the signal primitive: it is renamed `color.signal.primary` (its aliases follow) and holds
- * `hex`. The ink on it, `text.onSignal`, becomes bone when graphite would not reach AA on the color and bone would; its
- * contrast pair then names the primary alone, because bone on hazard yellow would fail. Returns what the user still has to know.
+ * Gives the brand's own color to the signal primitive. The ink on it, `text.onSignal`, becomes bone when graphite would not
+ * reach AA on the color and bone would. Returns what the user still has to know.
  */
 export function setSignal(tree: Json, hex: string): { hints: string[]; label: LabelInk } {
-  const hints: string[] = [];
-  const colors = tree['color'] as Json | undefined;
-  const group = colors?.['signal'] as Json | undefined;
-  const old = group?.['orange'];
-  if (!group || !isToken(old)) throw new Error(`${STARTER_SIGNAL} is not in the tokens`);
-  // Rename keeping the group's order, then follow every alias to it
-  const renamed: Json = {};
-  for (const [key, value] of Object.entries(group)) renamed[key === 'orange' ? 'primary' : key] = value;
-  colors!['signal'] = renamed;
-  const moved = JSON.parse(JSON.stringify(tree).split(`{${STARTER_SIGNAL}}`).join(`{${SIGNAL}}`)) as Json;
-  for (const key of Object.keys(tree)) tree[key] = moved[key];
-  const primary = tokenAt(tree, SIGNAL)!;
+  const primary = tokenAt(tree, SIGNAL);
+  if (!primary) throw new Error(`${SIGNAL} is not in the tokens`);
   primary['$value'] = hex;
   primary['$description'] = 'Primary signal color';
-  const ink = setLabelInk(tree, hex, `{${SIGNAL}}`);
-  hints.push(...ink.hints);
-  const hazard = tokenAt(tree, HAZARD);
-  if (hazard) {
-    flagReview(hazard, "Still blazon's hazard yellow: it was not chosen to go with your primary. Set the brand's own, or remove it.");
-    hints.push(`${HAZARD} is still blazon's hazard yellow and is marked needs-review: set the brand's own or remove it`);
-  }
-  return { hints, label: ink.label };
+  return setLabelInk(tree, hex, `{${SIGNAL}}`);
 }
 
 /** The base token an extra ink is written as. White and black are not in the starter: they are added when a brand needs them. */
@@ -76,7 +56,7 @@ function baseInk(tree: Json, ink: 'white' | 'black'): string | undefined {
 }
 
 /**
- * Chooses the ink on a color: blazon's labels are graphite; bone when graphite fails AA on the brand's color and bone does
+ * Chooses the ink on a color: the starter's labels are graphite; bone when graphite fails AA on the brand's color and bone does
  * not; white or black, added as base tokens, when neither starter ink reaches AA and one of them does. `text.onSignal`
  * follows, and so does its contrast pair, which named every signal color (`{color.signal.*}`): it now names `ref` alone
  * (always with `pairAlways`, else only when the ink changed, because the new ink on hazard yellow would fail).
@@ -92,7 +72,7 @@ export function setLabelInk(tree: Json, hex: string, ref: string, pairAlways = f
       label = pick.ink;
       onSignal['$value'] = alias;
       onSignal['$description'] = `Labels on the brand color are ${pick.ink}`;
-      hints.push(`Labels on ${hex} are ${pick.ink}, because graphite is ${contrast(hex, GRAPHITE).toFixed(1)}:1 there; blazon's hazard yellow has no label pair now`);
+      hints.push(`Labels on ${hex} are ${pick.ink}, because graphite is ${contrast(hex, GRAPHITE).toFixed(1)}:1 there`);
     }
   }
   if (!pick.aa) hints.push(noInkNote(hex));
@@ -116,16 +96,16 @@ export function withFontStylesheets(fonts: unknown, urls: string[]): unknown[] {
   return [...urls, ...(Array.isArray(fonts) ? fonts.filter((entry) => typeof entry === 'object' && entry !== null) : [])];
 }
 
-/** The files of blazon's own logo, which a brand's logo replaces: the sidecar of the first holds the rules the starter has. */
-export const STARTER_LOGOS = ['blazon-graphite', 'blazon-bone'];
+/** The starter's placeholder logos on light and on dark, which a brand's logo replaces: the sidecar of the first holds the rules the starter has. */
+export const STARTER_LOGOS = ['placeholder-dark', 'placeholder-light'];
 
-/** Every logo asset the starter has: the two above and blazon's mark. A brand's own logo replaces all of them, and none stays behind under the brand's name. */
-export const STARTER_LOGO_FILES = [...STARTER_LOGOS, 'blazon-mark'];
+/** Every logo asset the starter has: the two above and the mark alone. A brand's own logo replaces all of them. */
+export const STARTER_LOGO_FILES = [...STARTER_LOGOS, 'placeholder-mark'];
 
 /**
- * A clear space for a logo that replaces blazon's mark: 0.3 of the artwork's height in px (the share blazon's own mark uses, measured on the
- * brand's file), or 16px when the file has no readable height (a raster). It is a stand-in, not a rule: the sidecar says so. Blazon's own
- * numbers are never carried, and the starter's logo page needs some clear space or minimum size in a sidecar to draw.
+ * A clear space for a logo that replaces the placeholder: 0.3 of the artwork's height in px, or 16px when the file has no readable height
+ * (a raster). It is a stand-in, not a rule: the sidecar says so. The placeholder's numbers are never carried, and the starter's logo page
+ * needs some clear space or minimum size in a sidecar to draw.
  */
 export function estimateClearSpace(file: { svg: boolean; text?: string }): { value: number; unit: 'px' } {
   const art = file.svg ? ((file.text ?? '').match(/<svg\b[^>]*>/i)?.[0] ?? '') : '';
@@ -133,5 +113,5 @@ export function estimateClearSpace(file: { svg: boolean; text?: string }): { val
   return { value: box && Number(box) > 0 ? Math.max(1, Math.round(Number(box) * 0.3 * 100) / 100) : 16, unit: 'px' };
 }
 
-/** What a sidecar says of the clear space and minimum size it holds in place of blazon's. */
+/** What a sidecar says of the clear space and minimum size it holds in place of the placeholder's. */
 export const LOGO_RULES_NOTE = 'Clear space is a stand-in: 0.3 of the artwork height, or 16px for a raster. Minimum size is not set. Set both.';

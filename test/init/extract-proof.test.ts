@@ -143,11 +143,10 @@ describe('what init --from-dir refuses to do', () => {
 
   it('downloads no font and sets no font license', async () => {
     const dir = await fromAcme();
-    // the site's two families carry no license; the starter's mono family keeps its own
+    // the site's two families carry no license
     const families = json(dir, 'tokens/typography.json').font.family;
     for (const role of ['body', 'display']) expect(JSON.stringify(families[role])).not.toContain('license');
-    const fontFiles = fs.readdirSync(path.join(dir, 'fonts'));
-    expect(fontFiles.some((f) => /inter|grotesk/i.test(f))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'fonts'))).toBe(false);
   });
 
   it('has no extractor plugin: the profile defines check and build only, and a manifest that claims an extract role is refused', () => {

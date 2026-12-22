@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A page of prose followed by a long list of lockup cards, in a real browser. The list is taller than a slide and was
@@ -29,7 +29,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const dir = path.join(root, 'assets/experiments');
   fs.mkdirSync(dir, { recursive: true });
   NAMES.forEach((name, i) => {

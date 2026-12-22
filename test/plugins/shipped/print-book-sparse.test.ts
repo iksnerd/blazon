@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A narrow table and a grid of wide marks, split over slides: how much of each slide they fill. The fill of a slide is
@@ -27,7 +27,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const dir = path.join(root, 'assets/tiles');
   fs.mkdirSync(dir, { recursive: true });
   for (const name of TILES) {

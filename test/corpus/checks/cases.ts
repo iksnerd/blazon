@@ -56,8 +56,7 @@ const doc = (body: string, front = '') => `---\ntitle: Page\n${front}---\n\n${bo
 const fiveTokens = colors({ a: { $value: '#010101' }, b: { $value: '#020202' }, c: { $value: '#030303' }, d: { $value: '#040404' }, e: { $value: '#050505' } });
 const fiveNamed = '`color.a` `color.b` `color.c` `color.d` `color.e`';
 const pin = (commit: string) => ({ 'blazon.lock': { v: 1, commit } });
-const starterLogo = fs.readFileSync(path.join(getTemplateDir(), 'assets/logos/blazon-graphite.svg'), 'utf-8');
-const starterOfl = fs.readFileSync(path.join(getTemplateDir(), 'fonts/OFL.txt'), 'utf-8');
+const starterLogo = fs.readFileSync(path.join(getTemplateDir(), 'assets/logos/placeholder-light.svg'), 'utf-8');
 const starterDoc = fs.readFileSync(path.join(getTemplateDir(), 'docs/01-principles.md'), 'utf-8');
 
 export const CASES: Partial<Record<CheckCode, Case>> = {
@@ -87,6 +86,10 @@ export const CASES: Partial<Record<CheckCode, Case>> = {
   },
   'asset-sidecar-invalid': {
     fail: { files: { ...tokens(), ...logoAsset, 'assets/logos/mark.json': { bogus: 1 } } },
+    near: { files: { ...tokens(), ...logoAsset, 'assets/logos/mark.json': { order: 1 } } },
+  },
+  'context-scope-invalid': {
+    fail: { files: { ...tokens(), ...logoAsset, 'assets/logos/mark.json': { context: 'surface=watch' } } },
     near: { files: { ...tokens(), ...logoAsset, 'assets/logos/mark.json': { order: 1 } } },
   },
   'asset-misuse-unknown': {
@@ -365,8 +368,8 @@ export const CASES: Partial<Record<CheckCode, Case>> = {
     near: { files: ink(blazon({ source: { cssVar: '--brand-ink' } })) },
   },
   'starter-file-unchanged': {
-    fail: { files: { ...tokens(), 'docs/01-principles.md': starterDoc, 'fonts/OFL.txt': starterOfl } },
-    near: { files: { ...tokens(), 'docs/01-principles.md': `${starterDoc}\nOur own line.\n`, 'fonts/OFL.txt': `${starterOfl}\nOurs.\n` } },
+    fail: { files: { ...tokens(), 'docs/01-principles.md': starterDoc } },
+    near: { files: { ...tokens(), 'docs/01-principles.md': `${starterDoc}\nOur own line.\n` } },
   },
   'starter-logo-unchanged': {
     fail: { files: { ...tokens(), 'assets/logos/mark.svg': starterLogo }, config: { logo: './assets/logos/mark.svg' } },

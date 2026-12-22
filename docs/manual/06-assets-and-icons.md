@@ -152,6 +152,7 @@ A sidecar is a JSON file beside an asset, with the same name: `logos/mark.json` 
 |---|---|
 | `title` | A name for the asset where its file name will not do: `Lifestyle` for `lifestyle-01.webp`. A non-empty string |
 | `description` | One line, shown on the asset's card |
+| `context` | The [contexts](04-contexts.md#scoping-pages-and-assets) the asset belongs to: `surface=mobile`, or a list. Every context when absent |
 | `alt` | What the image shows, for a reader who cannot see it: one plain line of up to 200 characters. Every category may have it; a plugin that publishes images, such as the press kit, reads it |
 | `traits` | The qualities the brand asks of this kind of asset, as short plain statements, such as `"Candid and real"` |
 | `do`, `dont` | What to do and what not to do, as short plain statements |

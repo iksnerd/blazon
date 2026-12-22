@@ -84,8 +84,8 @@ describe('the label tracking, caption size and section gap roles', () => {
 
   it('are what a caption reads, with 13px as the fallback', () => {
     const { container } = render(<Section heading="Primary">x</Section>);
-    expect(container.querySelector('section')!.className).toContain('py-[var(--blazon-section-gap,2rem)]');
-    expect(doc).toContain('py-[var(--blazon-section-gap,2rem)]');
+    expect(container.querySelector('section')!.className).toContain('py-[var(--blazon-section-gap,3rem)]');
+    expect(doc).toContain('py-[var(--blazon-section-gap,3rem)]');
     expect(doc).toContain('text-[length:var(--blazon-caption-size,0.8125rem)]');
     expect(doc).not.toContain('text-[13px]');
   });

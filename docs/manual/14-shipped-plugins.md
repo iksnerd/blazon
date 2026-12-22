@@ -102,7 +102,7 @@ Holds the brand book's text to the brand's copy rules: the terms it avoids, the 
 }
 ```
 
-With no options it checks nothing. The starter's `blazon.json` names it with blazon's own rules, as a model to edit. It reads a page's title and description and its Markdown outside code spans, code fences, HTML comments (the directives) and link targets, and an asset's `title`, `description`, `traits`, `do` and `dont`. A term inside code is not flagged, so a counter-example written as code is safe. A page that quotes counter-examples as plain text, such as a voice page with a "Not" column, goes in `skip`.
+With no options it checks nothing. Blazon's own `examples/blazon/blazon.json` names it with blazon's rules, as a model to edit. It reads a page's title and description and its Markdown outside code spans, code fences, HTML comments (the directives) and link targets, and an asset's `title`, `description`, `traits`, `do` and `dont`. A term inside code is not flagged, so a counter-example written as code is safe. A page that quotes counter-examples as plain text, such as a voice page with a "Not" column, goes in `skip`.
 
 | Option | Default | Does |
 |---|---|---|

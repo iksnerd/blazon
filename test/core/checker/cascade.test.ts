@@ -5,7 +5,7 @@ import { withoutCascade } from '../../../src/core/checker/cascade.js';
 import { compileBlazonData } from '../../../src/core/index.js';
 import { loadConfig } from '../../../src/core/config/index.js';
 import type { Finding } from '../../../src/types/index.js';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 
 // A token file that does not parse holds tokens nobody can see. Every finding that says a token "does not exist" is then a guess, and
 // one broken file used to produce a screenful of them. The broken file is the finding; what follows from it is left out until it is fixed.
@@ -64,7 +64,7 @@ describe('withoutCascade, every kind of missing token', () => {
 
 describe('compileBlazonData with a resolver and a broken token file', () => {
   it('reports the broken file with its line, and the other files still load', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const files = ['colors', 'form', 'social', 'spacing', 'typography'].map((name) => ({ $ref: `tokens/${name}.json` }));
     fs.writeFileSync(
       path.join(root, 'blazon.resolver.json'),
@@ -80,7 +80,7 @@ describe('compileBlazonData with a resolver and a broken token file', () => {
 
 describe('compileBlazonData with a broken token file', () => {
   it('reports the broken file and not the errors that follow from not reading it', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, 'tokens/colors.json'), '{ bad json');
     const codes = (await compileBlazonData(await loadConfig(root), root)).findings.map((x) => x.code);
     expect(codes).toContain('token-file-invalid');

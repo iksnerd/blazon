@@ -66,17 +66,13 @@ describe('the summary of init --from-dir', () => {
 
   it('lists what still holds the starter value, each with its file', async () => {
     const { out } = await init(site(`<nav><a href="./">${LOGO}</a></nav>`));
-    expect(block(out, "Still blazon's, replace these:")).toEqual([
-      '! mono font: tokens/typography.json',
-      '! pages: docs/02-logo.md to docs/12-web.md',
-      '! artwork: assets/icons/, assets/backgrounds/, assets/construction/',
-    ]);
+    expect(block(out, "Still the starter's, replace these:")).toEqual(['! mono font: tokens/typography.json', '! pages: docs/02-logo.md to docs/06-voice.md']);
   });
 
   it('names a color, font, logo, name and description the site did not give', async () => {
     const { out } = await init(site('<main>Hello</main>', 'a { color: #333; }', ''));
     expect(block(out, 'Taken from the site:')).toEqual([]);
-    expect(block(out, "Still blazon's, replace these:")).toEqual(
+    expect(block(out, "Still the starter's, replace these:")).toEqual(
       expect.arrayContaining([
         '! name: blazon.json (title)',
         '! description: blazon.json (description)',
@@ -90,7 +86,7 @@ describe('the summary of init --from-dir', () => {
   it('names the primary color when the site has colors but none for it', async () => {
     const { out } = await init(site(`<nav><a href="./">${LOGO}</a></nav>`, ':root { --brand-accent: #10b981; }\nbody { font-family: "Inter", sans-serif; }'));
     expect(block(out, 'Taken from the site:')).toContain('✔ colors: --brand-accent #10b981');
-    expect(block(out, "Still blazon's, replace these:")).toContain('! primary color: tokens/colors.json (interactive.primary)');
+    expect(block(out, "Still the starter's, replace these:")).toContain('! primary color: tokens/colors.json (interactive.primary)');
   });
 
   it('ends with the commands to run and the skill for filling gaps', async () => {

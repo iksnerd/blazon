@@ -35,9 +35,9 @@ describe.skipIf(!python)('scripts/read-brand.py', () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain('Acme Brand Book (blazon-brand v2)');
     expect(result.stdout).toContain(`Tokens: ${out.tokens.length}`);
-    expect(result.stdout).toMatch(/interactive\.primary\s+#FF5A1F/);
+    expect(result.stdout).toMatch(/interactive\.primary\s+#6B8CFF/);
     // Logo rules come through, with their unit in pixels
-    expect(result.stdout).toMatch(/logos\/blazon-graphite\s+clear space 24px/);
+    expect(result.stdout).toMatch(/logos\/placeholder-dark\s+clear space 16px/);
     expect(result.stdout).toContain(`Pages: ${starterFacts().docs.length}`);
   });
 

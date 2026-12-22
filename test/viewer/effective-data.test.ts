@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { effectiveData } from '../../src/viewer/lib/theme/contexts.js';
+import { loadConfig } from '../../src/core/config/index.js';
+import { compileBlazonData } from '../../src/core/index.js';
+import { combinationsProject } from '../support/combinations-project.js';
 import type { BlazonData, TokenItem } from '../../src/types/index.js';
 
 // The brand book with a context chosen shows that context's tokens: the ones whose value changed, and the ones that only say something else.
@@ -74,5 +77,36 @@ describe('effectiveData', () => {
     // whichever order the contexts are listed in
     const reversed = { ...two, tokens: { ...two.tokens, contexts: [...(two.tokens.contexts ?? [])].reverse() } } as BlazonData;
     expect(effectiveData(reversed, { theme: 'dark', locale: 'ja' }).tokens.items[0]).toMatchObject({ value: '#ffffff', description: 'Ink for Japanese' });
+  });
+});
+
+describe('effectiveData with declared combinations', () => {
+  const chosen = { theme: 'dark', product: 'mobile' };
+  const compile = async (config?: Record<string, unknown>) => {
+    const root = combinationsProject(config);
+    return compileBlazonData(await loadConfig(root), root);
+  };
+  const value = (data: BlazonData, path: string) => String(data.tokens.items.find((t) => t.path === path)!.value).toLowerCase();
+
+  it('applies the combination on top of the single contexts, as theme.css does', async () => {
+    const compiled = await compile();
+    expect(value(effectiveData(compiled, chosen), 'color.cta')).toBe('#66aaff');
+    expect(value(effectiveData(compiled, { product: 'mobile' }), 'color.cta')).toBe('#0055ff');
+  });
+
+  it('leaves the single contexts alone when no combination is declared', async () => {
+    expect(value(effectiveData(await compile({}), chosen), 'color.cta')).toBe('#0055ff');
+  });
+
+  it('keeps a finding of a combination only while all its contexts are chosen', () => {
+    const dark = { modifier: 'theme', context: 'dark', selector: '.dark', tokens: [] };
+    const tagged = {
+      ...data,
+      tokens: { ...data.tokens, contexts: [...data.tokens.contexts!, dark] },
+      findings: [{ code: 'contrast-fail', severity: 'error', path: 'p', message: 'm', context: 'locale=ja,theme=dark' }],
+    } as unknown as BlazonData;
+    expect(effectiveData(tagged, { locale: 'ja', theme: 'dark' }).findings).toHaveLength(1);
+    expect(effectiveData(tagged, { locale: 'ja' }).findings).toHaveLength(0);
+    expect(effectiveData(tagged, {}).findings).toHaveLength(0);
   });
 });

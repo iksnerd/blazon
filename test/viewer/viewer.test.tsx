@@ -49,9 +49,9 @@ describe('doc pages', () => {
     expect(nav.getByRole('link', { name: 'Logotype' })).toBeTruthy();
   });
 
-  it('opens the first doc when there is no hash', () => {
+  it('opens the overview when there is no hash', () => {
     openViewer('');
-    expect(main().getByRole('heading', { level: 1, name: data.docs[0]!.title })).toBeTruthy();
+    expect(main().getByRole('heading', { level: 1, name: data.title })).toBeTruthy();
   });
 });
 
@@ -130,7 +130,7 @@ describe('colors', () => {
 
   it('shows a second proportion whose buckets are named, not groups', () => {
     openViewer('#tokens/colors');
-    const bucket = (label: string) => [...document.querySelectorAll<HTMLElement>('main [data-bucket]')].find((b) => b.textContent === label);
+    const bucket = (label: string) => [...document.querySelectorAll<HTMLElement>('main [data-bucket]')].find((b) => b.textContent?.includes(label));
     expect(bucket('25% Light to medium neutrals')).toBeTruthy();
     expect(bucket('10% Accent colors')).toBeTruthy();
     // A bucket is painted with its tokens' colors
@@ -148,7 +148,7 @@ describe('colors', () => {
 
   it('keeps web color usage on its own group, apart from the product ramps', () => {
     openViewer('#tokens/colors');
-    const bar = [...document.querySelectorAll<HTMLElement>('main [data-bucket]')].find((b) => b.textContent === '50% White')!;
+    const bar = [...document.querySelectorAll<HTMLElement>('main [data-bucket]')].find((b) => b.textContent?.includes('50% White'))!;
     const section = bar.closest('section')!;
     expect(within(section).getByText('color.webUsage')).toBeTruthy();
   });
@@ -168,10 +168,10 @@ const specOf = (tokenPath: string) =>
     .join(' ');
 
 describe('typography', () => {
-  it('sets each style in itself with the deck label, the sample held to 44px', () => {
+  it('sets each style in itself with the deck label, the sample at its true size', () => {
     openViewer('#tokens/typography');
     expect(specOf('type.h1')).toBe('Inter Semibold 64/72px');
-    expect(styleRow('type.h1').querySelector<HTMLElement>('.truncate')!.style.fontSize).toBe('44px');
+    expect(styleRow('type.h1').querySelector<HTMLElement>('td span')!.style.fontSize).toBe('64px');
     expect(main().getAllByText('Space Grotesk').length).toBeGreaterThan(0);
   });
 

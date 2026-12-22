@@ -6,13 +6,14 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { tempDir } from '../../test/support/project.js';
 import { MAX_TEXT } from '../src/result.js';
+import { blazonProject } from '../../test/support/init-project.js';
 import { connect, fakeBlazon, installed, jsonOf, lastText, refused, startShared, structured, textOf } from './support.js';
 
 describe.skipIf(!installed)('blazon-mcp', () => {
   let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
-    ({ client } = await startShared());
+    ({ client } = await startShared(blazonProject));
   });
   afterAll(async () => {
     await client?.close();

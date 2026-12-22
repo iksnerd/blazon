@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A figure taller than a slide, in a real browser. The web book frames a figure at its image's real ratio, so its height
@@ -30,7 +30,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.mkdirSync(path.join(root, 'assets/overview'), { recursive: true });
   fs.writeFileSync(path.join(root, 'assets/overview/tall.svg'), svg(2400, 2160));
   fs.writeFileSync(path.join(root, 'assets/overview/wide.svg'), svg(2400, 600));

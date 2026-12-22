@@ -22,6 +22,8 @@ describe('BlazonData.viewer', () => {
       breadcrumb: true,
       linkStyle: 'button',
       searchPlaceholder: 'Search tokens and pages',
+      technicalMarks: false,
+      overview: true,
     });
     expect(DEFAULT_VIEWER_OPTIONS.tokensPageSize).toBe(25);
   });
@@ -63,14 +65,19 @@ describe('a viewer block that is wrong', () => {
       'a block that is not an object',
       'rail',
       'viewer',
-      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder',
+      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
     ],
-    ['a list', [], 'viewer', 'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder'],
+    [
+      'a list',
+      [],
+      'viewer',
+      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
+    ],
     [
       'an unknown field',
       { sidebars: 'rail' },
       'viewer.sidebars',
-      'viewer.sidebars is not a known field; known: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder',
+      'viewer.sidebars is not a known field; known: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
     ],
     ['sidebar "closed"', { sidebar: 'closed' }, 'viewer.sidebar', 'viewer.sidebar must be "open", "rail" or false'],
     ['sidebar true', { sidebar: true }, 'viewer.sidebar', 'viewer.sidebar must be "open", "rail" or false'],

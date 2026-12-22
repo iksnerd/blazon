@@ -218,6 +218,14 @@ export const CHECKS = {
     rfc: '1#3',
     manual: '04-contexts',
   },
+  'context-scope-invalid': {
+    severity: 'error',
+    summary: "A page or asset sidecar names a context the brand's resolver does not have, or writes it wrongly.",
+    fix: 'Write `context` as `modifier=name` (or a list) with a modifier and context of blazon.resolver.json, or remove it.',
+    appliesTo: ['asset', 'page'],
+    rfc: '1#3',
+    manual: '04-contexts',
+  },
   'contrast-insufficient': {
     severity: 'error',
     summary: 'A color pair, or a logo colorway, has less contrast than its level asks for.',
@@ -564,7 +572,7 @@ export const CHECKS = {
   },
   'starter-logo-unchanged': {
     severity: 'warning',
-    summary: "A configured logo is still blazon's own mark, byte for byte.",
+    summary: "A configured logo is still the starter's placeholder, byte for byte.",
     fix: "Replace the logo file with the brand's own and point `logo` in `blazon.json` at it.",
     appliesTo: ['project'],
     rfc: '1#4',

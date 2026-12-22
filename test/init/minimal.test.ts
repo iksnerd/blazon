@@ -44,22 +44,12 @@ const SVG = '<svg viewBox="0 0 10 10"><path fill="currentColor" d="M0 0h10v10z"/
 describe('blazon init --minimal --font', () => {
   const fontFindings = async (dir: string) => (await compileBlazonData(await loadConfig(dir), dir)).findings.filter((f) => f.code === 'font-family-missing');
 
-  it('does not name a mono family no `fonts` entry loads, so check has no font-family-missing', async () => {
+  it('keeps the system mono stack, so check has no font-family-missing', async () => {
     quiet();
     const dir = path.join(tempDir(), 'acme');
     expect(await runInit(dir, { minimal: true, name: 'Acme', font: 'Inter' })).toBe(0);
     const mono = json(dir, 'tokens/typography.json').font.family.mono;
     expect(mono.$value).toEqual(['ui-monospace', 'monospace']);
-    expect(mono.$extensions['dev.blazon'].font).toBeUndefined();
-    expect(mono.$extensions['dev.blazon'].review.status).toBe('needs-review');
-    expect(await fontFindings(dir)).toEqual([]);
-  });
-
-  it('keeps the starter mono family when the full starter copies its file', async () => {
-    quiet();
-    const dir = path.join(tempDir(), 'acme');
-    expect(await runInit(dir, { name: 'Acme', font: 'Inter' })).toBe(0);
-    expect(json(dir, 'tokens/typography.json').font.family.mono.$value[0]).toBe('IBM Plex Mono');
     expect(await fontFindings(dir)).toEqual([]);
   });
 });
@@ -79,7 +69,7 @@ describe('blazon init --minimal with answers', () => {
     const colors = json(dir, 'tokens/colors.json');
     expect(colors.text.onSignal.$value).toBe('{color.base.white}');
     expect(json(dir, 'tokens/typography.json').font.family.body.$value).toEqual(['Inter', 'sans-serif']);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-mark.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-mark.svg'))).toBe(false);
     expect(fs.existsSync(path.join(dir, 'docs'))).toBe(false);
     expect(await errors(dir)).toEqual([]);
   });

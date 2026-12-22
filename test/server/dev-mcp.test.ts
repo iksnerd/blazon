@@ -5,7 +5,7 @@ import type { ViteDevServer } from 'vite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { fakeMcpRoot, isAlive, pidOf } from '../support/fake-mcp';
 import { runDev } from '../../src/cli/commands/dev.js';
 import { startDevServer } from '../../src/server/dev-server.js';
@@ -25,7 +25,7 @@ const children: ChildProcess[] = [];
 let brand: string;
 
 beforeAll(async () => {
-  brand = await starterProject();
+  brand = await blazonProject();
 }, 60_000);
 
 afterEach(async () => {

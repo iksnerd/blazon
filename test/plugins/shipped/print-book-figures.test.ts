@@ -8,7 +8,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A page that places four wide pictures with one directive, under a heading and a paragraph of five lines: the list of
@@ -61,7 +61,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const dir = path.join(root, 'assets/charts');
   fs.mkdirSync(dir, { recursive: true });
   NAMES.forEach((name, i) => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData, emitTokenOutputs, writeBlockers } from '../../src/core/index.js';
 import { buildSite } from '../../src/builder/site-builder.js';
@@ -16,7 +16,7 @@ describe('what stops a write', () => {
   const dist = (...parts: string[]) => path.join(project, 'dist', ...parts);
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   /** The starter's data with one token spoiled: an error `blazon check` would fail on. */

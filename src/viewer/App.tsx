@@ -7,6 +7,7 @@ import { applyTheme, useMode, type Mode } from '@/lib/theme/theme';
 import { applyMotion } from '@/lib/theme/motion';
 import { ViewerOptionsContext } from '@/lib/viewer-options';
 import { consumeFirstLoad, isPrintRoute, routeTransitionIsSkipped, runViewTransition, trackInput } from '@/lib/theme/view-transition';
+import { scopeData } from '@/lib/scope';
 import { assetCategories, categoryKind, defaultHash, docGroup, TOKEN_PAGES } from '@/lib/brand';
 import { notify } from '@/lib/copy';
 import { useFavicons, type Favicons } from '@/lib/favicons';
@@ -16,6 +17,7 @@ import { AppSidebar, Brand } from '@/components/app-sidebar';
 import { ConnectAgent } from '@/components/blazon/connect-agent';
 import { SiteLinks } from '@/components/blazon/site-links';
 import { ContextSwitcher } from '@/components/blazon/context-switcher';
+import { LogoStage } from '@/components/blazon/logo-stage';
 import { PageBoundary } from '@/components/blazon/page-boundary';
 import { SiteSearch } from '@/components/blazon/site-search';
 import { Button } from '@/components/ui/button';
@@ -27,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DocPage } from '@/pages/doc';
+import { OverviewPage } from '@/pages/overview';
 import { SearchPage } from '@/pages/tokens';
 import { TOKEN_VIEWS } from '@/pages/token-views';
 import { ReviewPage } from '@/pages/review';
@@ -58,8 +61,26 @@ function useHash(): string {
  * `data` is the brand book as compiled (docs, review, assets); `view` is it as the chosen resolver
  * contexts resolve it, which every token page renders from.
  */
-function Page({ data, view, hash, query, mode, favicons }: { data: BlazonData; view: BlazonData; hash: string; query: string; mode: Mode; favicons: Favicons | null | undefined }) {
+function Page({
+  data,
+  full,
+  view,
+  hash,
+  query,
+  mode,
+  favicons,
+}: {
+  data: BlazonData;
+  /** Every page and asset whatever the context, which the Review page reports on */
+  full: BlazonData;
+  view: BlazonData;
+  hash: string;
+  query: string;
+  mode: Mode;
+  favicons: Favicons | null | undefined;
+}) {
   if (query) return <SearchPage data={view} query={query} />;
+  if (hash === '#overview' && (view.viewer?.overview ?? true)) return <OverviewPage data={view} mode={mode} />;
   if (hash.startsWith('#doc/')) {
     const doc = data.docs.find((d) => d.slug === hash.slice('#doc/'.length));
     // In the chosen contexts, as the token pages: a dark theme's colors on the Color page too
@@ -67,12 +88,23 @@ function Page({ data, view, hash, query, mode, favicons }: { data: BlazonData; v
   }
   const View = TOKEN_VIEWS[hash];
   if (View) return <View data={view} />;
-  if (hash === '#review') return <ReviewPage data={data} />;
+  if (hash === '#review') return <ReviewPage data={full} />;
   // The plugin's copy is asked for at load: a reload at #favicons shows nothing until it is known, not "not found"
   if (hash === '#favicons' && favicons !== null) return favicons ? <FaviconsPage data={data} favicons={favicons} /> : null;
   if (hash.startsWith('#assets/')) {
     const found = assetCategories(data).find((c) => `#assets/${c.category}` === hash);
-    if (found) return <AssetsPage data={data} assets={found.assets} title={found.label} description={found.description} rules={found.rules} kind={categoryKind(found)} />;
+    if (found)
+      return (
+        <AssetsPage
+          data={data}
+          assets={found.assets}
+          title={found.label}
+          description={found.description}
+          rules={found.rules}
+          kind={categoryKind(found)}
+          stage={found.category === 'logos' && <LogoStage data={view} />}
+        />
+      );
   }
   return <NotFoundPage data={data} />;
 }
@@ -84,6 +116,7 @@ function location(data: BlazonData, hash: string, query: string, favicons: Favic
     const doc = data.docs.find((d) => d.slug === hash.slice('#doc/'.length));
     if (doc) return { section: docGroup(doc), page: doc.title };
   }
+  if (hash === '#overview') return { section: data.title, page: 'Overview' };
   if (hash === '#tokens/all') return { section: 'Tokens', page: 'All tokens' };
   const tokenPage = TOKEN_PAGES.find((p) => p.hash === hash);
   if (tokenPage) return { section: 'Tokens', page: tokenPage.label };
@@ -191,6 +224,10 @@ export function App() {
     [isSidebarFixed],
   );
   useEffect(() => trackInput(window), []);
+  // The `marks:` variant and the section ticks read it (showcase.css)
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-technical-marks', options.technicalMarks);
+  }, [options.technicalMarks]);
   // Before the first paint, so an entrance a brand turned off never starts. The print book never moves, whatever the brand chose
   const isPrint = isPrintRoute(rawHash);
   useLayoutEffect(() => applyMotion(isPrint ? 'full' : options.motion), [isPrint, options.motion]);
@@ -201,12 +238,15 @@ export function App() {
   };
   const favicons = useFavicons();
   // The mode switch also picks the brand's light or dark tokens, when the resolver has them
-  const view = useMemo(() => effectiveData(data, withMode(data, contexts, mode)), [data, contexts, mode]);
+  const resolved = useMemo(() => effectiveData(data, withMode(data, contexts, mode)), [data, contexts, mode]);
+  // Pages and assets scoped to another context are not in the book on screen: `book` as compiled, `view` as resolved, both without them
+  const book = useMemo(() => scopeData(data, withMode(data, contexts, mode)), [data, contexts, mode]);
+  const view = useMemo(() => scopeData(resolved, withMode(data, contexts, mode)), [data, resolved, contexts, mode]);
   const main = useRef<HTMLElement>(null);
   const firstData = useRef(data);
   // "#tokens/colors?token=color.primary.indigo": the page, then the token to open it at
   const [route, search] = rawHash.split('?');
-  const hash = route || defaultHash(data);
+  const hash = route || (options.overview ? '#overview' : defaultHash(book));
   const focusToken = new URLSearchParams(search ?? '').get('token');
 
   // The theme as the chosen contexts resolve it, so a locale's typeface dresses the whole book
@@ -254,11 +294,12 @@ export function App() {
 
   // The print book has no sidebar: a headless browser prints it as the brand book's PDF
   if (isPrintRoute(hash)) {
-    return <PrintBook data={data} view={view} mode={mode} {...parsePrintHash(rawHash)} favicons={favicons} />;
+    // The print book is the whole brand on paper: it holds what every context has
+    return <PrintBook data={data} view={resolved} mode={mode} {...parsePrintHash(rawHash)} favicons={favicons} />;
   }
 
   const needle = query.trim().toLowerCase();
-  const here = location(data, hash, needle, favicons);
+  const here = location(book, hash, needle, favicons);
 
   return (
     <Toaster>
@@ -285,7 +326,7 @@ export function App() {
                 <Breadcrumb className="hidden min-w-0 flex-1 overflow-hidden md:flex">
                   <BreadcrumbList className="min-w-0 flex-nowrap gap-2 text-xs">
                     {/* Under 1280 px the section name goes, so the page name keeps its room beside the search box and the context switcher (at 1024 px the section wrapped to two lines and cut the page name to three letters) */}
-                    <BreadcrumbItem className="hidden font-mono tracking-[var(--blazon-label-tracking,0)] whitespace-nowrap text-muted-foreground uppercase xl:inline-flex">
+                    <BreadcrumbItem className="hidden tracking-[var(--blazon-label-tracking,0)] whitespace-nowrap text-muted-foreground marks:font-mono marks:uppercase xl:inline-flex">
                       {here.section}
                     </BreadcrumbItem>
                     <BreadcrumbSeparator className="hidden xl:block" />
@@ -337,7 +378,7 @@ export function App() {
             </header>
             <div className="flex flex-1">
               <AppSidebar
-                data={data}
+                data={book}
                 view={view}
                 hash={hash}
                 mode={mode}
@@ -350,7 +391,7 @@ export function App() {
               <SidebarInset ref={main} tabIndex={-1} lang={contextFor(data, 'locale', contexts)} className="min-w-0 outline-none">
                 {/* The sidebar and the top bar stay up when one page throws; the next route draws afresh */}
                 <PageBoundary resetKey={`${hash}|${needle}`}>
-                  <Page data={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
+                  <Page data={book} full={data} view={view} hash={hash} query={needle} mode={mode} favicons={favicons} />
                 </PageBoundary>
               </SidebarInset>
             </div>

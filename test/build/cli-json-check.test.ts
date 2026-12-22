@@ -16,7 +16,7 @@ describe('blazon check --json', () => {
     expect(ran.stdout.trimStart()[0]).toBe('{');
     const report = JSON.parse(ran.stdout);
     expect(report).toMatchObject({ command: 'check', passed: true, strict: false, counts: { errors: 0 } });
-    expect(report.counts.warnings).toBe(2); // the starter's two logos are still blazon's own (starter-logo-unchanged)
+    expect(report.counts.warnings).toBe(2); // the starter's two logos are placeholders (starter-logo-unchanged)
     expect(report.counts.info).toBeGreaterThan(0);
     expect(report.findings.length).toBe(report.counts.errors + report.counts.warnings + report.counts.info);
     expect(report.findings[0]).toEqual(

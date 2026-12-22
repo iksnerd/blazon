@@ -1,0 +1,32 @@
+{
+  "text": {
+    "primary": {
+      "$value": "{color.base.bone}"
+    },
+    "muted": {
+      "$value": "{color.ink.zinc}"
+    },
+    "inverse": {
+      "$value": "{color.ink.graphite}"
+    }
+  },
+  "surface": {
+    "background": {
+      "$value": "{color.ink.graphite}"
+    },
+    "canvas": {
+      "$value": "{color.base.carbon}"
+    },
+    "inverse": {
+      "$value": "{color.base.bone}"
+    }
+  },
+  "rule": {
+    "default": {
+      "$value": "{color.ink.zinc}"
+    },
+    "quiet": {
+      "$value": "{color.ink.steel}"
+    }
+  }
+}

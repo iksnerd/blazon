@@ -3,13 +3,13 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { loadConfig } from '../../src/core/config/index.js';
 import { startDevServer } from '../../src/server/dev-server.js';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The dev server answers /brand.json with the brand as it is now, so a tool can be written against it.
 
 describe('dev server: /brand.json', () => {
   it('serves the current brand as JSON, and follows an edit with no restart', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const server = await startDevServer({ ...(await loadConfig(root)), port: 0 }, root);
     try {
       const base = server.resolvedUrls!.local[0]!;

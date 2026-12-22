@@ -265,6 +265,7 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     .option('--font <family>', 'With `init`: the font family, a Google Fonts name')
     .option('--logo <file>', 'With `init`: an SVG or PNG file to use as the logo')
     .option('--logo-lockup <name>', 'With `init` and `--logo`: the lockup the logo is, written into its sidecar: horizontal, stacked, mark or wordmark')
+    .option('--surfaces <list>', 'With `init`: the product surfaces, web,mobile: adds a `surface` modifier with a mobile override file')
     .option('--minimal', 'With `init`: copy only the smallest brand (four token files, the logo and the config), with no pages, fonts, dark theme or agent guide')
     .option('--dev', 'With `init`: start `blazon dev` when it is done')
     .option('--json', 'Print what init made as JSON on standard output; everything else goes to standard error (never asks)')

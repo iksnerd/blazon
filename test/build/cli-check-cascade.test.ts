@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runCheck } from '../../src/cli/commands/check.js';
-import { starterProject } from '../support/init-project.js';
+import { blazonProject } from '../support/init-project.js';
 
 // A token source that fails to load leaves the brand with no tokens, so every page that places a token and every theme role
 // reports a missing token. The text names the failed source first and counts the rest, instead of burying it among them.
@@ -22,7 +22,7 @@ async function checkText(dir: string): Promise<{ lines: string[]; errorCount: nu
 
 describe('blazon check when a token file is gone', () => {
   it('prints the failed source first and folds the errors that follow from it into a count', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     fs.rmSync(path.join(dir, 'tokens/colors.json'));
     const { lines, errorCount } = await checkText(dir);
 
@@ -37,7 +37,7 @@ describe('blazon check when a token file is gone', () => {
   });
 
   it('folds nothing when a brand has tokens and one unrelated error', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     const page = path.join(dir, 'docs/03-color.md');
     fs.appendFileSync(page, '\n<!-- blazon:tokens nothing.here -->\n');
     const { lines } = await checkText(dir);

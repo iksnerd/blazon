@@ -16,7 +16,7 @@ import { REPO } from '../support/paths';
 import { hasReference, referencePath } from '../support/reference';
 import { spawnSync } from '../support/spawn';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { acmeChecksProject } from '../support/acme-checks';
 import { CHROME } from '../support/chrome';
 
@@ -67,7 +67,7 @@ describe('the HTML of the real brands', () => {
   let auth0: Site;
 
   beforeAll(async () => {
-    starter = await built(await starterProject());
+    starter = await built(await blazonProject());
     acme = await built(acmeChecksProject());
     if (!HAS_AUTH0) return;
     const auth0Root = tempDir('blazon-deck-auth0-');

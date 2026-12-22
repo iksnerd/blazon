@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 
 // The second reference plugin, examples/plugins/blazon.cue-rules: a brand writes its rules in CUE, over the brand's
 // brand.json, and the plugin turns what the rules compute into findings. CUE is the language of the rules; the program
@@ -225,7 +225,7 @@ const output = (result: { stdout: string; stderr: string }) => result.stdout + r
 
 /** The starter, with the plugin copied in and pinned, and the rules in the plugin's `rules` option. */
 async function project(rules: string): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.cpSync(PLUGIN, path.join(root, 'plugins/blazon.cue-rules'), { recursive: true });
   fs.writeFileSync(path.join(root, 'rules.cue'), rules);
   const pin = blazon(root, 'plugin', 'pin', 'plugins/blazon.cue-rules', '--name', NAME);
@@ -276,7 +276,7 @@ describe.skipIf(!found.path || !python)('the starter rules', () => {
   const STARTER = (): string => fs.readFileSync(path.join(PLUGIN, 'rules.cue'), 'utf-8');
   // A new project, never the starter's source itself: a build writes dist/ next to the config, and `blazon init` copies it
   const built = async (): Promise<{ brand: any }> => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const result = blazon(root, 'build', '-o', path.join(root, 'site'));
     expect(result.status, output(result)).toBe(0);
     return { brand: JSON.parse(fs.readFileSync(path.join(root, 'site/brand.json'), 'utf-8')) };

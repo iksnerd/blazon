@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import type { BlazonData, ThemeRole } from '../../../types/index.js';
+import type { BlazonData } from '../../../types/index.js';
 import { contextGroups, contextItems } from '../../../core/tokens/contexts.js';
+import { contextTheme, modeModifier } from '../../../core/theme-variables';
 import type { Mode } from '@/lib/theme/theme';
+
+export { modeModifier };
 
 /** Chosen context per modifier; a modifier not listed shows its default. */
 export type SelectedContexts = Record<string, string>;
@@ -39,14 +42,6 @@ export function useSelectedContexts(data: BlazonData): [SelectedContexts, (modif
   return [selected, select];
 }
 
-/**
- * The modifier the viewer's light and dark mode drives: one named `theme` with a `light` and a `dark` context. The book
- * then has one switch, and the brand's dark tokens show whenever the book is dark.
- */
-export function modeModifier(data: BlazonData): string | undefined {
-  return data.tokens.modifiers?.find((m) => m.name === 'theme' && m.contexts.includes('light') && m.contexts.includes('dark'))?.name;
-}
-
 /** The chosen contexts with the mode's context in place of any chosen for the mode's modifier. */
 export function withMode(data: BlazonData, selected: SelectedContexts, mode: Mode): SelectedContexts {
   const modifier = modeModifier(data);
@@ -70,21 +65,23 @@ export function effectiveData(data: BlazonData, selected: SelectedContexts): Bla
   const active = (data.tokens.contexts ?? []).filter((c) => selected[c.modifier] === c.context);
   if (active.length === 0) return { ...data, findings: data.findings.filter((f) => !f.context) };
 
-  const items = contextItems(data.tokens.items, active);
   const shown = new Set(active.map((c) => `${c.modifier}=${c.context}`));
-  // The book dresses in the context too: Japanese body text in the brand's Japanese face
-  const theme = { ...data.theme };
-  for (const [role, tokenPath] of Object.entries(data.themeTokens ?? {}) as [ThemeRole, string][]) {
-    // From the tokens as they are shown, so the theme and the token pages agree when several contexts are chosen
-    const now = items.find((t) => t.path === tokenPath);
-    const was = data.tokens.items.find((t) => t.path === tokenPath);
-    if (now && String(now.value) !== String(was?.value)) theme[role] = String(now.value);
-  }
-
+  // theme.css writes a declared combination's block after the single contexts' and more specific than them: its tokens win whole
+  const together = new Map(
+    (data.tokens.combinations ?? [])
+      .filter((combination) => combination.contexts.every((c) => shown.has(`${c.modifier}=${c.context}`)))
+      .sort((a, b) => a.contexts.length - b.contexts.length)
+      .flatMap((combination) => combination.tokens.map((token) => [token.path, token] as const)),
+  );
+  const items = contextItems(data.tokens.items, active).map((token) => together.get(token.path) ?? token);
+  // The book dresses in the context too: Japanese body text in the brand's Japanese face. From the tokens as they are shown, so the
+  // theme and the token pages agree when several contexts are chosen
+  const theme = contextTheme(data.theme, data.themeTokens, data.tokens.items, items);
   return {
     ...data,
     theme,
     tokens: { ...data.tokens, items, groupMeta: contextGroups(data.tokens.groupMeta, active) },
-    findings: data.findings.filter((f) => !f.context || shown.has(f.context)),
+    // A finding of a combination names its contexts comma-joined, and applies only when all of them are chosen
+    findings: data.findings.filter((f) => !f.context || f.context.split(',').every((part) => shown.has(part))),
   };
 }

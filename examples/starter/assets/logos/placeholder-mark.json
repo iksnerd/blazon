@@ -1,0 +1,9 @@
+{
+  "description": "A placeholder: replace it with the brand's logo.",
+  "lockup": "mark",
+  "background": "light",
+  "clearSpace": {
+    "value": 16,
+    "unit": "px"
+  }
+}

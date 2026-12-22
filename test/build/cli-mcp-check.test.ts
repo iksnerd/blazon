@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawnSync } from '../support/spawn';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { checkBuilt, checkBlazon, checkRegistered, expectedTools, handshake, runMcpCheck } from '../../src/cli/commands/mcp-check';
 
 // `blazon mcp --check`: the four checks (built, blazon found, a real handshake, registered), each failing alone. The handshake is tried on
@@ -377,7 +377,7 @@ describe('blazon mcp --check (command line)', () => {
 
   describe.skipIf(!BUILT)('against the real built server', () => {
     it('passes on a starter brand, answers in the repo JSON shape, and says it runs the brand config', async () => {
-      const brand = await starterProject();
+      const brand = await blazonProject();
       const bin = path.join(tempDir('blazon-bin-'), 'blazon');
       const tsx = `file://${path.join(REPO, 'node_modules/tsx/dist/esm/index.mjs')}`;
       fs.writeFileSync(bin, `#!/bin/sh\nexec "${process.execPath}" --import ${tsx} "${path.join(REPO, 'scripts/blazon-src.ts')}" "$@"\n`, { mode: 0o755 });
@@ -393,7 +393,7 @@ describe('blazon mcp --check (command line)', () => {
     }, 120_000);
 
     it('exits 1 with a fix when blazon cannot be found, while the handshake itself still runs', async () => {
-      const brand = await starterProject();
+      const brand = await blazonProject();
       const ran = blazon(['mcp', '--check', '--brand', brand, '--json'], { BLAZON_BIN: '/nope/blazon', HOME: tempDir('blazon-home-') });
       expect(ran.status).toBe(1);
       const out = JSON.parse(ran.stdout);

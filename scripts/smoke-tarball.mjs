@@ -13,12 +13,12 @@ import { firstRunProblems } from './first-run-expectation.mjs';
 // `blazon init --minimal` ships twelve files; nothing here may add or lose one without this list changing on purpose
 const MINIMAL_FILES = [
   '.gitignore',
-  'assets/logos/blazon-bone.json',
-  'assets/logos/blazon-bone.svg',
-  'assets/logos/blazon-graphite.json',
-  'assets/logos/blazon-graphite.svg',
-  'assets/logos/blazon-mark.json',
-  'assets/logos/blazon-mark.svg',
+  'assets/logos/placeholder-light.json',
+  'assets/logos/placeholder-light.svg',
+  'assets/logos/placeholder-dark.json',
+  'assets/logos/placeholder-dark.svg',
+  'assets/logos/placeholder-mark.json',
+  'assets/logos/placeholder-mark.svg',
   'blazon.json',
   'tokens/colors.json',
   'tokens/form.json',

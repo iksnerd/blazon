@@ -7,7 +7,7 @@ export interface Finding {
   /** Token or group path the finding is about, or a file name for parse errors */
   path: string;
   message: string;
-  /** Set when the finding only occurs in one resolver context, e.g. "locale=ja" */
+  /** Set when the finding only occurs in one resolver context, e.g. "locale=ja", or in one declared combination, e.g. "theme=dark,product=mobile" */
   context?: string;
   /** The file the finding is about, relative to the project, when `path` names a token or an asset: "tokens/colors.json" */
   file?: string;

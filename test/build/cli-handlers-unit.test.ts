@@ -4,13 +4,13 @@ import { canUseHandler } from '../../src/cli/handlers/can';
 import { getFontsHandler } from '../../src/cli/handlers/fonts';
 import { getLogoHandler } from '../../src/cli/handlers/logo';
 import { getRulesHandler, ruleLines } from '../../src/cli/handlers/rules';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The `can`, `rules`, `fonts` and `logo` handlers, called in this process on the starter brand (cli-read-rules-can and cli-read-brand run them through the CLI).
 
 let dir: string;
 beforeAll(async () => {
-  dir = await starterProject();
+  dir = await blazonProject();
 }, 120_000);
 
 let out: string;

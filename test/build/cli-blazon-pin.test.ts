@@ -3,7 +3,7 @@ import { spawnSync } from '../support/spawn';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // blazon.lock through the real command: another blazon is refused by check and build, and no lock means no check.
 
@@ -16,7 +16,7 @@ const blazon = (...args: string[]) =>
   });
 
 async function lockedProject(commit: string): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.writeFileSync(path.join(root, 'blazon.lock'), `{\n  "v": 1,\n  "commit": "${commit}"\n}\n`);
   return root;
 }
@@ -54,7 +54,7 @@ describe('blazon.lock through the CLI', () => {
   });
 
   it('a read command says nothing about the pin when there is none', async () => {
-    expect(blazon('list', await starterProject()).stderr).not.toMatch(/pin/);
+    expect(blazon('list', await blazonProject()).stderr).not.toMatch(/pin/);
   });
 
   it('build stops before it writes anything', async () => {
@@ -72,13 +72,13 @@ describe('blazon.lock through the CLI', () => {
   });
 
   it('no lock, no check', async () => {
-    const ran = blazon('check', await starterProject(), '--json');
+    const ran = blazon('check', await blazonProject(), '--json');
     expect(ran.status).toBe(0);
     expect(ran.stdout).not.toContain('blazon-pin');
   });
 
   it('blazon pin refuses to write when this blazon is not a clean commit, and otherwise writes a lock that check accepts', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const pinned = blazon('pin', root);
     if (pinned.status === 0) {
       expect(blazon('check', root, '--json').stdout).not.toContain('blazon-pin');

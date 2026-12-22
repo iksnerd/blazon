@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject, starterProject } from '../support/init-project';
 
 // The text a person reads, run from the folder above the brand as a newcomer does after `blazon init a`: every path is one
 // they can click (file:line, as tsc and eslint print it) and every command is one that works from where they are.
@@ -24,7 +24,7 @@ const blazonIn = (cwd: string, ...args: string[]) =>
 
 /** The starter with color.base.bone set to something that is not a color, written over several lines so the line number means something. */
 async function brokenProject(): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   const file = path.join(root, 'tokens/colors.json');
   fs.writeFileSync(file, fs.readFileSync(file, 'utf-8').replace('"#F2F0EB"', '"notacolor"'));
   return root;
@@ -55,7 +55,7 @@ describe('next steps name the folder', () => {
     const out = blazonIn(parent, 'init', 'a').stdout;
     expect(out).toContain('1. Edit a/tokens/colors.json with your colors');
     expect(out).toContain('2. Run blazon dev a to see the book');
-    expect(out).toContain("3. Replace blazon's artwork in a/assets/ and the text in a/docs/");
+    expect(out).toContain('3. Replace the placeholder artwork in a/assets/ and the text in a/docs/');
     expect(out).toContain('4. Run blazon check a to see what is left');
     expect(out).toContain('5. Point a coding agent at a/AGENTS.md');
     expect(out).not.toMatch(/blazon dev to see/);
@@ -100,7 +100,7 @@ describe('errors in text: what happened on the first line, the fix on its own li
   }, 60_000);
 
   it('an invalid config, with the --debug hint after the fix', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, 'blazon.json'), '{"tokenDir": 1}\n');
     const ran = blazonIn(root, 'check');
     expect(ran.status).toBe(1);
@@ -110,7 +110,7 @@ describe('errors in text: what happened on the first line, the fix on its own li
   }, 60_000);
 
   it('drift with a CSS file that is not there names the file as typed, with no ENOENT', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const ran = blazonIn(root, 'drift', 'nope.css');
     expect(ran.status).toBe(2);
     expect(ran.stderr).not.toContain('ENOENT');

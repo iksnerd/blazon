@@ -94,6 +94,10 @@ export interface ViewerConfig {
   linkStyle?: ViewerLinkStyle;
   /** The words in the top bar's search box while it is empty; also its accessible description */
   searchPlaceholder?: string;
+  /** blazon's own drafting-table details: ruler ticks on the openers, "03 / 07" counters, section numbers and uppercase monospace labels */
+  technicalMarks?: boolean;
+  /** Whether the book opens on the overview, a one-screen contact sheet of the brand. `false` opens it on its first page */
+  overview?: boolean;
 }
 
 /** `viewer` with every default filled in: what `BlazonData.viewer` holds */

@@ -8,7 +8,7 @@ import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A Markdown task list (`- [ ]`, `- [x]`) in the print book: the native checkbox was drawn pale grey and nearly invisible, after a
@@ -51,7 +51,7 @@ let plain: Served;
 let tasks: Served;
 
 async function site(withTasks: boolean): Promise<Served> {
-  const root = await starterProject();
+  const root = await blazonProject();
   if (withTasks) fs.writeFileSync(path.join(root, 'docs', '90-tasks.md'), TASKS);
   const out = tempDir('blazon-checkbox-');
   await buildSite({ ...(await loadConfig(root)), outDir: out }, root, { allowErrors: true });

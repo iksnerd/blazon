@@ -1,0 +1,71 @@
+{
+  "title": "Brand Book",
+  "description": "Brand guidelines, built from design tokens",
+  "sections": [
+    "intro",
+    "logo",
+    "color",
+    "typography",
+    "layout",
+    "voice"
+  ],
+  "customSections": [
+    {
+      "id": "voice",
+      "title": "Voice and tone"
+    }
+  ],
+  "tokensDir": "./tokens",
+  "docsDir": "./docs",
+  "assetsDir": "./assets",
+  "outDir": "./dist/site",
+  "tokensOutDir": "./dist/tokens",
+  "port": 3000,
+  "logo": {
+    "onLight": "./assets/logos/placeholder-dark.svg",
+    "onDark": "./assets/logos/placeholder-light.svg"
+  },
+  "theme": {
+    "background": "surface.background",
+    "canvas": "surface.canvas",
+    "text": "text.primary",
+    "muted": "text.muted",
+    "border": "rule.default",
+    "accent": "interactive.primary",
+    "accentText": "text.onSignal",
+    "inverse": "surface.inverse",
+    "inverseText": "text.inverse",
+    "fontDisplay": "font.family.display",
+    "fontBody": "font.family.body",
+    "fontMono": "font.family.mono",
+    "radius": "radius.control",
+    "buttonRadius": "radius.control",
+    "displayWeight": "font.weight.bold",
+    "bodyWeight": "font.weight.regular",
+    "motionDuration": "motion.duration.fast",
+    "motionEasing": "motion.easing.standard"
+  },
+  "plugins": [
+    {
+      "name": "blazon.tailwind"
+    },
+    {
+      "name": "blazon.shadcn",
+      "options": {
+        "variables": {
+          "ring": "text.primary",
+          "sidebar-ring": "text.primary",
+          "destructive": "text.primary",
+          "chart-1": "text.primary",
+          "chart-2": "text.muted",
+          "chart-3": "surface.canvas",
+          "chart-4": "rule.default",
+          "chart-5": "rule.quiet"
+        },
+        "allowSame": {
+          "destructive": "ring"
+        }
+      }
+    }
+  ]
+}

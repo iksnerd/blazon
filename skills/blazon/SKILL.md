@@ -55,7 +55,7 @@ A denied `can_use` is a normal answer (`allowed: false`), not an error. When a r
 
 `code` names the rule, `path` the token or asset, `file` and `line` where to edit, `fix` one sentence on what to do. A finding with no `fix` is a question for the person. An error stops `blazon tokens` and `blazon build`; a warning is printed and fails only with `--strict`; a note never fails. `docs/manual/03-checks.md` lists every code, and `docs/manual/10-troubleshooting.md` covers common failures. Do not guess a code's meaning.
 
-A `starter-file-unchanged` note and a `starter-logo-unchanged` warning mean the file is still blazon's own text. `review-pending` means a person has not approved the value. Flag a value you are unsure of by setting `review.status` to `needs-review`, with your question in `note`.
+A `starter-file-unchanged` note and a `starter-logo-unchanged` warning mean the file is still the starter's placeholder. `review-pending` means a person has not approved the value. Flag a value you are unsure of by setting `review.status` to `needs-review`, with your question in `note`.
 
 ## Add a token
 

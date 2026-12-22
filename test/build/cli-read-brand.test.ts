@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { blazon } from '../support/blazon-src';
 import { createHash } from 'node:crypto';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The read commands `fonts`, `logo` and `brand`: the fonts the brand loads, the logo variants, and the compiled brand.json. Split from the read-command tests.
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
 }, 120_000);
 
 describe('blazon fonts and blazon logo', () => {
@@ -55,7 +55,7 @@ describe('blazon fonts with roles', () => {
   }, 120_000);
 
   it('prints each family role and reason, and what a fallback stands in for, in text and in --json', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     const file = path.join(dir, 'tokens/typography.json');
     const data = JSON.parse(fs.readFileSync(file, 'utf-8'));
     const family = data.font.family;

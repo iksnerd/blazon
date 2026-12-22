@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // A heading is never the last thing on a printed slide, in a real browser. A page's Markdown between directives is one
@@ -30,7 +30,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.mkdirSync(path.join(root, 'assets/posts'), { recursive: true });
   fs.writeFileSync(path.join(root, 'assets/posts/wide.svg'), svg);
   for (let n = 1; n <= PAGES; n++) {

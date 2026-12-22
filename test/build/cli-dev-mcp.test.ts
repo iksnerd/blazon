@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `--mcp-port` only means something with `--mcp`, and a port is checked the way `--port` is: exit 2, one line, nothing started.
 
@@ -23,7 +23,7 @@ function blazon(...args: string[]): { status: number; stderr: string; stdout: st
 
 describe('blazon dev --mcp flags', () => {
   it('refuses --mcp-port without --mcp', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const run = blazon('dev', root, '--mcp-port', '4000');
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('blazon dev: --mcp-port needs --mcp');
@@ -33,7 +33,7 @@ describe('blazon dev --mcp flags', () => {
   it.each(['0', 'abc', '70000'])(
     'refuses the --mcp-port value %s',
     async (value) => {
-      const root = await starterProject();
+      const root = await blazonProject();
       const run = blazon('dev', root, '--mcp', '--mcp-port', value);
       expect(run.status).toBe(2);
       expect(run.stderr).toContain(`blazon dev: the port must be a whole number from 1 to 65535, not "${value}".`);

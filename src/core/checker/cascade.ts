@@ -21,5 +21,8 @@ export const saysTokenMissing = (finding: Finding): boolean =>
  * findings that only say "no such token" are left out; fixing the file brings back whichever are real.
  */
 export function withoutCascade(findings: Finding[]): Finding[] {
-  return findings.some((finding) => finding.code === 'token-file-invalid') ? findings.filter((finding) => !saysTokenMissing(finding)) : findings;
+  const unreadTokens = findings.some((finding) => finding.code === 'token-file-invalid');
+  // A resolver that did not compile has no modifiers, so every scope would look unknown
+  const noModifiers = unreadTokens || findings.some((finding) => finding.code === 'resolver-invalid');
+  return findings.filter((finding) => !(unreadTokens && saysTokenMissing(finding)) && !(noModifiers && finding.code === 'context-scope-invalid'));
 }

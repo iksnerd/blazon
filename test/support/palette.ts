@@ -4,7 +4,7 @@ import path from 'node:path';
 /**
  * A brand book page of colour swatches drawn from tokens, as a brand's palette page is: a heading, a sentence and a
  * `blazon:tokens` directive over `count` colour tokens, which the book draws as a grid of cards (a swatch, a name, a path
- * and a value each). A token grid, not an asset grid. Written into a project made by `starterProject()`; the page is
+ * and a value each). A token grid, not an asset grid. Written into a project made by `blazonProject()`; the page is
  * `docs/<file>` and its tokens are `<group>.shade-NN` in `tokens/<group>.json`. Returns the token names.
  */
 export function writePalette(root: string, { count = 36, group = 'swatch', file = '16-palette.md', order = 16 } = {}): string[] {

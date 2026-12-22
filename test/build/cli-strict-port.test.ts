@@ -4,7 +4,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // Without --strict-port a busy port moves on to the next one (and says so). With it, a busy port is a wrong use of the
 // command line: exit 2, one line on standard error, nothing started.
@@ -54,7 +54,7 @@ function blazon(...args: string[]) {
 
 /** A starter with a built page, so `preview` has something to serve. The starter's own config is kept, only with `outDir`: a bare config leaves the project with errors, which `blazon dev` says in its terminal. */
 async function builtProject(): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.mkdirSync(path.join(root, 'dist/site'), { recursive: true });
   fs.writeFileSync(path.join(root, 'dist/site/index.html'), '<!doctype html><title>x</title>');
   const config = path.join(root, 'blazon.json');

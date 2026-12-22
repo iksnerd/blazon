@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import type { DocItem, BlazonData, ThemeRole } from '../../types/index.js';
 import { type DirectiveName } from '../../core/docs/directives.js';
-import { docGroup, docNeighbours, isDarkBackground, isDarkPage, logoDeniedOn, logoOn, logoReadsOn, themeRoleToken } from '@/lib/brand';
+import { docGroup, docNeighbours, isDarkBackground, isDarkPage, LOGO_PLATES, logoDeniedOn, logoOn, logoReadsOn, pageLogo, themeRoleToken } from '@/lib/brand';
+import { LogoStage } from '@/components/blazon/logo-stage';
+import { isLogoDoc } from '@/lib/overview';
 import type { Mode } from '@/lib/theme/theme';
 import { cn } from '@/lib/utils';
 import { GUTTER, PageFooter, entrance, type CoverPart } from '@/components/blazon/page';
 import { SectionIndex } from '@/components/blazon/section-index';
 import { TokenPreviews } from '@/components/blazon/token-preview';
+import { scopedArgs } from '@/lib/scope';
 import { AssetFigures, AssetSection } from '@/components/blazon/asset-figures';
 import { IconRows, LogoContrast, LogoOn, LogoSpace, SampleCards, SpotTiles, StrokeSamples } from '@/components/blazon/built-previews';
 import { FormatFrames, PatternTiles } from '@/components/blazon/layout-previews';
@@ -57,6 +60,24 @@ function partIndex(data: BlazonData, doc: DocItem): string | undefined {
 /** Whether the brand's rules forbid a logo variant on the token that fills a theme role. */
 function logoForbidden(data: BlazonData, role: ThemeRole, variant: 'onLight' | 'onDark'): boolean {
   return logoDeniedOn(data, themeRoleToken(data, role), variant);
+}
+
+/**
+ * The logo of a brand with one file, on a plate, where the cover would hide it or leaves it out. Nothing when the file reads on the
+ * cover, when the brand has a logo per background, or when `logo.deny` forbids it on the cover's token.
+ */
+function platedLogo(data: BlazonData, shown: string | undefined, paint: string | undefined, role: ThemeRole, mode: Mode): { src: string; plate: string } | undefined {
+  const { onLight, onDark } = data.logo ?? {};
+  if ((onLight === undefined) === (onDark === undefined)) return undefined;
+  const src = (onLight ?? onDark)!;
+  if (logoForbidden(data, role, onLight === undefined ? 'onDark' : 'onLight')) return undefined;
+  // A canvas cover is the page itself, which `pageLogo` already judges
+  if (paint === undefined) {
+    const { plate } = pageLogo(data, mode);
+    return plate && { src, plate: LOGO_PLATES[plate] };
+  }
+  if (shown !== undefined && logoReadsOn(shown, paint)) return undefined;
+  return { src, plate: LOGO_PLATES[logoReadsOn(src, '#ffffff') ? 'light' : 'dark'] };
 }
 
 /** Logo usage tiles for the `<!-- blazon:logo-usage -->` directive: each variant on the background it is made for. */
@@ -163,9 +184,10 @@ function DocBody({ html, data, print = false }: { html: string; data: BlazonData
     });
     const kind = parts[i + 1];
     const args = (parts[i + 2] ?? '').split(/\s+/).filter(Boolean);
-    if (kind) {
+    const shownArgs = kind ? scopedArgs(data, kind as Argued, args) : undefined;
+    if (shownArgs) {
       const Render = RENDERERS[kind as Argued];
-      blocks.push(<Render key={`${i}-${kind}`} data={data} args={args} print={print} />);
+      blocks.push(<Render key={`${i}-${kind}`} data={data} args={shownArgs} print={print} />);
     }
   }
   return <div className="blazon-prose min-w-0 max-w-[980px]">{blocks}</div>;
@@ -254,6 +276,9 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
   const coverRole: ThemeRole = cover === 'accent' ? 'accent' : cover === 'inverse' ? 'inverse' : 'background';
   // The cover's logo follows the brand's `logo.deny` on the surface it stands on, as the usage tiles do: none where it is forbidden
   const logo = logoOn(data, coverPaint, dark, false, themeRoleToken(data, coverRole));
+  // Screen only: the print book keeps its covers as they were
+  const plated = print ? undefined : platedLogo(data, logo, coverPaint, coverRole, mode);
+  const mark = plated?.src ?? logo;
   const description = typeof doc.meta.description === 'string' ? doc.meta.description : undefined;
   const sections = sectionIds(sectionize(expandDirectives(doc.html, data)));
   const part = print ? undefined : partIndex(data, doc);
@@ -282,7 +307,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
             {group}
           </p>
           {part && (
-            <p aria-hidden {...enter('label')} className="absolute top-7 right-[clamp(24px,5vw,72px)] font-mono text-xs tabular-nums">
+            <p aria-hidden {...enter('label')} className="absolute top-7 right-[clamp(24px,5vw,72px)] hidden font-mono text-xs tabular-nums marks:block">
               {part}
             </p>
           )}
@@ -298,16 +323,16 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               <ColorText text={description} />
             </p>
           )}
-          {logo && (
+          {mark && (
             <img
               data-opener-mark=""
               {...enter('logo')}
-              className={cn('absolute w-auto', print ? 'bottom-7 h-[22px]' : 'bottom-9 h-[clamp(32px,5vw,56px)] max-w-[40%] object-contain object-left')}
-              src={logo}
+              className={cn('absolute w-auto', print ? 'bottom-7 h-[22px]' : 'bottom-9 h-[clamp(32px,5vw,56px)] max-w-[40%] object-contain object-left', plated?.plate)}
+              src={mark}
               alt=""
             />
           )}
-          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
+          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-3 marks:block" style={RULER_TICKS} />}
         </section>
       ) : (
         <section key={doc.slug} className={cn(GUTTER, COVERS[cover], print ? 'pt-12 pb-10' : 'relative min-h-48 border-b-2 pt-12 pb-12')} style={print ? undefined : ruleStyle}>
@@ -316,7 +341,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               {group}
             </p>
             {part && (
-              <p aria-hidden {...enter('label')} className="font-mono text-xs tabular-nums">
+              <p aria-hidden {...enter('label')} className="hidden font-mono text-xs tabular-nums marks:block">
                 {part}
               </p>
             )}
@@ -332,10 +357,11 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               <ColorText text={description} />
             </p>
           )}
-          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 h-3" style={RULER_TICKS} />}
+          {!print && <div aria-hidden {...enter('ticks')} className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-3 marks:block" style={RULER_TICKS} />}
         </section>
       )}
       {/* The print book is one long flow cut into slides: an index and the room it asks for would only narrow the measure */}
+      {!print && data.logo && isLogoDoc(doc) && <LogoStage data={data} />}
       {!print && <SectionIndex />}
       <article data-page-body="" className={cn(GUTTER, 'min-w-0')}>
         {sections.map(({ section, text, id }, index) => {
@@ -347,19 +373,17 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
               className={cn(
                 'grid scroll-mt-28',
                 // On screen the heading's own rule divides the sections, so the lead and the sections have no rule below them
-                print ? 'gap-y-6 border-b py-10 last:border-b-0' : 'gap-y-4 py-[var(--blazon-section-gap,2rem)]',
-                // A page's lead, before its first heading, starts at the header's edge rather than in the content column. On
-                // screen the heading rides beside the body only where the body keeps its room next to the sidebar and the
-                // "On this page" column; below that it sits above, so a card grid gets the whole measure.
-                section.heading && (print ? 'gap-x-12 lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]' : 'gap-x-8 2xl:grid-cols-[minmax(120px,176px)_minmax(0,1fr)]'),
+                print ? 'gap-y-6 border-b py-10 last:border-b-0' : 'gap-y-6 py-[var(--blazon-section-gap,3rem)]',
+                // A page's lead, before its first heading, starts at the header's edge. On screen the heading sits above its body,
+                // which gets the whole measure; the print book sets it beside the body.
+                section.heading && print && 'gap-x-12 lg:grid-cols-[minmax(140px,220px)_minmax(0,1fr)]',
               )}
             >
               {section.heading && (
                 <div {...(print ? {} : { 'data-reveal': '', 'data-motion-ok': '' })}>
                   {!print && <Separator className="mb-3" />}
                   {!print && (
-                    // The number is a column's label: stacked above its body it only adds a line
-                    <p aria-hidden className="mb-2 hidden font-mono text-xs tabular-nums text-muted-foreground 2xl:block">
+                    <p aria-hidden className="mb-2 hidden font-mono text-xs tabular-nums text-muted-foreground marks:block">
                       {String(headingNumbers[index]).padStart(2, '0')}
                     </p>
                   )}
@@ -367,7 +391,7 @@ export function DocPage({ data, doc, mode, print = false }: { data: BlazonData; 
                     className={
                       print
                         ? 'text-[15px] font-[weight:var(--blazon-display-weight,600)]'
-                        : 'font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)] [overflow-wrap:anywhere]'
+                        : 'font-heading text-[length:var(--type-h2)] leading-[1.1] font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)] [overflow-wrap:anywhere]'
                     }
                     dangerouslySetInnerHTML={{ __html: section.heading }}
                   />

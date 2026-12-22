@@ -60,7 +60,7 @@ export function ContextSwitcher({
                 />
               }
             >
-              <span id={labelId} className="px-2.5 font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">
+              <span id={labelId} className="px-2.5 text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground marks:font-mono marks:uppercase">
                 {name}
               </span>
               <span id={hintId} className="sr-only">

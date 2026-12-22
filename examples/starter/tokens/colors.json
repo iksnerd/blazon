@@ -1,0 +1,145 @@
+{
+  "color": {
+    "$type": "color",
+    "$description": "Raw colors. The semantic roles below alias these.",
+    "base": {
+      "$description": "Surfaces",
+      "bone": {
+        "$value": "#F2F0EB"
+      },
+      "concrete": {
+        "$value": "#D9D6CF"
+      },
+      "carbon": {
+        "$value": "#101113"
+      }
+    },
+    "ink": {
+      "$description": "Text, rules and structure",
+      "graphite": {
+        "$value": "#1E1F21"
+      },
+      "steel": {
+        "$value": "#54585D"
+      },
+      "zinc": {
+        "$value": "#8C9096"
+      }
+    },
+    "signal": {
+      "$description": "The action color",
+      "primary": {
+        "$value": "#6B8CFF",
+        "$description": "Placeholder primary color: set the brand's own"
+      }
+    },
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "primitive"
+      }
+    }
+  },
+  "text": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "text",
+        "pairs": [
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.background}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.primary}",
+            "bg": "{surface.canvas}",
+            "min": "AAA"
+          },
+          {
+            "fg": "{text.muted}",
+            "bg": "{surface.background}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.muted}",
+            "bg": "{surface.canvas}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.onSignal}",
+            "bg": "{color.signal.*}",
+            "min": "AA"
+          },
+          {
+            "fg": "{text.inverse}",
+            "bg": "{surface.inverse}",
+            "min": "AAA"
+          }
+        ]
+      }
+    },
+    "primary": {
+      "$value": "{color.ink.graphite}"
+    },
+    "muted": {
+      "$value": "{color.ink.steel}"
+    },
+    "inverse": {
+      "$value": "{color.base.bone}"
+    },
+    "onSignal": {
+      "$value": "{color.ink.graphite}",
+      "$description": "Labels on the primary color"
+    }
+  },
+  "surface": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "background"
+      }
+    },
+    "background": {
+      "$value": "{color.base.bone}"
+    },
+    "canvas": {
+      "$value": "{color.base.concrete}"
+    },
+    "inverse": {
+      "$value": "{color.ink.graphite}"
+    }
+  },
+  "interactive": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "interactive"
+      }
+    },
+    "primary": {
+      "$value": "{color.signal.primary}"
+    }
+  },
+  "rule": {
+    "$type": "color",
+    "$extensions": {
+      "dev.blazon": {
+        "tier": "semantic",
+        "role": "border"
+      }
+    },
+    "default": {
+      "$value": "{color.ink.graphite}"
+    },
+    "quiet": {
+      "$value": "{color.ink.steel}"
+    },
+    "onSignal": {
+      "$value": "{color.ink.graphite}",
+      "$description": "The edge of a part filled with the primary color"
+    }
+  }
+}

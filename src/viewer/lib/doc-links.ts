@@ -1,4 +1,5 @@
 import type { BlazonData } from '../../types/index.js';
+import type { ScopedData } from '@/lib/scope';
 
 /** The leading order number of a page's file name: `03-color` is the page `color` (the same rule the parser uses for the slug). */
 const ORDER_PREFIX = /^\d+(?:\.\d+)?[-_.]/;
@@ -11,7 +12,7 @@ const ORDER_PREFIX = /^\d+(?:\.\d+)?[-_.]/;
 export function linkDocPages(html: string, data: BlazonData): string {
   return html.replace(/href="([^"#:?]+)\.md(?:#[^"]*)?"/g, (match, name: string) => {
     const slug = (name.split('/').pop() ?? name).replace(ORDER_PREFIX, '');
-    const doc = data.docs.find((candidate) => candidate.slug === slug);
+    const doc = ((data as ScopedData).allDocs ?? data.docs).find((candidate) => candidate.slug === slug);
     return doc ? `href="#doc/${doc.slug}"` : match;
   });
 }

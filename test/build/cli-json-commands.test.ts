@@ -4,7 +4,7 @@ import path from 'node:path';
 import { spawnSync } from '../support/spawn';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `--severity` cuts the list that `--json` prints, so without `--json` it has nothing to cut: that is a mistake to say, not to ignore.
 // `tokens` and `init` print JSON like `check` and `build` do: one document on standard output, the human text on standard error.
@@ -21,7 +21,7 @@ describe('--severity without --json', () => {
   it.each(['check', 'build', 'tokens'])(
     'is refused by %s: exit 2, one line, nothing run',
     async (command) => {
-      const root = await starterProject();
+      const root = await blazonProject();
       const result = blazon(command, root, '--severity', 'error');
       expect(result.status).toBe(2);
       expect(result.stderr.trim().split('\n')).toHaveLength(1);
@@ -32,7 +32,7 @@ describe('--severity without --json', () => {
   );
 
   it('still works with --json', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const result = blazon('check', root, '--json', '--severity', 'error');
     expect(result.status).toBe(0);
     expect(JSON.parse(result.stdout).findings).toEqual([]);
@@ -41,7 +41,7 @@ describe('--severity without --json', () => {
 
 describe('blazon tokens --json', () => {
   it('prints the findings like build does, and the files still get written', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const result = blazon('tokens', root, '--json', '--no-plugins');
     expect(result.status).toBe(0);
     const out = JSON.parse(result.stdout);
@@ -51,7 +51,7 @@ describe('blazon tokens --json', () => {
   }, 60_000);
 
   it('exits 1 with the errors in the document when a token is wrong', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, 'tokens/colors.json'), '{ bad json');
     const result = blazon('tokens', root, '--json', '--no-plugins');
     expect(result.status).toBe(1);

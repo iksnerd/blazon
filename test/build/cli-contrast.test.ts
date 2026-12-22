@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { blazon } from '../support/blazon-src';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `blazon contrast`: a measurement. Exit 0 whatever the ratio, 2 for what it cannot measure, and no `allowed` or `passed` in the JSON.
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
 }, 120_000);
 
 describe('blazon contrast', () => {

@@ -145,7 +145,7 @@ What blazon supplies from the theme roles, with no setup beyond `theme`:
 | `border`, `input`, `sidebar-border` | `border` |
 | `radius` | `radius` |
 
-These are the same picks the brand book's own components use. A role the theme does not set leaves its variables out. A brand can override a pick: blazon's own starter sets `ring` and `sidebar-ring` to `text.primary` in that option, because the role pick for `ring` is the primary action color, which is 2.74:1 on the page background, below the 3:1 a focus outline needs.
+These are the same picks the brand book's own components use. A role the theme does not set leaves its variables out. A brand can override a pick: the starter sets `ring` and `sidebar-ring` to `text.primary` in that option, because the role pick for `ring` is the primary action color, which in blazon's own brand is 2.74:1 on the page background, below the 3:1 a focus outline needs.
 
 What the brand has to map itself: `destructive` and `chart-1` to `chart-5` have no role. The starter maps them in that option: `destructive` to `text.primary` (it has no red) and `chart-1` to `chart-5` to `text.primary`, `text.muted`, `surface.canvas`, `rule.default` and `rule.quiet`, in that order. A brand that wants them, or wants a different token for any variable above, says so in the `variables` option of `blazon.shadcn`:
 
@@ -255,9 +255,9 @@ Some decisions belong to the brand, not to the code. If the brand's pages do not
 - What images to use, and the voice of the copy.
 - What the brand never does on the web.
 
-When the brand has a Web page, two of its rules matter for text. The longest line the page allows (the starter's is 64 characters) is a measure for the container that holds the text, not a text style, so no `.type-*` class sets it. `type.label` in the starter is for labels, navigation and token paths and numbers, not for running text or buttons. Commands and file excerpts take `type.code`, not `type.small` with the mono family.
+When the brand has a Web page, two of its rules matter for text. The longest line the page allows (blazon's own is 64 characters) is a measure for the container that holds the text, not a text style, so no `.type-*` class sets it. `type.label` in blazon's own brand is for labels, navigation and token paths and numbers, not for running text or buttons. Commands and file excerpts take `type.code`, not `type.small` with the mono family.
 
-A brand can write these in a page of its `docs/`, for example one called Web, so the next person does not have to ask. When the brand has a Web page, read it first and follow it: blazon's own starter has one, `docs/12-web.md`, which answers each of the questions above.
+A brand can write these in a page of its `docs/`, for example one called Web, so the next person does not have to ask. When the brand has a Web page, read it first and follow it: blazon's own brand book has one, `examples/blazon/docs/12-web.md`, which answers each of the questions above.
 
 ## Ask blazon as tools
 

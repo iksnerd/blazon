@@ -19,7 +19,7 @@ const withoutDot = (file: string): string => file.replace(/^\.\//, '');
 
 /**
  * The end-of-run summary of `--from` and `--from-dir`: one line for each thing taken from the site, with where it was read, and one for
- * each thing that still holds blazon's value, with the file to edit. Built from what the sections wrote and from the files this run
+ * each thing that still holds the starter's value, with the file to edit. Built from what the sections wrote and from the files this run
  * created, so it holds no date and the same site gives the same lines.
  */
 export function summarize(ctx: Ctx, written: Written): FromSiteSummary {
@@ -27,7 +27,7 @@ export function summarize(ctx: Ctx, written: Written): FromSiteSummary {
   const wrote = (file: string): boolean => result.written.includes(file);
   const took: TookLine[] = [];
   const starter: StarterLine[] = [];
-  // A file this run did not create is the person's own, and init never touched it: it is not blazon's value to replace
+  // A file this run did not create is the person's own, and init never touched it: it is not a starter value to replace
   const mine = (file: string): boolean => created.has(file);
 
   const { title, description, titleFrom } = written.config;
@@ -55,7 +55,7 @@ export function summarize(ctx: Ctx, written: Written): FromSiteSummary {
   if (saved.length > 0 && logoFiles.from) took.push({ what: 'logo', detail: `${logoFiles.from}, saved as ${saved.join(' and ')}` });
   else if (mine('blazon.json')) starter.push({ what: 'logo', file: 'assets/logos/ and logo in blazon.json' });
 
-  // Everything below is blazon's own and a site's stylesheet cannot say it: the pages are about blazon, the artwork is blazon's
+  // Everything below is a placeholder that a site's stylesheet cannot fill
   const pages = [...created].filter((f) => /^docs\/[^/]+\.md$/.test(f) && !(f === 'docs/01-principles.md' && wrote(f))).sort();
   if (pages.length > 0) starter.push({ what: 'pages', file: pages.length === 1 ? pages[0]! : `${pages[0]} to ${pages[pages.length - 1]}` });
   const artwork = ['icons', 'backgrounds', 'construction'].filter((d) => [...created].some((f) => f.startsWith(`assets/${d}/`)));

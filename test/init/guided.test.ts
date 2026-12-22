@@ -61,7 +61,7 @@ describe('a failure while writing the answers', () => {
       if (String(file).endsWith('colors.json')) throw new Error('disk full');
       return (real as (...a: unknown[]) => void)(file, ...rest);
     }) as typeof fs.writeFileSync);
-    const prompter = scriptedPrompter(['', '', 'manual', '#ff0066', '', '', false]);
+    const prompter = scriptedPrompter(['', '', 'manual', '#ff0066', '', '', false, false]);
     await expect(runInit(project(), { prompter, tty: true, look: PLAIN })).rejects.toThrow('disk full');
     const out = prompter.output.join('\n');
     expect(out).toContain('spinner: Writing the brand book');
@@ -74,16 +74,16 @@ describe('the manual path', () => {
   it('asks name, source, color, font, logo, then offers the dev server, in four numbered steps', async () => {
     quiet();
     const dir = project();
-    const { code, p } = await run(dir, ['Acme Payments', 'Payments for teams that move money every day.', 'manual', '#ff0066', 'Inter', logoFile(), false]);
+    const { code, p } = await run(dir, ['Acme Payments', 'Payments for teams that move money every day.', 'manual', '#ff0066', 'Inter', logoFile(), false, false]);
     expect(code).toBe(0);
-    expect(p.asked.map((a) => a.kind)).toEqual(['text', 'text', 'select', 'text', 'text', 'text', 'confirm']);
+    expect(p.asked.map((a) => a.kind)).toEqual(['text', 'text', 'select', 'text', 'text', 'text', 'confirm', 'confirm']);
     const out = p.output.join('\n');
     for (const step of ['1 of 4  Brand', '2 of 4  Colors', '3 of 4  Type', '4 of 4  Logo']) expect(out).toContain(step);
     // a reason sits on the line under each question
     expect(p.asked[3]!.message).toBe('Primary color');
     expect(out).toContain('message: Hex, for example #2563eb');
     expect(out).toMatch(/AA for text on white: (yes|no) \(\d+\.\d:1/);
-    expect(out).toContain('Inter is on Google Fonts');
+    expect(out).toContain('A Google Fonts stylesheet for Inter will be added');
     expect(out).toContain('currentColor');
     const config = text(dir, 'blazon.json');
     expect(config).toContain('"title": "Acme Payments"');
@@ -91,40 +91,38 @@ describe('the manual path', () => {
     const parsed = JSON.parse(config);
     expect(parsed.logo).toBe('./assets/logos/my-logo.svg');
     expect(parsed.fonts[0]).toContain('https://fonts.googleapis.com/css2?family=Inter');
-    expect(parsed.fonts).toContainEqual(expect.objectContaining({ family: 'IBM Plex Mono', file: 'fonts/IBMPlexMono-Regular-latin.woff2' })); // --font sets display and body, so the mono file stays
-    expect(config).not.toContain('Big+Shoulders');
+    expect(parsed.fonts).toHaveLength(1);
     const colors = json(dir, 'tokens/colors.json');
     // the brand's color is the signal color, and interactive.primary uses it
     expect(colors.color.signal.primary.$value).toBe('#ff0066');
-    expect(colors.color.signal.orange).toBeUndefined();
     expect(colors.interactive.primary.$value).toBe('{color.signal.primary}');
     const type = json(dir, 'tokens/typography.json');
     expect(type.font.family.display.$value).toEqual(['Inter', 'sans-serif']);
     expect(type.font.family.body.$value).toEqual(['Inter', 'sans-serif']);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-graphite.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-bone.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-mark.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-dark.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-light.svg'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-mark.svg'))).toBe(false);
     expect(out).toMatch(/note What was written:[\s\S]*Set name "Acme Payments"[\s\S]*Set primary color #ff0066/);
     expect(out).toMatch(/note Next steps: 1\. Run blazon dev/);
-    expect(out).toMatch(/Next steps:[\s\S]*sample text and artwork: replace or delete[\s\S]*blazon\.copy checks pages[\s\S]*blazon preview/);
+    expect(out).toMatch(/Next steps:[\s\S]*are placeholders: replace or delete[\s\S]*blazon preview/);
     expect(out).toContain('outro: Done');
   });
 
-  it("keeps blazon's brand on Enter at every question", async () => {
+  it('keeps the placeholders on Enter at every question', async () => {
     quiet();
     const dir = project();
-    const { code, p } = await run(dir, ['', '', 'manual', '', '', '', false]);
+    const { code, p } = await run(dir, ['', '', 'manual', '', '', '', false, false]);
     expect(code).toBe(0);
     expect(text(dir, 'blazon.json')).toContain('"title": "Acme Brand Book"');
-    expect(json(dir, 'tokens/colors.json').color.signal.orange.$value).toBe('#FF5A1F');
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-graphite.svg'))).toBe(true);
+    expect(json(dir, 'tokens/colors.json').color.signal.primary.$value).toBe('#6B8CFF');
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-dark.svg'))).toBe(true);
     expect(p.output.join('\n')).not.toContain('Set ');
   });
 
   it('refuses a bad hex with the validator message and takes the next try', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', 'blue', '0af', '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', 'blue', '0af', '', '', false, false]);
     expect(p.rejected).toEqual(['Give the color as hex, for example #2563eb or #26e.']);
     expect(json(dir, 'tokens/colors.json').color.signal.primary.$value).toBe('#00aaff');
   });
@@ -132,7 +130,7 @@ describe('the manual path', () => {
   it('sets the signal color that interactive.primary points at, and gives it bone labels when graphite fails AA', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', '#123456', '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '#123456', '', '', false, false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(colors.color.signal.primary.$value).toBe('#123456');
     expect(colors.interactive.primary.$value).toBe('{color.signal.primary}');
@@ -144,7 +142,7 @@ describe('the manual path', () => {
   it('keeps graphite labels, and the pair over every signal color, on a color graphite reaches AA on', async () => {
     quiet();
     const dir = project();
-    await run(dir, ['', '', 'manual', '#ffd24a', '', '', false]);
+    await run(dir, ['', '', 'manual', '#ffd24a', '', '', false, false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(colors.text.onSignal.$value).toBe('{color.ink.graphite}');
     expect(colors.text.$extensions['dev.blazon'].pairs.find((pair: { fg: string }) => pair.fg === '{text.onSignal}').bg).toBe('{color.signal.*}');
@@ -153,7 +151,7 @@ describe('the manual path', () => {
   it('says, without blocking, when no ink can label the primary, and leaves the starter ink', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', '#777777', false, '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '#777777', false, '', '', false, false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(p.output.join('\n')).toMatch(/info: None of graphite, bone, white or black reaches AA/);
     expect(colors.color.signal.primary.$value).toBe('#777777');
@@ -164,7 +162,7 @@ describe('the manual path', () => {
   it('offers the nearest passing color for a primary no ink reaches AA on, and uses it on yes', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', '#d9480f', true, '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '#d9480f', true, '', '', false, false]);
     expect(p.asked.some((a) => a.kind === 'confirm' && /Use #[0-9a-f]{6} instead\?/.test(a.message))).toBe(true);
     const primary = json(dir, 'tokens/colors.json').color.signal.primary.$value;
     expect(primary).not.toBe('#d9480f');
@@ -174,7 +172,7 @@ describe('the manual path', () => {
   it('labels a red that only white reaches with a white base token, and the pair names the primary', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'manual', '#e00000', '', '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '#e00000', '', '', false, false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(colors.color.base.white.$value).toBe('#FFFFFF');
     expect(colors.text.onSignal.$value).toBe('{color.base.white}');
@@ -186,43 +184,42 @@ describe('the manual path', () => {
   it('uses black where only black reaches AA', async () => {
     quiet();
     const dir = project();
-    await run(dir, ['', '', 'manual', '#808080', '', '', false]);
+    await run(dir, ['', '', 'manual', '#808080', '', '', false, false]);
     const colors = json(dir, 'tokens/colors.json');
     expect(colors.color.base.black.$value).toBe('#0b1120');
     expect(colors.text.onSignal.$value).toBe('{color.base.black}');
   });
 
-  it('says what happens to a font blazon has no stylesheet for, a missing logo and a wrong logo type', async () => {
+  it('says what happens to a font blazon has no list entry for, a missing logo and a wrong logo type', async () => {
     quiet();
     const dir = project();
     const txt = path.join(tempDir(), 'logo.txt');
     fs.writeFileSync(txt, 'x');
-    const { p } = await run(dir, ['', '', 'manual', '', 'Fancy Display', '/nope/logo.svg', txt, '', false]);
+    const { p } = await run(dir, ['', '', 'manual', '', 'Fancy Display', '/nope/logo.svg', txt, '', false, false]);
     const out = p.output.join('\n');
-    expect(out).toContain("Fancy Display is not in blazon's short list");
+    expect(out).toContain('A Google Fonts stylesheet for Fancy Display will be added');
     expect(p.rejected[0]).toContain('There is no file at /nope/logo.svg');
     expect(p.rejected[1]).toContain('must be an SVG or PNG');
-    // the stylesheet in the config is still blazon's, and the hint says to add the brand's own
-    expect(text(dir, 'blazon.json')).toContain('Big+Shoulders');
-    expect(out).toContain('Add its stylesheet to fonts in blazon.json');
+    expect(text(dir, 'blazon.json')).toContain('family=Fancy+Display');
+    expect(out).toContain('if it is not a Google Fonts family');
   });
 
   it('starts the dev server only when asked', async () => {
     quiet();
     const startDev = vi.fn(async () => {});
     const dir = project();
-    await run(dir, ['', '', 'manual', '', '', '', true], { startDev });
+    await run(dir, ['', '', 'manual', '', '', '', false, true], { startDev });
     expect(startDev).toHaveBeenCalledWith(dir);
     const none = vi.fn(async () => {});
-    await run(project(), ['', '', 'manual', '', '', '', false], { startDev: none });
+    await run(project(), ['', '', 'manual', '', '', '', false, false], { startDev: none });
     expect(none).not.toHaveBeenCalled();
   });
 
   it('tells a second run that the starter files are kept', async () => {
     quiet();
     const dir = project();
-    await run(dir, ['', '', 'manual', '', '', '', false]);
-    const { p } = await run(dir, ['', '', 'manual', '', '', '', false]);
+    await run(dir, ['', '', 'manual', '', '', '', false, false]);
+    const { p } = await run(dir, ['', '', 'manual', '', '', '', false, false]);
     expect(p.output.join('\n')).toMatch(/warn: \d+ starter files are already in this folder and are kept as they are/);
   });
 });
@@ -231,7 +228,7 @@ describe('the website path', () => {
   it('shows what was found, lets colors be unticked, and writes only after the confirm', async () => {
     quiet();
     const dir = project();
-    const p = scriptedPrompter(['', '', 'site', `${base}/`, ['--brand-primary'], true, false]);
+    const p = scriptedPrompter(['', '', 'site', `${base}/`, ['--brand-primary'], true, false, false]);
     let sawBeforeWrite = false;
     const confirm = p.confirm;
     p.confirm = async (o) => {
@@ -245,7 +242,7 @@ describe('the website path', () => {
     expect(out).toContain('Description: Payments for all.');
     expect(out).toContain('Font (body): Inter, its Google Fonts stylesheet will be added');
     expect(out).toContain('Not found: no logo');
-    expect(p.asked.map((a) => a.kind)).toEqual(['text', 'text', 'select', 'text', 'multiselect', 'confirm', 'confirm']);
+    expect(p.asked.map((a) => a.kind)).toEqual(['text', 'text', 'select', 'text', 'multiselect', 'confirm', 'confirm', 'confirm']);
     // one option per color, each a swatch, the hex and the variable name in fixed columns
     const options = p.asked[4]!.options!;
     expect(options).toEqual(['[#635dff] #635dff  --brand-primary', '[#00c67d] #00c67d  --brand-accent']);
@@ -258,14 +255,14 @@ describe('the website path', () => {
   it('a typed name wins over the site title', async () => {
     quiet();
     const dir = project();
-    await run(dir, ['Mine', '', 'site', `${base}/`, ['--brand-primary', '--brand-accent'], true, false]);
+    await run(dir, ['Mine', '', 'site', `${base}/`, ['--brand-primary', '--brand-accent'], true, false, false]);
     expect(text(dir, 'blazon.json')).toContain('"title": "Mine"');
   });
 
   it('on an unreachable site says what happened, offers to give values by hand, and writes nothing from the site', async () => {
     quiet();
     const dir = project();
-    const { code, p } = await run(dir, ['', '', 'site', 'http://127.0.0.1:1/', false, '', '', '', false]);
+    const { code, p } = await run(dir, ['', '', 'site', 'http://127.0.0.1:1/', false, '', '', '', false, false]);
     expect(code).toBe(0);
     const out = p.output.join('\n');
     expect(out).toContain('spinner failed: Could not read http://127.0.0.1:1/');
@@ -276,11 +273,11 @@ describe('the website path', () => {
 
   it('an empty website address, first or on a retry, goes to the manual questions instead of asking again', async () => {
     quiet();
-    const first = await run(project(), ['', '', 'site', '', '', '', '', false]);
+    const first = await run(project(), ['', '', 'site', '', '', '', '', false, false]);
     expect(first.code).toBe(0);
     expect(first.p.output.join('\n')).toContain('No address given: you can enter the values by hand.');
     quiet();
-    const retry = await run(project(), ['', '', 'site', 'http://127.0.0.1:1/', true, '', '', '', '', false]);
+    const retry = await run(project(), ['', '', 'site', 'http://127.0.0.1:1/', true, '', '', '', '', false, false]);
     expect(retry.code).toBe(0);
     expect(retry.p.output.join('\n')).toContain('No address given: you can enter the values by hand.');
   });
@@ -288,10 +285,41 @@ describe('the website path', () => {
   it('declining the review writes nothing from the site and falls back to the manual questions', async () => {
     quiet();
     const dir = project();
-    const { p } = await run(dir, ['', '', 'site', `${base}/`, ['--brand-primary'], false, '#0af', '', '', false]);
+    const { p } = await run(dir, ['', '', 'site', `${base}/`, ['--brand-primary'], false, '#0af', '', '', false, false]);
     expect(p.output.join('\n')).toContain('Nothing from a site will be written');
     expect(json(dir, 'tokens/colors.json').color.brand).toBeUndefined();
     expect(json(dir, 'tokens/colors.json').color.signal.primary.$value).toBe('#00aaff');
+  });
+});
+
+describe('the mobile surface', () => {
+  it('is set up on yes, and left out on Enter', async () => {
+    quiet();
+    const yes = project();
+    await run(yes, ['', '', 'manual', '', '', '', true, false]);
+    expect(json(yes, 'blazon.resolver.json').modifiers.surface.default).toBe('web');
+    const no = project();
+    await run(no, ['', '', 'manual', '', '', '', false, false]);
+    expect(json(no, 'blazon.resolver.json').modifiers).not.toHaveProperty('surface');
+  });
+
+  it('is set up by --surfaces web,mobile, before the theme in the resolution order', async () => {
+    quiet();
+    const dir = project();
+    expect(await runInit(dir, { surfaces: 'web,mobile', tty: false })).toBe(0);
+    const resolver = json(dir, 'blazon.resolver.json');
+    const order = resolver.resolutionOrder.map((item: { $ref: string }) => item.$ref);
+    expect(order.indexOf('#/modifiers/surface')).toBeLessThan(order.indexOf('#/modifiers/theme'));
+    expect(json(dir, 'tokens/surface/mobile.json').type.display.$value.fontSize).toEqual({ value: 40, unit: 'px' });
+  });
+
+  it('is refused before anything is copied: a list without web, or with --minimal', async () => {
+    quiet();
+    for (const options of [{ surfaces: 'mobile' }, { surfaces: 'web,mobile', minimal: true }]) {
+      const dir = path.join(tempDir(), 'refused');
+      expect(await runInit(dir, { ...options, tty: false })).toBe(2);
+      expect(fs.existsSync(dir)).toBe(false);
+    }
   });
 });
 
@@ -316,7 +344,7 @@ describe('without questions', () => {
   it("skipping the description gives a new book a plain one of its own, not blazon's", async () => {
     quiet();
     const dir = project();
-    await run(dir, ['Acme', '', 'manual', '', '', false]);
+    await run(dir, ['Acme', '', 'manual', '', '', false, false]);
     expect(text(dir, 'blazon.json')).toContain('"description": "Brand guidelines, built from design tokens"');
     expect(text(dir, 'blazon.json')).not.toContain('neo-industrial');
   });
@@ -326,30 +354,6 @@ describe('without questions', () => {
     const dir = path.join(tempDir(), 'long');
     expect(await runInit(dir, { description: 'x'.repeat(241), tty: false })).toBe(2);
     expect(fs.existsSync(dir)).toBe(false);
-  });
-
-  it("marks blazon's hazard yellow for review when the primary is chosen, and only then", async () => {
-    quiet();
-    const chosen = project();
-    const { p } = await run(chosen, ['', '', 'manual', '#0b5fff', '', '', false]);
-    const colors = json(chosen, 'tokens/colors.json');
-    const review = colors.color.signal.hazard.$extensions['dev.blazon'].review;
-    expect(review.status).toBe('needs-review');
-    expect(review.note).toContain("blazon's hazard yellow");
-    expect(colors.color.signal.primary.$extensions?.['dev.blazon']?.review).toBeUndefined();
-    expect(p.output.join('\n')).toContain('color.signal.hazard is still blazon');
-
-    quiet();
-    const kept = project();
-    await run(kept, ['', '', 'manual', '', '', '', false]);
-    expect(json(kept, 'tokens/colors.json').color.signal.hazard.$extensions?.['dev.blazon']?.review).toBeUndefined();
-  });
-
-  it("marks blazon's mono font for review when a font is chosen", async () => {
-    quiet();
-    const dir = project();
-    await run(dir, ['', '', 'manual', '', 'Inter', '', false]);
-    expect(json(dir, 'tokens/typography.json').font.family.mono.$extensions['dev.blazon'].review.status).toBe('needs-review');
   });
 
   it('applies the flags without asking', async () => {
@@ -380,17 +384,17 @@ describe('without questions', () => {
     expect(text(dir, 'blazon.json')).toContain('"title": "Mine"');
   });
 
-  it("does not carry blazon's own logo text or numbers into the sidecar of --logo, and says so", async () => {
+  it("does not carry the placeholder's text or numbers into the sidecar of --logo, and says so", async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const dir = project();
     expect(await runInit(dir, { logo: logoFile('acme.svg'), yes: true })).toBe(0);
     const sidecar = json(dir, 'assets/logos/acme.json');
-    expect(sidecar.clearSpace).toEqual({ value: 3, unit: 'px' }); // 0.3 of the 10-unit artwork, not blazon's 24px
+    expect(sidecar.clearSpace).toEqual({ value: 3, unit: 'px' }); // 0.3 of the 10-unit artwork, not the placeholder's 16px
     expect(sidecar.minSize).toBeUndefined();
     expect(sidecar.title).toBe('Logo');
     expect(JSON.stringify(sidecar)).not.toMatch(/fold|folded|80px|blazon/i);
-    expect(log.mock.calls.flat().join('\n')).toMatch(/clear space and minimum size of blazon's mark were not carried/i);
+    expect(log.mock.calls.flat().join('\n')).toMatch(/placeholder's clear space and minimum size were not carried/i);
   });
 
   it('points a --logo run at the chapter that explains the favicon symbol, and says nothing of it without --logo', async () => {
@@ -451,7 +455,7 @@ describe('plain output', () => {
   it('writes no ANSI to the prompter when NO_COLOR is set', async () => {
     quiet();
     vi.stubEnv('NO_COLOR', '1');
-    const prompter = scriptedPrompter(['', '', 'manual', '#2563eb', 'Inter', '', false]);
+    const prompter = scriptedPrompter(['', '', 'manual', '#2563eb', 'Inter', '', false, false]);
     await runInit(project(), { prompter, tty: true });
     const all = [...prompter.output, ...prompter.asked.map((a) => a.message)].join('\n');
     expect(all).toContain('[#2563eb]');

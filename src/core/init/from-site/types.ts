@@ -19,7 +19,7 @@ export interface TookLine {
   detail: string;
 }
 
-/** One thing the site did not give that still holds blazon's value: what it is, and the file to edit */
+/** One thing the site did not give that still holds the starter's value: what it is, and the file to edit */
 export interface StarterLine {
   what: string;
   file: string;

@@ -86,37 +86,39 @@ describe('--logo-lockup', () => {
     expect(out).toContain('add "lockup": "mark" to assets/logos/acme-logo.json (or pass --logo-lockup mark); blazon.favicons needs it');
   });
   it('names the real sidecar in the guided next steps', async () => {
-    const prompter = scriptedPrompter(['', '', 'manual', '', '', logoFile(), false]);
+    const prompter = scriptedPrompter(['', '', 'manual', '', '', logoFile(), false, false]);
     await runInit(project(), { prompter, tty: true, look: PLAIN });
     expect(prompter.output.join('\n')).toContain('assets/logos/acme-logo.json (or pass --logo-lockup mark)');
   });
 });
 
 describe('the starter step wording', () => {
-  it('counts the pages and files that were written, and names blazon.copy', async () => {
+  it('counts the pages and files that were written', async () => {
     const dir = project();
     const { out } = await capture(dir, {});
     const docs = files(dir, 'docs').length;
     const assets = files(dir, 'assets').length;
     expect(out).toMatch(
       new RegExp(
-        `The ${docs} pages in .*docs/ and ${assets} files in .*assets/ are blazon's sample text and artwork: replace or delete each one \\(blazon check lists them as starter-file-unchanged\\)`,
+        `The ${docs} pages in .*docs/ and ${assets} files in .*assets/ are placeholders: replace or delete each one \\(blazon check lists them as starter-file-unchanged\\)`,
       ),
     );
-    expect(out).toContain("blazon.copy checks pages against blazon's word rules: set its options in blazon.json to the brand's own, or remove it");
+  });
+  it('does not count placeholder files in assets when the logo replaced them all', async () => {
+    const { out } = await capture(project(), { logo: logoFile(), logoLockup: 'mark' });
+    expect(out).toMatch(/The 6 pages in \S*docs\/ are placeholders: replace or delete each one/);
+    expect(out).not.toContain('0 files');
   });
   it('is the same text in the guided note', async () => {
     const dir = project();
-    const prompter = scriptedPrompter(['', '', 'manual', '', '', '', false]);
+    const prompter = scriptedPrompter(['', '', 'manual', '', '', '', false, false]);
     await runInit(dir, { prompter, tty: true, look: PLAIN });
     const out = prompter.output.join('\n');
     expect(out).toContain(`The ${files(dir, 'docs').length} pages in `);
-    expect(out).toContain("blazon.copy checks pages against blazon's word rules");
   });
   it('is left out of a minimal brand', async () => {
     const { out } = await capture(project(), { minimal: true });
-    expect(out).not.toContain('sample text and artwork');
-    expect(out).not.toContain('blazon.copy checks pages');
+    expect(out).not.toContain('are placeholders');
   });
 });
 
@@ -133,12 +135,12 @@ describe('--font', () => {
       }
     };
     walk(json(dir, 'tokens/typography.json'));
-    expect(used.has(800)).toBe(true);
+    expect(used.has(700)).toBe(true);
     const url = json(dir, 'blazon.json').fonts[0] as string;
     const asked = new Set(/wght@([\d;]+)/.exec(url)![1]!.split(';').map(Number));
     for (const weight of used) expect(asked.has(weight)).toBe(true);
   });
-  it('asks a family without 800 only for weights it offers', async () => {
+  it('asks a known static family only for weights it offers', async () => {
     const dir = project();
     await capture(dir, { font: 'IBM Plex Sans' });
     const asked = /wght@([\d;]+)/
@@ -147,16 +149,15 @@ describe('--font', () => {
       .map(Number);
     expect(Math.max(...asked)).toBe(700);
   });
-  it("drops the starter's description and font metadata from the replaced tokens, and keeps the mono token's", async () => {
+  it('links a family it has no list entry for, spelled as Google Fonts spells it, and says how to take it back', async () => {
     const dir = project();
-    await capture(dir, { font: 'Inter' });
-    const family = json(dir, 'tokens/typography.json').font.family;
-    for (const token of [family.display, family.body]) {
-      const text = JSON.stringify(token);
-      expect(text).not.toContain('Big Shoulders');
-      expect(text).not.toContain('Chicago industrial');
-      expect(text).not.toContain('ibmplexsans');
-    }
-    expect(family.mono.$extensions['dev.blazon'].font.licenseUrl).toContain('ibmplexmono');
+    const { out } = await capture(dir, { font: 'fraunces' });
+    expect(json(dir, 'blazon.json').fonts).toEqual(['https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600;700&display=swap']);
+    expect(out).toContain('if it is not a Google Fonts family');
+  });
+  it('links no stylesheet for a system family', async () => {
+    const dir = project();
+    await capture(dir, { font: 'Georgia' });
+    expect(json(dir, 'blazon.json')).not.toHaveProperty('fonts');
   });
 });

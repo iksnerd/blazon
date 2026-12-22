@@ -73,7 +73,7 @@ describe('proportions', () => {
   it('draw a bucket that covers several tokens as one stripe per token, and list them', () => {
     openViewer('#tokens/colors');
     const section = proportionFor('color.webUsage');
-    const bucket = [...section.querySelectorAll<HTMLElement>('[data-bucket]')].find((b) => b.textContent === '25% Light to medium neutrals')!;
+    const bucket = [...section.querySelectorAll<HTMLElement>('[data-bucket]')].find((b) => b.textContent?.includes('25% Light to medium neutrals'))!;
     const stripes = [...bucket.querySelectorAll('[data-swatch]')].map((el) => (el as HTMLElement).style.background);
     expect(stripes).toEqual(['rgb(234, 236, 238)', 'rgb(189, 196, 207)']);
     expect(within(section).getByText('color.neutral.aluminiumLight')).toBeTruthy();
@@ -695,11 +695,11 @@ describe('the jump links on a guideline page', () => {
     expect(document.querySelector<HTMLElement>('[data-section-index]')!.hidden).toBe(true);
   });
 
-  it('let the lead before the first H2 span the page instead of the content column', () => {
+  it('set every section under its heading, at the full measure, the lead too', () => {
     openViewer('#doc/guide', withDoc(four));
     const lead = main().getByText('Lead.').closest('section')!;
     expect(lead.className).not.toMatch(/grid-cols/);
-    expect(main().getByText('a').closest('section')!.className).toMatch(/grid-cols/);
+    expect(main().getByText('a').closest('section')!.className).not.toMatch(/grid-cols/);
   });
 });
 
@@ -864,7 +864,7 @@ describe('stroke samples, spot tiles and logo contrast', () => {
 });
 
 describe('a new project from `blazon init`', () => {
-  // The starter is blazon's own brand book: a new project's pages are the example's, so every directive finds its tokens and assets
+  // A new project's pages are the starter's placeholders, and every directive in them finds its tokens and assets
   const started = async () => {
     const root = await starterProject();
     return compileBlazonData(await loadConfig(root), root);

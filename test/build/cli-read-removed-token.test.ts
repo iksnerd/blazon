@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from '../support/spawn';
 import { REPO } from '../support/paths';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // A theme that leaves a token out does not have it: list leaves it out, get and can say there is no such token in that theme.
 
@@ -17,7 +17,7 @@ const blazon = (...args: string[]) =>
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
   // Each theme lists its own files, and dark leaves the social card tokens out
   const file = path.join(root, 'blazon.resolver.json');
   const resolver = JSON.parse(fs.readFileSync(file, 'utf-8'));

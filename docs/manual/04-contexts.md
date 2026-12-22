@@ -31,7 +31,7 @@ By default it is `blazon.resolver.json` in the project folder. Set `resolver` in
 - **You write only what changes.** A file such as `tokens/locale/ja.json` can hold just `{ "font": { "family": { "body": { "$value": "Kinto" } } } }`. Every text style that uses that family differs in `ja` too, and blazon finds them for you.
 - **A context can leave a token out.** A context that replaces the default's set instead of adding to it, such as a locale with only its own tokens, does not have the default's other tokens. They are in the context's `removed` list in `brand.json`, left out of its `tokens.<modifier>.<context>.json`, and `blazon get`, `can` and `list` with `--theme` treat them as not there. CSS cannot take a custom property away, so the context's CSS block writes nothing for a removed token and the default's value still applies under its selector; `tokens.ts` has no entry for it either. Put a value in the context if the CSS must differ. `blazon check` says so once for each context that removes tokens, as the info finding `context-css-unchanged`: it lists the first five paths and never fails the check.
 - **Combinations are compiled only when you declare them.** Japanese and dark at once is not a context of its own unless `combinations` in `blazon.json` lists the two modifiers ([Combinations](#combinations)). Without it, both blocks apply in the browser, and where they set the same variable the CSS cascade decides. The brand book with two contexts chosen shows each token with every change either makes, a value from one and a description from the other.
-- **The check runs in every context.** A finding that only occurs in one is tagged with it.
+- **The check runs in every context, and in every declared [combination](#combinations).** A finding that only occurs in one is tagged with it.
 
 ## Combinations
 
@@ -45,7 +45,8 @@ A `product` context cannot carry values that differ between light and dark if bl
 - **blazon resolves every choice of one non-default context from each listed modifier together**, in the resolver's own order. With `theme` (`light`, `dark`) and `product` (`web`, `mobile`, `landing`), where `web` is the default, that is `dark` with `mobile` and `dark` with `landing`. A default context adds nothing to the defaults, so a choice that includes one is just the other contexts' own block.
 - **Each choice gets one extra block in `theme.css`**, after every single-context block, selected by all the attributes at once: `[data-theme="dark"][data-product="mobile"]`. Each part comes from that modifier's own `contextSelectors` entry. The block has more specificity than either block alone, so the order of blocks does not decide.
 - **The block holds only the tokens whose value differs from what the single-context blocks give when they all apply.** A combination that changes nothing writes no block.
-- **Only the CSS block is new.** `tokens.ts`, `tokens.json`, the per-context DTCG files, `brand.json`, `blazon check` and the brand book do not know about combinations.
+- **The only new output is the CSS block.** `tokens.ts`, `tokens.json`, the per-context DTCG files and the brand book do not know about combinations, and `brand.json` has none of their values (its `findings` can name one).
+- **`blazon check` runs its rules in every combination**, including one that writes no block, since its contexts may still meet for the first time there: a dark theme's light text on a surface's light background. A finding is tagged with all the contexts (`theme=dark,product=mobile`), which is how `--json` gives it in `context`. A finding that the default, any single context, or a smaller combination within this one already has is not repeated.
 - **The read commands do.** Repeat `--context`, once per modifier: `blazon get color.cta --context theme=dark --context product=mobile`. The combination must be declared; otherwise the command exits 2 and says so. Two values for one modifier exit 2.
 
 ## Reading a context
@@ -94,7 +95,31 @@ A product whose landing page looks different from its app is one brand with two 
 - **Where `surface` goes in `resolutionOrder` depends on what it changes.** A surface that changes only form (type, scale, spacing, radius) goes before `theme`, so it follows the visitor's light or dark choice. A surface that sets its own colors goes after `theme`, so its block comes later in `theme.css` and its colors hold whichever theme is chosen.
 - **A page selects it with an attribute.** `<html data-surface="landing">` with `theme.css` loaded gives the landing values. `blazon can` and `get` judge it with `--context surface=landing`.
 
-`blazon check` runs every rule in each context. It does not check a surface and a theme together, even a declared combination, so a surface whose colors must follow light and dark both is better kept to form, with its colors in the base and the `theme` context.
+`blazon check` runs every rule in each context. It checks a surface and a theme together only when `combinations` lists the two, so declare them when a surface sets colors: `"combinations": [["theme", "surface"]]`.
+
+## Scoping pages and assets
+
+Tokens change with a context. A page or an asset can belong to one too, such as the screenshots of a mobile app or a logo made for the web. Say so with `context`, written as `--context` writes it, one entry or a list. In a page's front matter:
+
+```markdown
+---
+title: Mobile app
+context: surface=mobile
+---
+```
+
+In an asset's [sidecar](06-assets-and-icons.md#sidecars), `assets/logos/acme-app.json`:
+
+```json
+{ "background": "light", "context": ["surface=mobile", "surface=web"] }
+```
+
+- **No `context` means every context.**
+- **A list of one modifier's contexts means any of them.** A list that names two modifiers, such as `["surface=mobile", "theme=dark"]`, needs both.
+- **The picker filters the book.** A page or asset scoped elsewhere is not in the sidebar, search, asset pages or a page's asset directives, and a category with nothing left is not listed. Its address shows "Not found". A modifier nobody has chosen is on its default, so a page for a non-default context shows only after you pick it.
+- **A scoped logo takes over.** When the chosen context has a logo asset scoped to it, the book draws it in place of the configured `logo` file made for the same background. State that with the sidecar's `background` (`light` or `dark`). Among several, the one with the configured logo's `lockup` wins. A configured logo scoped elsewhere gives way to another logo for that background, and stays when there is none.
+- **A name the resolver does not have is a `context-scope-invalid` error.** That entry is ignored, so a typo does not hide anything.
+- **Only the web book filters.** The print book, `blazon check`, the Review page, the token outputs, the read commands and the plugins still have every page and asset. `brand.json` carries `context` so a tool can filter.
 
 ## When the resolver document is wrong
 

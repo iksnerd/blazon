@@ -18,7 +18,7 @@ export const COMBINATIONS_FILES = {
   },
   'tokens/theme/dark.json': { color: { ink: { $value: '#eeeeee' }, paper: { $value: '#000000' }, accent: { $value: '#66aaff' } } },
   'tokens/product/mobile.json': { color: { cta: { $value: '{color.accent}' } } },
-  'tokens/product/landing.json': { color: { paper: { $value: '#fafafa' } } },
+  'tokens/product/landing.json': { color: { cta: { $value: '#cc0000' } } },
   'blazon.resolver.json': {
     version: '2025.10',
     sets: { base: { sources: [{ $ref: 'tokens/base.json' }] } },

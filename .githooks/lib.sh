@@ -353,7 +353,7 @@ classify_paths() {
             test/*.ts|test/*.tsx) [ -f "$root/$path" ] && related_files="$related_files $path" ;;
             # The starter is what `blazon init` copies, and many tests start from it (a page count, a note count, a plugin list). The whole suite
             # runs at push; these are the ones that break first, so a commit runs them too, and not the third failed push of the day.
-            examples/blazon/*) full=1; extra_tests="$extra_tests test/core/starter.test.ts test/build test/init test/brand test/viewer/viewer-docs.test.tsx test/plugins/roles" ;;
+            examples/blazon/* | examples/starter/*) full=1; extra_tests="$extra_tests test/core/starter.test.ts test/build test/init test/brand test/viewer/viewer-docs.test.tsx test/plugins/roles" ;;
             test/*|examples/*) full=1 ;;
             *.md) docs=1 ;;
             # A path no rule names is not safe to skip

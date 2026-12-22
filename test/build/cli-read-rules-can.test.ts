@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { blazon } from '../support/blazon-src';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The read commands `rules` and `can`: the rules of a group or brand, and whether a foreground and background pair is allowed. Split from the read-command tests.
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
 }, 120_000);
 
 describe('blazon rules', () => {

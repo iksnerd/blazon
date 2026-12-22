@@ -81,7 +81,7 @@ export async function applyLogo(ctx: Ctx): Promise<LogoFiles> {
   const refused = svg === undefined ? undefined : svgRefusal(svg);
   if (svg !== undefined && refused) {
     ctx.logoRefused = refused;
-    result.missing.push(`the logo was not imported: ${locator} holds ${refused}, so blazon's placeholder logo stays`);
+    result.missing.push(`the logo was not imported: ${locator} holds ${refused}, so the placeholder logo stays`);
   } else if (svg !== undefined) {
     const clean = cleanSvg(svg);
     if (/<use\b/i.test(clean) && !/<symbol\b/i.test(clean)) result.missing.push('the logo uses <use> to point at a sprite elsewhere on the page, so it may draw nothing: check it');

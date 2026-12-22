@@ -56,7 +56,7 @@ Every word blazon uses for a thing, in alphabetical order, with the chapter that
 | Shipped plugin | A plugin in blazon's own package. It is named in the config and needs no install and no pin from the operator | [14](14-shipped-plugins.md) |
 | Sidecar | A JSON file beside an asset, with the same name, that states its title, rules, review and provenance | [6](06-assets-and-icons.md) |
 | Source | Two things. On a token or an asset, `source` says where the guidelines state the value (a document and a place in it), and a token's `source.cssVar` names the live site's variable it was read from | [2](02-tokens.md) |
-| Starter | Blazon's own brand book, `examples/blazon/`, which `blazon init` copies into a new project: tokens, pages and artwork that are blazon's until you replace them. `blazon check` notes each file that is still the starter's as `starter-file-unchanged` | [1](01-getting-started.md) |
+| Starter | A neutral placeholder brand, `examples/starter/`, which `blazon init` copies into a new project: tokens, pages and artwork to replace with your own. `blazon check` notes each file that is still the starter's as `starter-file-unchanged` | [1](01-getting-started.md) |
 | Theme role | A part of the brand book's own look (background, accent, display font) that takes its value from one of your tokens | [7](07-theme-and-config.md) |
 | Tier | Where a token sits: `primitive`, `semantic` or `component`. See *Primitive, semantic, component* | [2](02-tokens.md) |
 | Token | One named value in a token file, such as a color or a size. It is an object with a `$value` | [2](02-tokens.md) |

@@ -97,7 +97,7 @@ describe('a Tailwind v4 site with oklch colors, saved', () => {
     for (const role of ['body', 'display']) expect(JSON.stringify(type.font.family[role])).not.toContain('license');
     const fonts = json(dir, 'blazon.json').fonts as unknown[];
     expect(fonts.filter((f) => typeof f === 'object' && JSON.stringify(f).match(/Inter|Space Grotesk/))).toEqual([]);
-    expect(fs.readdirSync(path.join(dir, 'fonts')).some((f) => /inter|grotesk/i.test(f))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'fonts'))).toBe(false);
   });
 
   it('says the theme color when it inspects, and writes no token for it', async () => {
@@ -120,7 +120,7 @@ describe('a Tailwind v4 site with oklch colors, saved', () => {
     expect(await runInit(dir, { fromDir: site })).toBe(0);
     const text = fs.readFileSync(path.join(dir, 'tokens/colors.json'), 'utf8');
     expect(text).not.toContain('#e11d48');
-    expect(JSON.parse(text).interactive.primary.$value).toBe('{color.signal.orange}');
+    expect(JSON.parse(text).interactive.primary.$value).toBe('{color.signal.primary}');
   });
 });
 

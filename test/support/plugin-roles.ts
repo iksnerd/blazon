@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { recordPin } from '../../src/plugins/pins/lock.js';
 import { ROOT_DIR } from '../plugins/support/spec.js';
-import { starterProject } from './init-project';
+import { blazonProject } from './init-project';
 
 // Shared by test/plugins/roles/commands-*.test.ts: blazon check, tokens and build run as processes against a starter project
 // with pinned plugins (RFC 0002 of blazon, section 2).
@@ -35,7 +35,7 @@ export const finding = (severity: string, extra: object = {}) => ({
 
 /** The starter project, with plugins installed and allowed. A pinned plugin is in plugins/<name>/ and in the lock. */
 export async function project(plugins: Record<string, { script: string; pinned?: boolean }>): Promise<string> {
-  const root = await starterProject({ plugins: Object.keys(plugins) });
+  const root = await blazonProject({ plugins: Object.keys(plugins) });
   for (const [name, spec] of Object.entries(plugins)) {
     const where = path.join(root, spec.pinned === false ? '.blazon/plugins' : `plugins/${name}`);
     fs.mkdirSync(where, { recursive: true, mode: 0o700 });

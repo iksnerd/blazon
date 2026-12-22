@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { blazon, output } from '../../support/plugin-roles';
 
 // Manual chapter 19 says `contextSelectors` gives shadcn's `.dark`; this runs that exact config through the real command, with the v4 options on.
 
 describe('blazon tokens with blazon.shadcn and contextSelectors', () => {
   it('writes .dark in shadcn.css, theme.css and, with themeInline, a theme file for the .dark variant', async () => {
-    const root = await starterProject({ plugins: [{ name: 'blazon.shadcn', options: { format: 'oklch', themeInline: true, chart: 'color.pigment' } }] });
+    const root = await blazonProject({ plugins: [{ name: 'blazon.shadcn', options: { format: 'oklch', themeInline: true, chart: 'color.pigment' } }] });
     const file = path.join(root, 'blazon.json');
     fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf-8')), contextSelectors: { theme: '.{context}' } }));
     const result = blazon(root, 'tokens');

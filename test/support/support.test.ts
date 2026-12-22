@@ -7,7 +7,7 @@ import { loadConfig } from '../../src/core/config/index.js';
 import { copyProject, exampleProject, exampleRoot, hasExample, EXAMPLES } from './examples.js';
 import { REPO } from './paths.js';
 import { removeAll, setPlugins, tempDir, tempProject } from './project.js';
-import { starterProject } from './init-project.js';
+import { blazonProject } from './init-project.js';
 
 // The shared test fixtures: a temporary project that is removed after the test file that made it, a fresh starter, and
 // a copy of an example without the folders a build writes. Each test file used to write its own copy of this code.
@@ -82,9 +82,9 @@ it('makes a project', () => {
   }, 60_000);
 });
 
-describe('starterProject', () => {
+describe('blazonProject', () => {
   it('is what `blazon init` writes, and a config blazon can load', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     for (const name of ['blazon.json', 'tokens', 'docs']) expect(fs.existsSync(path.join(root, name)), name).toBe(true);
     const config = await loadConfig(root);
     expect(config.tokensDir).toBeTruthy();
@@ -203,21 +203,21 @@ describe('spawn helpers', () => {
   });
 });
 
-describe('starterProject: the plugins a test wants', () => {
+describe('blazonProject: the plugins a test wants', () => {
   const names = async (root: string) => ((await loadConfig(root)).plugins ?? []).map((plugin) => plugin.name);
 
   it('allows no plugin by default, though the starter was made with one', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     expect(await names(root)).toEqual([]);
     expect(fs.readFileSync(path.join(root, 'blazon.json'), 'utf-8')).not.toContain('blazon.copy');
   });
 
   it("keeps the starter's own list when the test says so", async () => {
-    expect(await names(await starterProject({ plugins: 'starter' }))).toEqual(['blazon.copy', 'blazon.tailwind', 'blazon.shadcn']);
+    expect(await names(await blazonProject({ plugins: 'starter' }))).toEqual(['blazon.copy', 'blazon.tailwind', 'blazon.shadcn']);
   });
 
   it('allows exactly the plugins it names, as names, with options as data', async () => {
-    const root = await starterProject({ plugins: ['acme.a', { name: 'acme.b', options: { x: 1 } }, { name: 'acme.c', options: { y: 2 } }] });
+    const root = await blazonProject({ plugins: ['acme.a', { name: 'acme.b', options: { x: 1 } }, { name: 'acme.c', options: { y: 2 } }] });
     const config = await loadConfig(root);
     expect(config.plugins).toEqual([{ name: 'acme.a' }, { name: 'acme.b', options: { x: 1 } }, { name: 'acme.c', options: { y: 2 } }]);
     // The starter's own blazon.copy is not left behind to win over them
@@ -225,7 +225,7 @@ describe('starterProject: the plugins a test wants', () => {
   });
 
   it('allows no plugin for an empty list, as for none', async () => {
-    expect(await names(await starterProject({ plugins: [] }))).toEqual([]);
+    expect(await names(await blazonProject({ plugins: [] }))).toEqual([]);
   });
 
   it('refuses a config it cannot put the plugins into, and says which', () => {

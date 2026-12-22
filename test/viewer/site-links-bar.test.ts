@@ -5,7 +5,7 @@ import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Browser, Page } from 'playwright-core';
 import { CHROME, closeBrowser, launchBrowser } from '../support/chrome';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { blazon, output } from '../support/plugin-reference';
 
 // A layout the jsdom tests cannot see: with a `siteLinks` entry, the top bar of the web book must not draw its parts over each other at any
@@ -51,7 +51,7 @@ function serve(dir: string): Promise<http.Server> {
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   const config = path.join(root, 'blazon.json');
   const brand = JSON.parse(fs.readFileSync(config, 'utf-8')) as Record<string, unknown>;
   fs.writeFileSync(config, `${JSON.stringify({ ...brand, siteLinks: [{ label: 'Downloads', href: '/downloads/' }] }, null, 2)}\n`);

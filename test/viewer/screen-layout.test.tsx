@@ -87,12 +87,12 @@ describe('a doc page on screen', () => {
     expect(document.querySelectorAll('article [data-slot="separator"]')).toHaveLength(4);
   });
 
-  it('drops the number of a heading while it is stacked above its body', async () => {
+  it("numbers a heading only for a brand that asks for blazon's marks", async () => {
     openViewer('#doc/guide', guide(FOUR));
     await act(async () => {});
     const kicker = document.querySelector('article [data-reveal] > p[aria-hidden]')!;
     expect(kicker.className).toContain('hidden');
-    expect(kicker.className).toContain('2xl:block');
+    expect(kicker.className).toContain('marks:block');
   });
 
   it('keeps the print book as it was: its rule is a border, with no Separator and no number', () => {

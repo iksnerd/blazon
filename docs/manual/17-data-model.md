@@ -48,7 +48,7 @@ tokens/  docs/  assets/  blazon.json   →   BlazonData   →   dist/tokens/  di
 | `site` | The `site` of the config when it sets a `url`: `{ url, image? }`, the origin without a trailing slash. Absent otherwise. Only the web book's page head uses it, and `brand.json` leaves it out |
 | `siteLinks` | The `siteLinks` of the config that are valid, in order: `{ label, href, icon? }`. Always a list, empty when the config sets none. Only the web brand book draws them, and `brand.json` leaves them out |
 | `emailSignature` | The `emailSignature` block of the config, for the email signature directive |
-| `viewer` | The `viewer` block of the config with every default filled in: `{ sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder }`. Always present, so the viewer never checks for a missing option. Only the web brand book reads it, and `brand.json` leaves it out |
+| `viewer` | The `viewer` block of the config with every default filled in: `{ sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview }`. Always present, so the viewer never checks for a missing option. Only the web brand book reads it, and `brand.json` leaves it out |
 
 ## Tokens
 
@@ -223,7 +223,7 @@ A finding (`Finding`) is one result of `blazon check`.
 | `severity` | `error`, `warning` or `info` |
 | `path` | The token, group or asset it is about, or a file name for a parse error |
 | `message` | The sentence that says what is wrong |
-| `context` | Set when the finding occurs only in one resolver context: `locale=ja` |
+| `context` | Set when the finding occurs only in one resolver context (`locale=ja`) or one declared combination (`theme=dark,product=mobile`) |
 | `file` | The file it is about, relative to the project |
 | `line` | The line in `file` where the token's key is written, when known |
 | `fix` | What to do about this finding, when it is not the fix of its code: a `plugin-failed` finding gives the fix for its own cause |

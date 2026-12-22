@@ -79,7 +79,7 @@ describe('blazon dev: the Vite plugin', () => {
     });
 
     const colors = path.join(project, 'tokens/colors.json');
-    fs.writeFileSync(colors, fs.readFileSync(colors, 'utf-8').replace('#FF5A1F', '#00aa55'));
+    fs.writeFileSync(colors, fs.readFileSync(colors, 'utf-8').replace('#6B8CFF', '#00aa55'));
 
     const data = await update;
     socket.close();
@@ -266,7 +266,7 @@ describe('blazon dev: a config that moves the tokens folder', () => {
       const config = path.join(project, 'blazon.json');
       fs.writeFileSync(config, fs.readFileSync(config, 'utf-8').replace('"tokensDir": "./tokens"', '"tokensDir": "./moved-tokens"'));
       const moved = path.join(project, 'moved-tokens/colors.json');
-      fs.writeFileSync(moved, fs.readFileSync(moved, 'utf-8').replace('#FF5A1F', '#112233'));
+      fs.writeFileSync(moved, fs.readFileSync(moved, 'utf-8').replace('#6B8CFF', '#112233'));
       expect(await waitFor('#112233')).toBe(true);
       // The page is told only once the new folder is watched: an edit made as soon as it has the update is not lost
       expect(watching('moved-tokens')).toBe(true);

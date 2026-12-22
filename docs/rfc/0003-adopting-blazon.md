@@ -23,7 +23,7 @@ On 2026-10-27 blazon was set up in a private Next.js app built on shadcn, the wa
 | 2 | `init` said it created `colors.json, typography.json, spacing.json`; it also wrote `social.json` and `pattern.json` | The message is a fixed string (`src/cli/commands/init.ts`), not the list of files written (fixed, see Status) |
 | 3 | `init brand` titled the book "Brand Brand Book" | The title comes from the folder name (`brandTitle`, `src/cli/commands/init.ts`); `brand/` is the natural folder in an app (fixed, see Status) |
 | 4 | "Next steps: `blazon dev`" | Fixed strings (`src/cli/commands/init.ts:70-71`), wrong for an npx user, who types `npx <package> dev brand` from the app's root |
-| 5 | 9 placeholder pages and 12 placeholder images removed by hand, and the other 4 pages rewritten | The starter was a demo brand, not the app's (the starter is now blazon's own brand book, see Status) |
+| 5 | 9 placeholder pages and 12 placeholder images removed by hand, and the other 4 pages rewritten | The starter was a demo brand, not the app's (the starter has since changed, see Status) |
 | 6 | The app's 43 light and 42 dark CSS variables were copied into DTCG by a script written for the occasion | Blazon reads DTCG only; a shadcn app keeps its tokens in `app/globals.css` (`:root` and `.dark`) |
 | 7 | `brand/dist/` was untracked, ready for the next `git add` | `init` writes no `.gitignore` |
 | 8 | 16 `token-value-duplicate` warnings | shadcn repeats literals by role on purpose (`--card-foreground` equals `--foreground`); the CSS has no aliases to import |
@@ -140,7 +140,7 @@ Each MUST above is to be tested against a fixture project in `test/fixtures/adop
 
 ## Compatibility
 
-A project made by today's `init` keeps working: it has no `sources`, so `sync` has nothing to do and says so. `--starter` (proposed) would give today's output: blazon's own brand book, which `init` writes by default now.
+A project made by today's `init` keeps working: it has no `sources`, so `sync` has nothing to do and says so. `--starter` (proposed) would give today's output: the placeholder brand, `examples/starter/`, which `init` writes by default now.
 
 New keys and where each is specified:
 

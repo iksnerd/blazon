@@ -6,42 +6,41 @@ import type { Finding } from '../types/index.js';
 import { finding } from './checker/catalogue.js';
 import { DEFAULT_CONFIG } from './config/defaults.js';
 
-// The starter is blazon's own brand book, `examples/blazon/`, copied by `blazon init` (RFC 0003). A file that is still the
+// The starter is a neutral placeholder brand, `examples/starter/`, copied by `blazon init` (RFC 0003). A file that is still the
 // starter's, byte for byte, is text nobody has written yet (RFC 0001 §4, `starter-file-unchanged`). There is one copy: from source
-// the starter is the example itself, and in blazon's package `template/` is that example, made by `npm run build-starter`
+// the starter is that folder, and in blazon's package `template/` is it, made by `npm run build-starter`
 // when the package is packed and never committed.
 
 /** What a copy of the starter leaves out: a build's output, installed packages and a project's plugin folder. */
 const LEFT_OUT = new Set(['dist', 'node_modules', '.blazon', '.DS_Store']);
 
-/** The starter's folder: `examples/blazon/` when run from source, else the package's `template/`. */
+/** The starter's folder: `examples/starter/` when run from source, else the package's `template/`. */
 export function getTemplateDir(): string {
   let dir = path.dirname(fileURLToPath(import.meta.url));
   for (;;) {
-    // The example first: a `template/` left in a checkout by `npm pack` must not shadow the source
-    for (const candidate of [path.join(dir, 'examples', 'blazon'), path.join(dir, 'template')]) {
+    // The source first: a `template/` left in a checkout by `npm pack` must not shadow it
+    for (const candidate of [path.join(dir, 'examples', 'starter'), path.join(dir, 'template')]) {
       if (fs.existsSync(path.join(candidate, 'blazon.json'))) return candidate;
     }
     const parent = path.dirname(dir);
-    if (parent === dir) return path.resolve(process.cwd(), 'examples', 'blazon');
+    if (parent === dir) return path.resolve(process.cwd(), 'examples', 'starter');
     dir = parent;
   }
 }
 
 /**
- * The plugins a new book enables: the ones that need Node only and write files a new book can use at once, the word rules (`blazon.copy`)
- * and the Tailwind and shadcn/ui files (`blazon.tailwind`, `blazon.shadcn`). The example lists more, and a new book adds them by name.
+ * The plugins a copy enables: the ones that need Node only and write files a new book can use at once. blazon's own book
+ * (`examples/blazon/`) lists more, and a copy of it is cut to these.
  */
 const STARTER_PLUGINS = ['blazon.copy', 'blazon.tailwind', 'blazon.shadcn'];
 
 /**
- * The example's config as a new book's: its `plugins` list cut to the ones in `STARTER_PLUGINS`. The others draw in Google Chrome or
- * write kits a new book has no use for yet, so a first `blazon build` does not need a browser; JSON has no comments, so they are
- * left out, and the manual (chapter 12) says how to add one. A config already cut comes back as it is.
+ * A config as a new book's: its `plugins` list cut to the ones in `STARTER_PLUGINS`, so a first `blazon build` does not need a
+ * browser; JSON has no comments, so the others are left out, and the manual (chapter 12) says how to add one. A config already
+ * cut comes back as it is.
  *
- * A minimal book (`blazon init --minimal`) also has no pages, no custom sections and no font list: `sections` is empty, and the fonts
- * were the example's own files and stylesheets, which a minimal copy does not carry. Its three plugins stay: they read tokens, not pages
- * or fonts.
+ * A minimal book (`blazon init --minimal`) also has no pages, no custom sections and no font list: `sections` is empty, and the
+ * fonts were files and stylesheets, which a minimal copy does not carry.
  */
 export function starterConfig(source: string, { minimal = false }: { minimal?: boolean } = {}): string {
   const config = JSON.parse(source) as { plugins?: { name: string }[]; sections?: string[]; customSections?: unknown; fonts?: unknown; resolver?: unknown };
@@ -161,8 +160,27 @@ function filesUnder(dir: string): string[] {
   });
 }
 
+const WORDMARK = /(<text\b[^>]*>)[^<]*(<\/text>)/;
+const WORDMARK_SIZE = /viewBox="0 0 \d+ 40" width="\d+"/;
+
+const sizeFor = (width: number): string => `viewBox="0 0 ${width} 40" width="${width * 2}"`;
+
+/** The placeholder wordmark with the brand's name in it, its box as wide as the name needs at 28px bold. */
+export function nameWordmark(svg: string, name: string): string {
+  const text = name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return svg.replace(WORDMARK, (_, open: string, close: string) => `${open}${text}${close}`).replace(WORDMARK_SIZE, sizeFor(56 + Math.ceil([...name].length * 17)));
+}
+
+/** Whether a file is still the starter's. A wordmark differs only in the name `init` wrote into it, so the name is not compared. */
+function isStarterCopy(bytes: Buffer, starter: Buffer): boolean {
+  if (bytes.equals(starter)) return true;
+  const unnamed = (svg: string) => svg.replace(WORDMARK, '$1$2').replace(WORDMARK_SIZE, sizeFor(0));
+  const original = starter.toString('utf8');
+  return WORDMARK.test(original) && unnamed(bytes.toString('utf8')) === unnamed(original);
+}
+
 /**
- * A warning when a configured logo file is byte for byte the starter's: the book would show blazon's mark under another
+ * A warning when a configured logo file is byte for byte the starter's: the book would show a placeholder under the
  * brand's name. The `starter-file-unchanged` note says the same in passing, and is easy to miss among the others.
  */
 export function starterLogoFindings(cwd: string, logoFiles: string[], template: string = getTemplateDir()): Finding[] {
@@ -173,12 +191,12 @@ export function starterLogoFindings(cwd: string, logoFiles: string[], template: 
     const full = path.resolve(cwd, file);
     if (!inProject(cwd, full) || !fs.existsSync(full) || !fs.statSync(full).isFile()) return [];
     const bytes = fs.readFileSync(full);
-    if (!starters.some((starter) => starter.equals(bytes))) return [];
+    if (!starters.some((starter) => isStarterCopy(bytes, starter))) return [];
     const shown = path.relative(cwd, full).split(path.sep).join('/');
     return [
       finding('starter-logo-unchanged', {
         path: file,
-        message: `The logo ${shown} is still blazon's own mark: replace it, or the book shows blazon's logo under this brand's name.`,
+        message: `The logo ${shown} is still the starter's placeholder: replace it with the brand's logo.`,
       }),
     ];
   });
@@ -196,7 +214,7 @@ export function starterFileFindings(cwd: string, folders: { docs: string; tokens
     const root = path.resolve(cwd, folder);
     for (const file of filesUnder(root)) {
       const original = path.join(template, name, path.relative(root, file));
-      if (!fs.existsSync(original) || !fs.readFileSync(file).equals(fs.readFileSync(original))) continue;
+      if (!fs.existsSync(original) || !isStarterCopy(fs.readFileSync(file), fs.readFileSync(original))) continue;
       const shown = path.relative(cwd, file).split(path.sep).join('/');
       findings.push(finding('starter-file-unchanged', { path: shown, message: `${shown} is still the starter's text: replace it with the brand's own.` }));
     }

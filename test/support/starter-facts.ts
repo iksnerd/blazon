@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './paths.js';
 
-// What a new project holds and what blazon ships, read from the folders they are made from: the starter is a copy of examples/blazon, and the
+// What a new project holds and what blazon ships, read from the folders they are made from: the starter is a copy of examples/starter, and the
 // shipped plugins are the folders under plugins/. A test that states a count or a list from here changes with the folders, so adding a page
 // to the starter or a plugin to the package breaks no test that only counted it. The code under test (the copy, the lock reader) is not used.
 
@@ -18,8 +18,6 @@ export interface StarterFacts {
   slugs: string[];
   /** The token files, by path from tokens/ (a context's file is in its folder: theme/dark.json), sorted */
   tokens: string[];
-  /** Every file under fonts/, by path from it */
-  fonts: string[];
   /** Every file under assets/, by path from it */
   assets: string[];
   /** The folders directly under assets/, sorted */
@@ -30,7 +28,7 @@ export interface StarterFacts {
 
 /** The starter's contents. */
 export function starterFacts(): StarterFacts {
-  const root = path.join(REPO, 'examples/blazon');
+  const root = path.join(REPO, 'examples/starter');
   const order = (name: string) => Number.parseFloat(/^[\d.]+/.exec(name)?.[0] ?? '0');
   const docs = fs
     .readdirSync(path.join(root, 'docs'))
@@ -41,20 +39,18 @@ export function starterFacts(): StarterFacts {
     .filter((name) => name.endsWith('.json'))
     .sort();
   const assets = files(path.join(root, 'assets')).sort();
-  const fonts = files(path.join(root, 'fonts')).sort();
   return {
     docs,
     docsByName: [...docs].sort(),
     slugs: docs.map((name) => name.replace(/\.md$/, '').replace(/^[\d.]+-/, '')),
     tokens,
     assets,
-    fonts,
     assetFolders: fs
       .readdirSync(path.join(root, 'assets'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
       .sort(),
-    notes: docs.length + tokens.length + assets.length + fonts.length,
+    notes: docs.length + tokens.length + assets.length,
   };
 }
 

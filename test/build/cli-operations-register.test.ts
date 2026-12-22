@@ -2,7 +2,7 @@ import cac from 'cac';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commandOperations, OPERATIONS, type CliSpec, type Operation } from '../../src/core/operations/index.js';
 import { flagOf, JSON_COMMANDS, rawName, registerOperations } from '../../src/cli/operations';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // How operations become cac commands, in this process (cli-operations.test.ts checks the help text through the CLI).
 
@@ -80,7 +80,7 @@ describe('registerOperations', () => {
   });
 
   it('runs the handler, prints its text and sets the exit status', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     out.length = 0;
     await run('can', 'text.primary', 'surface.canvas', dir);
     expect(out.join('\n')).toContain('allowed  text.primary as text on surface.canvas');
@@ -92,7 +92,7 @@ describe('registerOperations', () => {
   }, 120_000);
 
   it('prints one JSON document with --json instead of the text', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     out.length = 0;
     await run('rules', 'text', dir, '--json');
     const printed = JSON.parse(out.join(''));
@@ -100,7 +100,7 @@ describe('registerOperations', () => {
   }, 120_000);
 
   it('reads a folder given in place of the path as the folder', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     out.length = 0;
     // an absolute folder has a slash, so it is the brand, and the rules are the whole brand's
     await run('rules', dir, '--json');
@@ -108,7 +108,7 @@ describe('registerOperations', () => {
   }, 120_000);
 
   it('ends a failed lookup in the one error shape, with the folder-first hint when a brand folder was typed first', async () => {
-    const dir = await starterProject();
+    const dir = await blazonProject();
     err.length = 0;
     await expect(run('get', dir)).rejects.toThrow('exit 2');
     const text = err.join('\n');

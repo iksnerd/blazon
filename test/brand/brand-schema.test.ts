@@ -9,7 +9,7 @@ import { BRAND_SCHEMA, BRAND_SCHEMA_FILE } from '../../src/core/brand/schema.js'
 import { buildSite } from '../../src/builder/site-builder.js';
 import { startDevServer } from '../../src/server/dev-server.js';
 import { LOGO_CORNERS, MISUSE_KINDS } from '../../src/types/index.js';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { REPO } from '../support/paths';
 import { hasReference, referencePath } from '../support/reference';
 import { acmeChecksProject } from '../support/acme-checks';
@@ -52,7 +52,7 @@ beforeAll(async () => {
   exports.acme = await exportOf(acmeChecksProject());
   exports.blazon = await exportOf(path.join(ROOT, 'examples/blazon'));
   exports.conformance = await exportOf(path.join(ROOT, 'examples/conformance'));
-  const starter = await starterProject();
+  const starter = await blazonProject();
   exports.starter = await exportOf(starter);
 }, 120_000);
 
@@ -228,7 +228,7 @@ describe('the schema beside brand.json', () => {
   });
 
   it('is written by blazon build, the same file, and brand.json names it', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const { siteOutDir } = await buildSite(await loadConfig(root), root);
     const written = JSON.parse(fs.readFileSync(path.join(siteOutDir, BRAND_SCHEMA_FILE), 'utf-8'));
     expect(written).toEqual(BRAND_SCHEMA);
@@ -238,7 +238,7 @@ describe('the schema beside brand.json', () => {
   }, 60_000);
 
   it('is served by the dev server next to /brand.json', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const server = await startDevServer({ ...(await loadConfig(root)), port: 0 }, root);
     try {
       const base = server.resolvedUrls!.local[0]!;

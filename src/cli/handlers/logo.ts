@@ -46,6 +46,7 @@ function print(logo: LogoDescription, pick?: LogoPick, on?: string): void {
       ['max size', r.maxSize && measure(r.maxSize)],
       ['below that', r.replacedBelow && `${measure(r.replacedBelow)}: use ${r.replacedBelow.by}`],
       ['placement', r.placement?.join(', ')],
+      ['context', r.context?.join(', ')],
       ['partnership', r.partnership && `gap ${measure(r.partnership.gap)}${r.partnership.dividerHeight ? `, divider ${measure(r.partnership.dividerHeight)}` : ''}`],
       ['initiative', r.initiative && `${r.initiative.name}, mark ${r.initiative.mark}, gap ${measure(r.initiative.gap)}, ${r.initiative.position ?? 'beside'}`],
     ];

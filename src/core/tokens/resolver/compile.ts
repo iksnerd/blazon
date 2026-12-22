@@ -14,6 +14,8 @@ export interface ContextCompilation {
   tokens: ParsedTokens;
   /** Every non-default context resolved in full, for checking */
   resolved: { context: TokenContext; tokens: ParsedTokens }[];
+  /** Every declared combination resolved in full, for checking, one with no CSS of its own included: its contexts may never have met */
+  combined: { combination: TokenCombination; tokens: ParsedTokens }[];
 }
 
 function selectorFor(modifier: string, context: string, selectors: Record<string, string> | undefined): string {
@@ -65,7 +67,7 @@ function compileCombinations(
   defaults: Selection,
   selectors: Record<string, string> | undefined,
   problems: Finding[],
-): TokenCombination[] {
+): ContextCompilation['combined'] {
   const seen = new Set<string>();
   return declared.flatMap((names, index) => {
     if (names.length === 0) return [];
@@ -80,7 +82,7 @@ function compileCombinations(
       );
       return [];
     }
-    return choices(resolver.modifiers.filter((m) => names.includes(m.name))).flatMap((pick): TokenCombination[] => {
+    return choices(resolver.modifiers.filter((m) => names.includes(m.name))).flatMap((pick): ContextCompilation['combined'] => {
       const selector = pick.map((p) => selectorFor(p.modifier, p.context, selectors)).join('');
       if (seen.has(selector)) return [];
       seen.add(selector);
@@ -88,7 +90,7 @@ function compileCombinations(
       for (const single of singles.filter((s) => pick.some((p) => p.modifier === s.modifier && p.context === s.context)))
         for (const token of single.tokens) cascade.set(token.path, token);
       const together = compile({ ...defaults, ...Object.fromEntries(pick.map((p) => [p.modifier, p.context])) });
-      return [{ contexts: pick, selector, tokens: together.items.filter((t) => differs(cascade.get(t.path), t)) }];
+      return [{ combination: { contexts: pick, selector, tokens: together.items.filter((t) => differs(cascade.get(t.path), t)) }, tokens: together }];
     });
   });
 }
@@ -96,7 +98,7 @@ function compileCombinations(
 /** `collected` is what the reader already found in token files before the resolver failed: those findings are still true. */
 function invalid(file: string, message: string, collected: Finding[] = []): ContextCompilation {
   const problems: Finding[] = [finding('resolver-invalid', { path: path.basename(file), message }), ...collected];
-  return { tokens: resolveTokenTree({ tokens: [], groupMeta: [], problems }), resolved: [] };
+  return { tokens: resolveTokenTree({ tokens: [], groupMeta: [], problems }), resolved: [], combined: [] };
 }
 
 /**
@@ -153,7 +155,7 @@ export function compileWithResolver(
       contexts: Object.keys(m.contexts),
       ...(m.description && { description: m.description }),
     }));
-    const joined = compileCombinations(
+    const combined = compileCombinations(
       combinations,
       resolver,
       base,
@@ -163,7 +165,12 @@ export function compileWithResolver(
       selectors,
       base.problems,
     );
-    return { tokens: { ...base, contexts: resolved.map((r) => r.context), ...(joined.length > 0 && { combinations: joined }), modifiers }, resolved };
+    const joined = combined.map((c) => c.combination);
+    return {
+      tokens: { ...base, contexts: resolved.map((r) => r.context), ...(joined.length > 0 && { combinations: joined }), modifiers },
+      resolved,
+      combined,
+    };
   } catch (err) {
     if (err instanceof ResolverError) return invalid(file, err.message, reader.problems);
     throw err;

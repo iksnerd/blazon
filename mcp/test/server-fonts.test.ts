@@ -2,13 +2,14 @@
 // One of the server-*.test.ts files, kept small so the files run in parallel; the shared setup is in support.ts.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { blazonProject } from '../../test/support/init-project.js';
 import { installed, startShared, structured } from './support.js';
 
 describe.skipIf(!installed)('get_fonts css', () => {
   let client: import('@modelcontextprotocol/client').Client;
 
   beforeAll(async () => {
-    ({ client } = await startShared());
+    ({ client } = await startShared(blazonProject));
   });
   afterAll(async () => {
     await client?.close();

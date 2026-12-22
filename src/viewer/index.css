@@ -7,6 +7,7 @@
 @import './motion-b.css';
 @import './motion-c.css';
 @import './doc-tables.css';
+@import './showcase.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -101,7 +102,8 @@
   --chart-3: var(--blazon-muted);
   --chart-4: color-mix(in srgb, var(--blazon-accent) 45%, var(--blazon-bg));
   --chart-5: color-mix(in srgb, var(--blazon-text) 45%, var(--blazon-bg));
-  --radius: var(--blazon-radius, 0.625rem);
+  /* A pill radius is a button's shape: on a card or a panel it cuts into the content */
+  --radius: min(var(--blazon-radius, 0.625rem), 1rem);
   --sidebar: var(--blazon-bg);
   --sidebar-foreground: var(--blazon-text);
   --sidebar-primary: var(--blazon-accent);
@@ -121,10 +123,21 @@
 .dark {
   --dark-bg: var(--blazon-inverse);
   --dark-fg: var(--blazon-inverse-text);
+  --dark-canvas: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
+  --dark-muted: color-mix(in srgb, var(--dark-fg) 68%, var(--dark-bg));
+  --dark-border: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
 }
-.dark[data-mode-themed] {
+/* A brand's own dark theme, and a brand whose page is dark to begin with, are painted as the brand says, never from the inverse */
+.dark[data-mode-themed],
+.dark[data-dark-first] {
   --dark-bg: var(--blazon-bg);
   --dark-fg: var(--blazon-text);
+  --dark-canvas: var(--blazon-canvas);
+  --dark-muted: var(--blazon-muted);
+  --dark-border: var(--blazon-border);
+}
+:root[data-dark-first] {
+  color-scheme: dark;
 }
 .dark {
   --background: var(--dark-bg);
@@ -133,33 +146,50 @@
   --card-foreground: var(--dark-fg);
   --popover: color-mix(in srgb, var(--dark-bg) 92%, var(--dark-fg));
   --popover-foreground: var(--dark-fg);
-  --secondary: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
+  --secondary: var(--dark-canvas);
   --secondary-foreground: var(--dark-fg);
-  --muted: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
-  --muted-foreground: color-mix(in srgb, var(--dark-fg) 68%, var(--dark-bg));
-  --accent: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
+  --muted: var(--dark-canvas);
+  --muted-foreground: var(--dark-muted);
   --accent-foreground: var(--dark-fg);
   --destructive: color-mix(in srgb, var(--blazon-accent) 60%, var(--dark-fg));
   --chart-1: var(--blazon-accent);
   --chart-2: var(--dark-fg);
-  --chart-3: color-mix(in srgb, var(--dark-fg) 68%, var(--dark-bg));
+  --chart-3: var(--dark-muted);
   --chart-4: color-mix(in srgb, var(--blazon-accent) 45%, var(--dark-bg));
   --chart-5: color-mix(in srgb, var(--dark-fg) 45%, var(--dark-bg));
-  --border: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
-  --input: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
+  --border: var(--dark-border);
+  --input: var(--dark-border);
   --sidebar: var(--dark-bg);
   --sidebar-foreground: var(--dark-fg);
-  --sidebar-accent: color-mix(in srgb, var(--dark-bg) 86%, var(--dark-fg));
   --sidebar-accent-foreground: var(--dark-fg);
-  --sidebar-border: color-mix(in srgb, var(--dark-fg) 22%, var(--dark-bg));
+  --sidebar-border: var(--dark-border);
   --blazon-link: var(--blazon-link-dark, var(--blazon-accent));
   /* Dark mode's border is a faint mix; a color edge needs 3:1 to separate a color the same as the page */
   --blazon-edge: color-mix(in srgb, var(--foreground) 50%, var(--background));
   color-scheme: dark;
 }
-/* A brand's own dark theme paints the page from its background and text, so a link is judged against those, as in light mode */
-.dark[data-mode-themed] {
+/* A brand's own dark page is painted from its background and text, so a link is judged against those, as in light mode */
+.dark[data-mode-themed],
+.dark[data-dark-first] {
   --blazon-link: var(--blazon-link-light, var(--blazon-accent));
+}
+
+/* Where the brand's color marks a place (the active page, the rule under the bar, a ring, a hover) it has to be seen: the accent itself
+   where it reaches 3:1 on the page, else a step from it toward the text that does (--blazon-accent-ui, core/palette.ts). Fills keep
+   the brand's color. Hover and active are a soft tint of the same mark. */
+:root,
+.dark {
+  --ring: var(--blazon-accent-ui, var(--blazon-accent));
+  --sidebar-ring: var(--blazon-accent-ui, var(--blazon-accent));
+  --accent: color-mix(in oklab, var(--blazon-accent-ui, var(--blazon-accent)) 10%, var(--background));
+  --sidebar-accent: var(--accent);
+}
+[data-nav-bar],
+[data-accent-rule],
+[data-section-indicator],
+[data-preview='bar'],
+[data-slot^='sidebar-menu'][data-active] {
+  --primary: var(--blazon-accent-ui, var(--blazon-accent));
 }
 
 /* The viewer's motion tokens. Curves and durations are named once here, and every motion rule reads them.
@@ -238,10 +268,10 @@
 }
 /* A section's head: a part index in mono caps over the heading in the display font, under a rule with a short tick. The counter runs
    per page body. Screen only: the print book sets its own headings and counts its pages from the DOM. */
-main:not([data-print-book]) [data-page-body] {
+[data-technical-marks] main:not([data-print-book]) [data-page-body] {
   counter-reset: blazon-part;
 }
-main:not([data-print-book]) .blazon-section::before {
+[data-technical-marks] main:not([data-print-book]) .blazon-section::before {
   content: '';
   position: absolute;
   top: -1px;
@@ -250,7 +280,7 @@ main:not([data-print-book]) .blazon-section::before {
   height: 3px;
   background: var(--foreground);
 }
-main:not([data-print-book]) .blazon-section-head::before {
+[data-technical-marks] main:not([data-print-book]) .blazon-section-head::before {
   content: counter(blazon-part, decimal-leading-zero);
   counter-increment: blazon-part;
   display: block;
@@ -322,6 +352,8 @@ main:not([data-print-book]) .blazon-prose {
     font-weight: 700;
     font-size: 12px;
     letter-spacing: var(--blazon-label-tracking, 0);
+  }
+  :root[data-technical-marks] & th {
     text-transform: uppercase;
   }
   & blockquote {

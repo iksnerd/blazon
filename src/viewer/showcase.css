@@ -1,0 +1,38 @@
+/* The screen book's type scale and large color fields. Everything here is scoped to `main:not([data-print-book])` or is a variable:
+   the print book is cut into pages by what it measures. */
+
+/* blazon's own drafting-table details, for a brand that asks (`viewer.technicalMarks`) */
+@custom-variant marks (&:is([data-technical-marks] *));
+
+/* A modular scale on a major third. h2 skips a step, so a section head stands well clear of the headings inside it, and gives a
+   little on a narrow screen. */
+:root {
+  --type-ratio: 1.25;
+  --type-h4: calc(1rem * var(--type-ratio));
+  --type-h3: calc(var(--type-h4) * var(--type-ratio));
+  --type-h2: clamp(var(--type-h3) * 1.2, 1rem + 2.5vw, var(--type-h3) * var(--type-ratio) * var(--type-ratio));
+}
+
+main:not([data-print-book]) .blazon-prose :is(h3, h4) {
+  font-family: var(--font-heading);
+  font-weight: var(--blazon-display-weight, 600);
+  letter-spacing: var(--blazon-display-tracking, 0);
+  line-height: 1.2;
+  margin: 2em 0 0.6em;
+  overflow-wrap: anywhere;
+}
+main:not([data-print-book]) .blazon-prose h3 {
+  font-size: var(--type-h3);
+}
+main:not([data-print-book]) .blazon-prose h4 {
+  font-size: var(--type-h4);
+}
+main:not([data-print-book]) .blazon-prose > :first-child:is(h3, h4) {
+  margin-top: 0;
+}
+
+/* Flush color fields touch their neighbours, so one does not lift out of the row (motion-c.css); the light under the pointer stays */
+main:not([data-print-book]) .blazon-fields button.blazon-swatch:hover {
+  translate: none;
+  scale: none;
+}

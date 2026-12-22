@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { buildSite } from '../../src/builder/site-builder.js';
@@ -13,7 +13,7 @@ describe('the site folder is emptied before the tokens are written', () => {
   let project: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   const exists = (...parts: string[]) => fs.existsSync(path.join(project, ...parts));
@@ -44,7 +44,7 @@ describe('output-dirs-overlap', () => {
   let project: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   const codes = async (outDir: string, tokensOutDir: string) =>
@@ -86,7 +86,7 @@ describe('an output folder that overlaps an input', () => {
   let project: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   const overlaps = async (over: object) => (await compileBlazonData({ ...(await loadConfig(project)), ...over }, project)).findings.filter((f) => f.code === 'output-dirs-overlap');
@@ -142,7 +142,7 @@ describe('an output folder that reaches an input another way', () => {
   let project: string;
 
   beforeAll(async () => {
-    project = await starterProject();
+    project = await blazonProject();
   }, 60_000);
 
   const overlaps = async (over: object, config?: object) =>

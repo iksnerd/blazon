@@ -135,7 +135,7 @@ describe('blazon init --from', () => {
     // rgb() is converted, and cannot be compared by drift, so it names no cssVar
     expect(brand.accent.$value).toBe('#00c878');
     expect(brand.accent.$extensions['dev.blazon'].source.cssVar).toBeUndefined();
-    // the site's primary is the brand's signal: interactive.primary points at it, and the starter's orange and yellow go
+    // the site's primary is the brand's signal: interactive.primary points at it, and the starter's signal color goes
     expect(colors.interactive.primary.$value).toBe('{color.brand.primary}');
     expect(colors.interactive.primary.$extensions['dev.blazon'].source.cssVar).toBe('--brand-primary');
     expect(colors.interactive.primary.$extensions['dev.blazon'].review.status).toBe('needs-review');
@@ -150,15 +150,15 @@ describe('blazon init --from', () => {
     expect(type.font.family.body.$extensions['dev.blazon'].source.cssVar).toBeUndefined();
     expect(type.font.family.display.$value).toEqual(['Fancy Display', 'serif']);
     expect(type.font.family.display.$extensions['dev.blazon'].review.note).toContain('Fancy Display must be added to fonts');
-    // the site names no monospace font: blazon's stays, and says so
-    expect(type.font.family.mono.$extensions['dev.blazon'].review.note).toContain("Still blazon's mono font");
+    // the site names no monospace font: the system's stays, and says so
+    expect(type.font.family.mono.$extensions['dev.blazon'].review.note).toContain('Still the system mono font');
 
     const dark = fs.readFileSync(path.join(dir, 'assets/logos/site.svg'), 'utf8');
     expect(dark).toContain('fill="#111111"');
     expect(fs.readFileSync(path.join(dir, 'assets/logos/site-white.svg'), 'utf8')).toContain('fill="#ffffff"');
     const lightSidecar = json(dir, 'assets/logos/site.json');
-    expect(lightSidecar.minSize).toBeUndefined(); // blazon's 32px belongs to blazon's mark
-    expect(lightSidecar.clearSpace).not.toEqual({ value: 24, unit: 'px' });
+    expect(lightSidecar.minSize).toBeUndefined(); // the placeholder's minimum size is not the site's
+    expect(lightSidecar.clearSpace).not.toEqual({ value: 16, unit: 'px' });
     expect(lightSidecar.description).toMatch(/Minimum size is not set/);
     expect(lightSidecar.description).not.toMatch(/fold|80px/);
     const sidecar = json(dir, 'assets/logos/site-white.json');
@@ -167,12 +167,8 @@ describe('blazon init --from', () => {
     const config = fs.readFileSync(path.join(dir, 'blazon.json'), 'utf8');
     expect(config).toContain('"title": "Acme Corp"');
     expect(JSON.parse(config).logo).toEqual({ onLight: './assets/logos/site.svg', onDark: './assets/logos/site-white.svg' });
-    // the site's stylesheet replaces the starter's, and the starter's own font file (the mono family the tokens still name) stays listed
-    expect(JSON.parse(config).fonts).toEqual([
-      'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
-      { family: 'IBM Plex Mono', file: 'fonts/IBMPlexMono-Regular-latin.woff2', weight: 400 },
-      { family: 'IBM Plex Mono', file: 'fonts/IBMPlexMono-SemiBold-latin.woff2', weight: 600 },
-    ]);
+    // only the site's family is linked: a family blazon has no list entry for is not assumed to be on Google Fonts
+    expect(JSON.parse(config).fonts).toEqual(['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap']);
     expect(JSON.parse(config).theme.fontDisplay).toBe('font.family.display'); // the theme already names the display family
 
     // the project still loads, and every token that names a variable matches the site
@@ -222,10 +218,10 @@ describe('blazon init --from', () => {
     expect(await runInit(dir, { from: `${base}/empty` })).toBe(0);
     const intro = fs.readFileSync(path.join(dir, 'docs/01-principles.md'), 'utf8');
     expect(intro).toContain('Nothing could be read from');
-    expect(intro).toContain("still blazon's own starter");
+    expect(intro).toContain("still holds the starter's placeholders");
     expect(intro).not.toContain('were read from');
     const out = log.mock.calls.flat().join('\n');
-    expect(out).toMatch(/Add your logo: the book still shows blazon's own/);
+    expect(out).toMatch(/Add your logo: the book still shows the placeholder/);
   });
 
   it('names only what it read on the intro page, and what is still the starter', async () => {
@@ -234,7 +230,7 @@ describe('blazon init --from', () => {
     expect(await runInit(dir, { from: `${base}/blue` })).toBe(0);
     const intro = fs.readFileSync(path.join(dir, 'docs/01-principles.md'), 'utf8');
     expect(intro).toMatch(/The colors in this brand book were read from/);
-    expect(intro).toMatch(/The fonts and logo were not found, so they are still blazon's own starter: replace them/);
+    expect(intro).toMatch(/The fonts and logo were not found, so they are still the starter's placeholders: replace them/);
   });
 
   it('prints no next steps after a site that could not be read, and says nothing was written', async () => {
@@ -303,7 +299,7 @@ describe('blazon init --from', () => {
   describe('starter leftovers', () => {
     const errors = async (dir: string) => (await compileBlazonData(await loadConfig(dir), dir)).findings.filter((f) => f.severity === 'error');
 
-    it("leaves no dangling alias, removes blazon's unused signal colors and says so", async () => {
+    it("leaves no dangling alias, removes the starter's unused signal color and says so", async () => {
       quiet();
       const log = vi.mocked(console.log);
       const dir = path.join(tempDir(), 'auth0-brand');
@@ -313,7 +309,7 @@ describe('blazon init --from', () => {
       expect(colors.color.signal).toBeUndefined();
       expect(colors.color.ink.graphite).toBeDefined(); // text.primary and the rules still use it
       const out = log.mock.calls.flat().join('\n');
-      expect(out).toMatch(/Removed color\.signal\.orange/);
+      expect(out).toMatch(/Removed color\.signal\.primary/);
       expect(out).toMatch(/Re-pointed interactive\.primary/);
     });
 
@@ -357,7 +353,7 @@ describe('blazon init --from', () => {
       quiet();
       const dir = path.join(tempDir(), 'a');
       expect(await runInit(dir, { from: `${base}/` })).toBe(0);
-      for (const name of ['blazon-graphite', 'blazon-bone', 'blazon-mark']) {
+      for (const name of ['placeholder-dark', 'placeholder-light', 'placeholder-mark']) {
         expect(fs.existsSync(path.join(dir, `assets/logos/${name}.svg`))).toBe(false);
         expect(fs.existsSync(path.join(dir, `assets/logos/${name}.json`))).toBe(false);
       }
@@ -367,9 +363,9 @@ describe('blazon init --from', () => {
 
       const bare = path.join(tempDir(), 'b');
       expect(await runInit(bare, { from: `${base}/named` })).toBe(0);
-      expect(fs.existsSync(path.join(bare, 'assets/logos/blazon-graphite.svg'))).toBe(true);
-      expect(fs.existsSync(path.join(bare, 'assets/logos/blazon-graphite.json'))).toBe(true);
-      expect(fs.existsSync(path.join(bare, 'assets/logos/blazon-mark.svg'))).toBe(true);
+      expect(fs.existsSync(path.join(bare, 'assets/logos/placeholder-dark.svg'))).toBe(true);
+      expect(fs.existsSync(path.join(bare, 'assets/logos/placeholder-dark.json'))).toBe(true);
+      expect(fs.existsSync(path.join(bare, 'assets/logos/placeholder-mark.svg'))).toBe(true);
     });
 
     it('rewrites the intro page with the name, the description, the address and the date', async () => {
@@ -384,7 +380,7 @@ describe('blazon init --from', () => {
       expect(intro).toMatch(/brand owner/);
       expect(intro).not.toContain('Built to spec');
       // The other pages stay blazon's text. The only change is a directive that names tokens the site does not have, which loses them
-      const starter = fs.readFileSync(path.join(REPO, 'examples/blazon/docs/03-color.md'), 'utf8');
+      const starter = fs.readFileSync(path.join(REPO, 'examples/starter/docs/03-color.md'), 'utf8');
       const color = fs.readFileSync(path.join(dir, 'docs/03-color.md'), 'utf8');
       expect(color.replace(/<!-- blazon:tokens[^>]*-->\n/, '')).toBe(starter.replace(/<!-- blazon:tokens[^>]*-->\n/, ''));
       expect(color).not.toMatch(/blazon:tokens[^>]*color\.signal/);

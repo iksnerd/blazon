@@ -10,25 +10,27 @@ import { contrastRatio, parseColor } from '../../src/core/checker/contrast.js';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
 
-// The starter `blazon init` copies is blazon's own brand book, examples/blazon: one copy. From source it is the example itself;
-// in the package it is template/, which `npm run build-starter` makes from the example and git does not track.
+// The starter `blazon init` copies is a neutral placeholder brand, examples/starter: one copy. From source it is that folder;
+// in the package it is template/, which `npm run build-starter` makes from it and git does not track.
 
+const STARTER = path.join(REPO, 'examples', 'starter');
+/** blazon's own brand book: the starter's config and dark theme were made from it, and its rules are tested here. */
 const EXAMPLE = path.join(REPO, 'examples', 'blazon');
 const read = (file: string) => fs.readFileSync(file, 'utf-8');
 
 describe('the one copy', () => {
-  it('is examples/blazon when run from source, even with a template/ beside it', () => {
-    expect(getTemplateDir()).toBe(EXAMPLE);
+  it('is examples/starter when run from source, even with a template/ beside it', () => {
+    expect(getTemplateDir()).toBe(STARTER);
   });
 
   it('is not tracked as a second copy: template/ is git-ignored', () => {
     expect(read(path.join(REPO, '.gitignore'))).toMatch(/^\/template\/$/m);
   });
 
-  it('lists every file of the example and nothing that a build or an install leaves', () => {
+  it('lists every file of the starter and nothing that a build or an install leaves', () => {
     const files = starterFiles();
     expect(files).toContain('blazon.json');
-    expect(files).toContain('assets/logos/blazon-graphite.svg');
+    expect(files).toContain('assets/logos/placeholder-dark.svg');
     expect(files).toContain('docs/01-principles.md');
     expect(files.filter((f) => /(^|\/)(dist|node_modules|\.blazon)\//.test(f))).toEqual([]);
   });
@@ -62,11 +64,16 @@ describe("the starter's config", () => {
     expect(starterConfig(once)).toBe(once);
   });
 
-  it('loads in a new project with the three Node-only plugins, and compiles with no error', async () => {
+  it("carries none of blazon's own identity into a new project", () => {
+    for (const file of starterFiles()) expect(read(path.join(STARTER, file)), file).not.toMatch(/#FF5A1F|Signal Orange|Big Shoulders|IBM Plex|fold of the mark/i);
+    expect(starterFiles().filter((file) => /blazon-(graphite|bone|mark)/.test(file))).toEqual([]);
+  });
+
+  it('loads in a new project with the two Node-only plugins, and compiles with no error', async () => {
     const dest = tempDir('blazon-starter-copy-');
     copyStarter(dest);
     const config = await loadConfig(dest);
-    expect((config.plugins ?? []).map((plugin) => plugin.name)).toEqual(['blazon.copy', 'blazon.tailwind', 'blazon.shadcn']);
+    expect((config.plugins ?? []).map((plugin) => plugin.name)).toEqual(['blazon.tailwind', 'blazon.shadcn']);
     const data = await compileBlazonData(config, dest);
     expect(data.findings.filter((f) => f.severity === 'error')).toEqual([]);
   });
@@ -77,12 +84,12 @@ describe('the minimal copy', () => {
     const dest = tempDir('blazon-minimal-');
     const { written } = copyStarter(dest, getTemplateDir(), { minimal: true });
     expect(written.map((f) => path.relative(dest, f).split(path.sep).join('/')).sort()).toEqual([
-      'assets/logos/blazon-bone.json',
-      'assets/logos/blazon-bone.svg',
-      'assets/logos/blazon-graphite.json',
-      'assets/logos/blazon-graphite.svg',
-      'assets/logos/blazon-mark.json',
-      'assets/logos/blazon-mark.svg',
+      'assets/logos/placeholder-dark.json',
+      'assets/logos/placeholder-dark.svg',
+      'assets/logos/placeholder-light.json',
+      'assets/logos/placeholder-light.svg',
+      'assets/logos/placeholder-mark.json',
+      'assets/logos/placeholder-mark.svg',
       'blazon.json',
       'tokens/colors.json',
       'tokens/form.json',
@@ -152,7 +159,7 @@ describe("the starter's dark theme", () => {
   // A copy, so nothing is built in examples/
   const compiled = async (edit?: (root: string) => void) => {
     const root = tempDir('blazon-starter-dark-');
-    copyStarter(root);
+    copyStarter(root, EXAMPLE);
     edit?.(root);
     const config = await loadConfig(root);
     return { root, config, data: await compileBlazonData(config, root) };
@@ -263,7 +270,7 @@ describe("the starter's dark theme", () => {
 });
 
 describe('copying', () => {
-  it('writes every file but the config as the example has it, and keeps a file that is already there', () => {
+  it('writes every file but the config as the starter has it, and keeps a file that is already there', () => {
     const dest = tempDir('blazon-starter-copy-');
     fs.mkdirSync(path.join(dest, 'tokens'), { recursive: true });
     fs.writeFileSync(path.join(dest, 'tokens/colors.json'), '{}\n');
@@ -273,7 +280,7 @@ describe('copying', () => {
     expect(written.length).toBe(starterFiles().length - 1);
     for (const rel of starterFiles()) {
       if (rel === 'blazon.json' || rel === 'tokens/colors.json') continue;
-      expect(fs.readFileSync(path.join(dest, rel)).equals(fs.readFileSync(path.join(EXAMPLE, rel))), rel).toBe(true);
+      expect(fs.readFileSync(path.join(dest, rel)).equals(fs.readFileSync(path.join(STARTER, rel))), rel).toBe(true);
     }
   });
 });
@@ -292,19 +299,19 @@ describe("blazon's package", () => {
     if (!existed) fs.rmSync(TEMPLATE, { recursive: true, force: true });
   });
 
-  it('gets template/ from the example: the same files, the same bytes, the config without the plugins', () => {
-    expect(starterFiles(TEMPLATE)).toEqual(starterFiles(EXAMPLE));
-    for (const rel of starterFiles(EXAMPLE)) {
+  it('gets template/ from the starter: the same files, the same bytes', () => {
+    expect(starterFiles(TEMPLATE)).toEqual(starterFiles(STARTER));
+    for (const rel of starterFiles(STARTER)) {
       if (rel === 'blazon.json') continue;
-      expect(fs.readFileSync(path.join(TEMPLATE, rel)).equals(fs.readFileSync(path.join(EXAMPLE, rel))), rel).toBe(true);
+      expect(fs.readFileSync(path.join(TEMPLATE, rel)).equals(fs.readFileSync(path.join(STARTER, rel))), rel).toBe(true);
     }
-    expect(read(path.join(TEMPLATE, 'blazon.json'))).toBe(starterConfig(read(path.join(EXAMPLE, 'blazon.json'))));
+    expect(read(path.join(TEMPLATE, 'blazon.json'))).toBe(starterConfig(read(path.join(STARTER, 'blazon.json'))));
   });
 
   it('packs the starter: every file of it is in `npm pack`, and the examples are not', () => {
     const [pack] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: REPO, encoding: 'utf-8' })) as { files: { path: string }[] }[];
     const packed = pack!.files.map((file) => file.path);
-    for (const rel of starterFiles(EXAMPLE)) expect(packed, rel).toContain(`template/${rel}`);
+    for (const rel of starterFiles(STARTER)) expect(packed, rel).toContain(`template/${rel}`);
     expect(packed.filter((f) => f.startsWith('examples/'))).toEqual([]);
   }, 60_000);
 

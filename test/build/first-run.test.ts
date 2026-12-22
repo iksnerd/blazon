@@ -32,7 +32,6 @@ describe('blazon check on the starter', () => {
     expect(out).toMatch(new RegExp(`NOTE\\s+docs\\/: ${starter.docs.length} files are still the starter's text \\(${literal(shown)}${more}\\)`));
     expect(out).toMatch(new RegExp(`NOTE\\s+tokens\\/: ${starter.tokens.length} files are still the starter's text`));
     expect(out).toMatch(new RegExp(`NOTE\\s+assets\\/: ${starter.assets.length} files are still the starter's text`));
-    expect(out).toMatch(new RegExp(`NOTE\\s+fonts\\/: ${starter.fonts.length} files are still the starter's text \\(${literal(starter.fonts.join(', '))}\\)`));
     expect(out).not.toContain('docs/01-principles.md is still the starter');
 
     // The starter is blazon's own brand book: nothing in it is marked for review, and the only warnings are its two logos
@@ -59,7 +58,7 @@ describe('blazon check on the starter', () => {
     // Run from the repository, the project is a folder elsewhere: every step names it, so it works as typed
     expect(out).toContain(`1. Edit ${root}/tokens/colors.json with your colors`);
     expect(out).toContain(`2. Run blazon dev ${root} to see the book`);
-    expect(out).toContain(`3. Replace blazon's artwork in ${root}/assets/ and the text in ${root}/docs/`);
+    expect(out).toContain(`3. Replace the placeholder artwork in ${root}/assets/ and the text in ${root}/docs/`);
     expect(out.indexOf('Next:')).toBeGreaterThan(out.indexOf('NOTE'));
   }, 60_000);
 
@@ -69,7 +68,7 @@ describe('blazon check on the starter', () => {
     const keep = new Set(['docs/01-principles.md', 'docs/02-logo.md', 'docs/03-color.md']);
     const walk = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-    for (const folder of ['docs', 'tokens', 'assets', 'fonts']) {
+    for (const folder of ['docs', 'tokens', 'assets']) {
       for (const file of walk(path.join(root, folder))) {
         if (!keep.has(path.relative(root, file).split(path.sep).join('/'))) fs.appendFileSync(file, file.endsWith('.json') ? '\n' : '\n<!-- edited -->\n');
       }
@@ -95,12 +94,12 @@ describe('blazon init --minimal', () => {
     const root = await starterProject({ plugins: 'starter', minimal: true });
     expect(files(root)).toEqual([
       '.gitignore',
-      'assets/logos/blazon-bone.json',
-      'assets/logos/blazon-bone.svg',
-      'assets/logos/blazon-graphite.json',
-      'assets/logos/blazon-graphite.svg',
-      'assets/logos/blazon-mark.json',
-      'assets/logos/blazon-mark.svg',
+      'assets/logos/placeholder-dark.json',
+      'assets/logos/placeholder-dark.svg',
+      'assets/logos/placeholder-light.json',
+      'assets/logos/placeholder-light.svg',
+      'assets/logos/placeholder-mark.json',
+      'assets/logos/placeholder-mark.svg',
       'blazon.json',
       'tokens/colors.json',
       'tokens/form.json',
@@ -111,7 +110,7 @@ describe('blazon init --minimal', () => {
     expect(config.sections).toEqual([]);
     expect(config.fonts).toBeUndefined();
     expect(config.resolver).toBeUndefined();
-    expect(config.plugins.map((p: { name: string }) => p.name)).toEqual(['blazon.copy', 'blazon.tailwind', 'blazon.shadcn']);
+    expect(config.plugins.map((p: { name: string }) => p.name)).toEqual(['blazon.tailwind', 'blazon.shadcn']);
   });
 
   it('reports only what test/first-run/expected-minimal.json allows, and builds with its plugins', async () => {
@@ -135,7 +134,7 @@ describe('blazon init --minimal', () => {
     expect(out).toContain('Created blazon.json');
     expect(out).toContain('Created .gitignore (dist/)');
     expect(out).not.toMatch(/Created (docs|fonts)\/|AGENTS\.md|CLAUDE\.md|blazon\.resolver|pages/);
-    expect(out).toContain(`Replace blazon's logo in ${dir}/assets/logos/`);
+    expect(out).toContain(`Replace the placeholder logo in ${dir}/assets/logos/`);
     expect(out).toContain('This folder is your project');
   });
 });
@@ -154,9 +153,10 @@ describe('blazon init output', () => {
     const { out, dir } = await initOutput();
     const starter = starterFacts();
     expect(out).toContain(`Created tokens/ (${starter.tokens.length} files: ${starter.tokens.join(', ')})`);
-    expect(out).toContain(`Created assets/ (${starter.assets.length} files in ${starter.assetFolders.length} folders: ${starter.assetFolders.join(', ')})`);
+    expect(out).toContain(
+      `Created assets/ (${starter.assets.length} files in ${starter.assetFolders.length} folder${starter.assetFolders.length === 1 ? '' : 's'}: ${starter.assetFolders.join(', ')})`,
+    );
     expect(out).toContain(`Created docs/ (${starter.docs.length} pages, ${starter.docsByName[0]} to ${starter.docsByName.at(-1)})`);
-    expect(out).toContain(`Created fonts/ (${starter.fonts.length} files: ${starter.fonts.join(', ')})`);
     expect(out).toContain('Created blazon.json');
     expect(out).toContain('Created blazon.resolver.json');
     expect(out).toContain('Created AGENTS.md');
@@ -165,7 +165,7 @@ describe('blazon init output', () => {
     // The folder is not under the folder the test runs in, so each step names it in full
     expect(out).toContain(`1. Edit ${dir}/tokens/colors.json with your colors`);
     expect(out).toMatch(new RegExp(`2\\. Run\\s+blazon dev ${literal(dir)}`));
-    expect(out).toContain(`3. Replace blazon's artwork in ${dir}/assets/ and the text in ${dir}/docs/`);
+    expect(out).toContain(`3. Replace the placeholder artwork in ${dir}/assets/ and the text in ${dir}/docs/`);
     expect(out).toMatch(new RegExp(`4\\. Run\\s+blazon check ${literal(dir)}`));
     // The last line says what the project is, since the folder name does not matter
     expect(out).toContain('This folder is your project: the one holding blazon.json. Run blazon here, or give its path.');

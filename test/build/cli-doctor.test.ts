@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
 import { setPlugins, tempDir } from '../support/project';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 import { doctorChecks, CHROME_PLUGINS, type DoctorCheck, type DoctorEnv } from '../../src/cli/commands/doctor';
 import { BLAZON_LOCK } from '../../src/core/blazon-pin';
 
@@ -34,7 +34,7 @@ const pinFile = (commit: string): string => `{\n  "v": 1,\n  "commit": "${commit
 
 describe('doctorChecks', () => {
   it('reports every check, ok in a healthy brand, and writes nothing', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const before = fs.readdirSync(root).sort();
     const checks = await doctorChecks(root, calm());
     expect(checks.map((c) => c.id)).toEqual(IDS);
@@ -46,7 +46,7 @@ describe('doctorChecks', () => {
   });
 
   it('node: fails below engines with a fix, ok at it', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const old = byId(await doctorChecks(root, calm({ nodeVersion: 'v22.3.0' })), 'node');
     expect(old.status).toBe('fail');
     expect(old.fix).toMatch(/24/);
@@ -57,7 +57,7 @@ describe('doctorChecks', () => {
     const none = byId(await doctorChecks(tempDir(), calm()), 'brand');
     expect(none.status).toBe('fail');
     expect(none.fix).toContain('blazon init');
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, 'blazon.json'), '{ broken config\n');
     const broken = byId(await doctorChecks(root, calm()), 'brand');
     expect(broken.status).toBe('fail');
@@ -65,7 +65,7 @@ describe('doctorChecks', () => {
   });
 
   it('plugin-host: the repo helper decides; a problem warns with no plugin configured and fails with one', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const hostProblem = () => `${root} can be written by group or others`;
     const idle = byId(await doctorChecks(root, calm({ hostProblem })), 'plugin-host');
     expect(idle.status).toBe('warn');
@@ -78,7 +78,7 @@ describe('doctorChecks', () => {
   // The host checks the folder the plugins ship in (where blazon is installed), never the folder you run from (manual chapter 12, "Plugins that ship with blazon"):
   // `blazon build` ran plugins in a project under /private/tmp while doctor failed on that folder. Real defaults here, no stubbed host check.
   it('plugin-host: a project folder that group and others can write is no problem, because the host does not check it', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     setPlugins(root, ['blazon.copy']);
     fs.chmodSync(root, 0o777);
     const ran = blazon('doctor', '--json', '--cwd', root);
@@ -88,7 +88,7 @@ describe('doctorChecks', () => {
   });
 
   it('chrome: needed only by a configured plugin that draws', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     expect(byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome').status).toBe('ok');
     setPlugins(root, ['blazon.favicons']);
     const missing = byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome');
@@ -99,7 +99,7 @@ describe('doctorChecks', () => {
   });
 
   it('chrome: the press kit needs it for its PDF only', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     setPlugins(root, [{ name: 'blazon.press-kit', options: { pdf: false } }]);
     const without = byId(await doctorChecks(root, calm({ chrome: () => false })), 'chrome');
     expect(without.status, JSON.stringify(without)).toBe('ok');
@@ -119,7 +119,7 @@ describe('doctorChecks', () => {
   });
 
   it('godot: needed only by blazon.motion-3d; warns when missing or another version', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const none = () => ({ program: '/g/Godot', found: false });
     expect(byId(await doctorChecks(root, calm({ godot: none })), 'godot').status).toBe('ok');
     setPlugins(root, ['blazon.motion-3d']);
@@ -133,7 +133,7 @@ describe('doctorChecks', () => {
   });
 
   it('ffmpeg: needed by the motion plugins; fails when it cannot run or lacks an encoder', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const broken = () => ({ program: 'ffmpeg', problem: 'ffmpeg could not be started: ENOENT', missing: [] });
     expect(byId(await doctorChecks(root, calm({ ffmpeg: broken })), 'ffmpeg').status).toBe('ok');
     setPlugins(root, ['blazon.motion']);
@@ -147,7 +147,7 @@ describe('doctorChecks', () => {
   });
 
   it('lock: ok with none, ok when it matches, fail with a fix when it does not', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     expect(byId(await doctorChecks(root, calm()), 'lock').message).toContain('no blazon.lock');
     fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('a'.repeat(40)));
     expect(byId(await doctorChecks(root, calm()), 'lock').status).toBe('ok');
@@ -160,7 +160,7 @@ describe('doctorChecks', () => {
 
 describe('blazon doctor through the CLI', () => {
   it('--json is the checks as data; exit 1 when one fails, and nothing is written', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('0'.repeat(40)));
     const before = fs.readdirSync(root).sort();
     const ran = blazon('--cwd', root, 'doctor', '--json');
@@ -174,7 +174,7 @@ describe('blazon doctor through the CLI', () => {
   });
 
   it('takes the folder as an argument, like build and check, and --cwd still works', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('0'.repeat(40)));
     const byDir = blazon('doctor', root, '--json');
     expect(byDir.status).toBe(1);
@@ -185,7 +185,7 @@ describe('blazon doctor through the CLI', () => {
   });
 
   it('text: one line per check with its status, and a fix line under each that is not ok', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     fs.writeFileSync(path.join(root, BLAZON_LOCK), pinFile('0'.repeat(40)));
     const ran = blazon('--cwd', root, 'doctor');
     expect(ran.stdout).toMatch(/^\s*ok\s+node/m);
@@ -195,7 +195,7 @@ describe('blazon doctor through the CLI', () => {
   });
 
   it('the exit status is 1 exactly when a check fails', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const ran = blazon('--cwd', root, 'doctor', '--json');
     const body = JSON.parse(ran.stdout);
     expect(ran.status).toBe(body.checks.some((c: DoctorCheck) => c.status === 'fail') ? 1 : 0);

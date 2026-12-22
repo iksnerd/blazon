@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { blazon, output, manifest, plugin, answer, finding, project } from '../../support/plugin-roles';
 
 // The roles through the real commands (RFC 0002 of blazon, section 2), the part on blazon tokens: plugins pinned in the lock and allowed by the
@@ -45,7 +45,7 @@ rm "$request"
   }, 120_000);
 
   it('runs the shipped blazon.tailwind, which writes tailwind.css and tailwind-reset.css into its own folder and none beside the token files', async () => {
-    const root = await starterProject({ plugins: ['blazon.tailwind'] });
+    const root = await blazonProject({ plugins: ['blazon.tailwind'] });
     const result = blazon(root, 'tokens');
     expect(result.status, output(result)).toBe(0);
     const out = path.join(root, 'dist/tokens/blazon.tailwind');
@@ -55,7 +55,7 @@ rm "$request"
   }, 120_000);
 
   it('runs the shipped blazon.shadcn with its options, and refuses the old shadcn key of the config naming the plugin', async () => {
-    const root = await starterProject({ plugins: [{ name: 'blazon.shadcn', options: { variables: { destructive: 'text.primary' } } }] });
+    const root = await blazonProject({ plugins: [{ name: 'blazon.shadcn', options: { variables: { destructive: 'text.primary' } } }] });
     const result = blazon(root, 'tokens');
     expect(result.status, output(result)).toBe(0);
     const out = path.join(root, 'dist/tokens/blazon.shadcn');
@@ -104,7 +104,7 @@ esac
   }, 120_000);
 
   it('overwrites the files of blazon.tailwind on a second run', async () => {
-    const root = await starterProject({ plugins: ['blazon.tailwind'] });
+    const root = await blazonProject({ plugins: ['blazon.tailwind'] });
     expect(blazon(root, 'tokens').status).toBe(0);
     const file = path.join(root, 'dist/tokens/blazon.tailwind/tailwind.css');
     fs.writeFileSync(file, 'stale');

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ArchiveIcon, FileCheckIcon, FlaskConicalIcon } from 'lucide-react';
 import type { Asset, AssetRules, BlazonData } from '../../types/index.js';
 import { rulesLine } from '@/lib/tokens/format';
@@ -72,6 +73,7 @@ export function AssetsPage({
   description,
   rules,
   kind,
+  stage,
 }: {
   data: BlazonData;
   assets: Asset[];
@@ -79,6 +81,8 @@ export function AssetsPage({
   description?: string;
   rules?: AssetRules;
   kind?: CategoryKind;
+  /** What stands between the header and the files: the logo at size, on the logos page */
+  stage?: ReactNode;
 }) {
   const count = `${assets.length} ${assets.length === 1 ? 'file' : 'files'}.`;
   const required = rulesLine(rules);
@@ -116,6 +120,7 @@ export function AssetsPage({
           </div>
         )}
       </PageHeader>
+      {stage}
       <div className={`${GUTTER} flex flex-col gap-4 py-10`}>{assets.every(isSmall) ? <IconGrid assets={assets} /> : <CardGrid assets={assets} />}</div>
       <PageFooter data={data} title={data.title} trail={`Assets / ${title}`} />
     </>

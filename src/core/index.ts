@@ -6,6 +6,7 @@ import { resolveTokenTree } from './tokens/resolve.js';
 import { DEFAULT_RESOLVER_FILE } from './tokens/resolver/parse.js';
 import { compileWithResolver, type ContextCompilation } from './tokens/resolver/compile.js';
 import { parseDocs } from './docs/parser.js';
+import { readContextScope } from './context-scope.js';
 import { directiveFindings } from './docs/directives.js';
 import { fontMetaFindings } from './checker/font-meta.js';
 import { CONFIGURED_LOGO_VARIANTS, logoRuleFindings } from './checker/logo-rules.js';
@@ -43,6 +44,9 @@ import { pageTokenFindings } from './checker/page-tokens.js';
 import { keyLines } from './tokens/key-lines.js';
 import { finding } from './checker/catalogue.js';
 import { compareFindings } from './order.js';
+
+/** The other contexts and the declared combinations of a compile, resolved in full. */
+type Variants = Pick<ContextCompilation, 'resolved' | 'combined'>;
 
 export { emitTokenOutputs, planTokenOutputs } from './emit.js';
 export { outputDirProblems } from './outputs.js';
@@ -83,10 +87,10 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
   const resolverExists = fs.existsSync(resolverPath);
   const emptyTree = { tokens: [], groupMeta: [], problems: [] };
   const compiled = refused('resolver')
-    ? { tokens: resolveTokenTree(emptyTree, config.cssPrefix), resolved: [] }
+    ? { tokens: resolveTokenTree(emptyTree, config.cssPrefix), resolved: [], combined: [] }
     : resolverExists
       ? compileWithResolver(resolverPath, cwd, config.cssPrefix, config.contextSelectors, config.combinations)
-      : { tokens: resolveTokenTree(refused('tokensDir') ? emptyTree : loadTokenTree(tokensDirPath, cwd), config.cssPrefix), resolved: [] };
+      : { tokens: resolveTokenTree(refused('tokensDir') ? emptyTree : loadTokenTree(tokensDirPath, cwd), config.cssPrefix), resolved: [], combined: [] };
   const resolvedTokens = compiled.tokens;
   const missingResolver: Finding[] =
     config.resolver && !resolverExists ? [finding('resolver-invalid', { path: config.resolver, message: `resolver ${config.resolver} does not exist` })] : [];
@@ -96,6 +100,12 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
   const validSections = sections.map((section) => section.id);
   const docProblems: Finding[] = [];
   const docs = refused('docsDir') ? [] : parseDocs(docsDirPath, docProblems, validSections, cwd);
+  // A page's `context` is checked against the resolver's modifiers, as a sidecar's is by the scanner
+  for (const doc of docs) {
+    const { scope, errors } = readContextScope(doc.meta.context, resolvedTokens.modifiers ?? []);
+    if (scope) doc.context = scope;
+    docProblems.push(...errors.map((message) => finding('context-scope-invalid', { path: doc.filePath, message })));
+  }
   docProblems.push(...missingSections(docs, configuredSections(config.sections, validSections, docProblems), validSections));
 
   // 3. Assets
@@ -195,7 +205,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
           config,
           assets.all.map((asset) => asset.filePath),
         ),
-        ...contextFindings(resolvedTokens, compiled.resolved, vocabulary, [...CONFIGURED_LOGO_VARIANTS, ...assets.logos.map((a) => a.id)], resolverFile),
+        ...contextFindings(resolvedTokens, compiled, vocabulary, [...CONFIGURED_LOGO_VARIANTS, ...assets.logos.map((a) => a.id)], resolverFile),
         ...missingResolver,
         ...docProblems,
         ...starterFileFindings(cwd, { docs: config.docsDir, tokens: config.tokensDir, assets: config.assetsDir }),
@@ -207,7 +217,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
         ...fontFindings(resolvedTokens, fonts),
         ...logo.problems,
         ...staleApprovals(resolvedTokens, assets.all, { assetsDir: assetsDirPath, dirs: categoryDirs(config.assets, cwd) }),
-        ...logoContextFindings(logo.set, config, theme, resolvedTokens, compiled.resolved),
+        ...logoContextFindings(logo.set, config, theme, resolvedTokens, compiled),
         ...pageTokenFindings(docs, resolvedTokens.items),
         ...directives,
       ].map(located),
@@ -231,25 +241,59 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
 }
 
 /**
- * `logo-contrast-insufficient` for the default context, plus what another context adds by changing a theme role's token (a dark theme's
- * background), tagged with it. The theme roles are resolved again from that context's tokens, as the book's mode switch does.
+ * The findings of the default context, then what each other context adds, then what each declared combination adds, the last two tagged
+ * ("locale=ja", "theme=dark,product=mobile"). A context never repeats the default. A combination repeats neither the default, any single
+ * context, nor a smaller combination made of some of its contexts.
  */
-function logoContextFindings(
-  logo: LogoSet | undefined,
-  config: BlazonConfig,
-  theme: ReturnType<typeof resolveTheme>,
-  base: ParsedTokens,
-  resolved: ContextCompilation['resolved'],
-): Finding[] {
-  const baseFindings = logoSurfaceFindings(logo, theme.values, theme.tokens, base.items);
-  const seen = new Set(baseFindings.map((f) => f.message));
-  const extra = resolved.flatMap(({ context, tokens }) => {
-    const roles = resolveTheme(config, tokens);
-    return logoSurfaceFindings(logo, roles.values, roles.tokens, tokens.items)
-      .filter((f) => !seen.has(f.message))
-      .map((f) => ({ ...f, context: `${context.modifier}=${context.context}` }));
+function acrossContexts(base: ParsedTokens, compiled: Variants, findingsOf: (tokens: ParsedTokens) => Finding[]): Finding[] {
+  const key = (f: Finding) => `${f.code}\u0000${f.path}\u0000${f.message}`;
+  const tagged = (found: Finding[], tokens: ParsedTokens, context: string) =>
+    found.map((f) => {
+      // The file is the one this context's token was written in, not the default context's
+      const file = tokens.items.find((item) => item.path === f.path)?.file.replace(/ \(inline\)$/, '');
+      return { ...f, context, ...(f.file === undefined && file !== undefined && { file }) };
+    });
+  const label = (c: { modifier: string; context: string }) => `${c.modifier}=${c.context}`;
+
+  const baseFindings = findingsOf(base);
+  const seen = new Set(baseFindings.map(key));
+  const singles = compiled.resolved.flatMap(({ context, tokens }) => {
+    const found = findingsOf(tokens);
+    return tagged(
+      found.filter((f) => !seen.has(key(f))),
+      tokens,
+      label(context),
+    );
   });
-  return [...baseFindings, ...extra];
+  for (const f of singles) seen.add(key(f));
+
+  const checked: { parts: string[]; keys: Set<string> }[] = [];
+  const together = [...compiled.combined]
+    .sort((a, b) => a.combination.contexts.length - b.combination.contexts.length)
+    .flatMap(({ combination, tokens }) => {
+      const parts = combination.contexts.map(label);
+      const found = findingsOf(tokens);
+      const within = checked.filter((c) => c.parts.every((part) => parts.includes(part)));
+      checked.push({ parts, keys: new Set(found.map(key)) });
+      return tagged(
+        found.filter((f) => !seen.has(key(f)) && !within.some((c) => c.keys.has(key(f)))),
+        tokens,
+        parts.join(','),
+      );
+    });
+
+  return [...baseFindings, ...singles, ...together];
+}
+
+/**
+ * `logo-contrast-insufficient` for the default context, plus what another context or combination adds by changing a theme role's token (a
+ * dark theme's background), tagged with it. The theme roles are resolved again from those tokens, as the book's mode switch does.
+ */
+function logoContextFindings(logo: LogoSet | undefined, config: BlazonConfig, theme: ReturnType<typeof resolveTheme>, base: ParsedTokens, compiled: Variants): Finding[] {
+  return acrossContexts(base, compiled, (tokens) => {
+    const roles = tokens === base ? theme : resolveTheme(config, tokens);
+    return logoSurfaceFindings(logo, roles.values, roles.tokens, tokens.items);
+  });
 }
 
 /** How many removed paths the note names before it says "and N more" */
@@ -276,27 +320,12 @@ function removalFallback(context: TokenContext, resolverFile: string): Finding[]
   ];
 }
 
-/**
- * Check findings for the default context, plus those that occur only in another context,
- * tagged with it ("locale=ja"). A finding the default already has is not repeated per context.
- */
-function contextFindings(base: ParsedTokens, resolved: ContextCompilation['resolved'], vocabulary: Vocabulary, logoVariants: readonly string[], resolverFile: string): Finding[] {
+/** Check findings in the default context, every other context and every declared combination (`acrossContexts`), and the CSS removal notes. */
+function contextFindings(base: ParsedTokens, compiled: Variants, vocabulary: Vocabulary, logoVariants: readonly string[], resolverFile: string): Finding[] {
   const findingsOf = (tokens: ParsedTokens) => [
     ...checkTokens({ tokens, vocabulary }).all,
     ...fontMetaFindings(tokens.items, tokens.groupMeta),
     ...logoRuleFindings(tokens.items, tokens.groupMeta, logoVariants),
   ];
-  const baseFindings = findingsOf(base);
-  const key = (f: Finding) => `${f.code}\u0000${f.path}\u0000${f.message}`;
-  const seen = new Set(baseFindings.map(key));
-  const extra = resolved.flatMap(({ context, tokens }) =>
-    findingsOf(tokens)
-      .filter((f) => !seen.has(key(f)))
-      .map((f) => {
-        // The file is the one this context's token was written in, not the default context's
-        const file = tokens.items.find((item) => item.path === f.path)?.file.replace(/ \(inline\)$/, '');
-        return { ...f, context: `${context.modifier}=${context.context}`, ...(f.file === undefined && file !== undefined && { file }) };
-      }),
-  );
-  return [...baseFindings, ...extra, ...resolved.flatMap(({ context }) => removalFallback(context, resolverFile))];
+  return [...acrossContexts(base, compiled, findingsOf), ...compiled.resolved.flatMap(({ context }) => removalFallback(context, resolverFile))];
 }

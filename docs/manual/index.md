@@ -29,7 +29,7 @@ The short list is below. [The glossary](16-glossary.md) has every word the manua
 | Type | The kind of value a token holds, written `$type`: `color`, `dimension`, and so on. Blazon never guesses it |
 | `dev.blazon` | The extension where a token or group states brand rules DTCG has no field for: usage, print values, review flags |
 | Rule | A statement in `dev.blazon` that `blazon check` can test, such as "never use this color for text" |
-| Starter | Blazon's own brand book, `examples/blazon/`, which `blazon init` copies into a new project: tokens, pages and artwork that are blazon's until you replace them |
+| Starter | A neutral placeholder brand, `examples/starter/`, which `blazon init` copies into a new project: tokens, pages and artwork to replace with your own |
 | Finding | One result of `blazon check`: an error, a warning or a note |
 | Resolver document | A JSON file, `blazon.resolver.json`, that lists the token files and the contexts. Optional: [chapter 4](04-contexts.md) |
 | Context | One value of a modifier in the resolver document, such as `locale` = `ja`. It replaces some token values |

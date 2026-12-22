@@ -55,6 +55,12 @@
     --delay: 168ms;
   }
 
+  /* The overview's one entrance: its tiles step in on the brand's own curve */
+  main:not([data-print-book]) [data-overview] > * {
+    animation: blazon-rise 520ms var(--blazon-motion-easing, var(--ease-out)) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+  }
+
   /* A press shrinks the element a little, on touch screens too. */
   main:not([data-print-book]) .blazon-lift {
     transition:

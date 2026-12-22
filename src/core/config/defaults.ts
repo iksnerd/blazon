@@ -23,4 +23,6 @@ export const DEFAULT_VIEWER_OPTIONS: ViewerOptions = {
   breadcrumb: true,
   linkStyle: 'button',
   searchPlaceholder: 'Search tokens and pages',
+  technicalMarks: false,
+  overview: true,
 };

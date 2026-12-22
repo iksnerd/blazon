@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tempDir as makeTempDir } from '../support/project';
-import { initStarter } from '../support/init-project';
+import { initBlazon } from '../support/init-project';
 import { runInit } from '../../src/cli/commands/init.js';
 import { runTokens } from '../../src/cli/commands/tokens.js';
 import { compileBlazonData } from '../../src/core/index.js';
@@ -17,7 +17,7 @@ describe('CLI & End-to-End Workflow', () => {
 
   it('should initialize a complete brandbook directory structure', async () => {
     // The starter enables blazon.copy, which the built package runs. This project is run from source, where no build is assumed.
-    await initStarter(tempDir);
+    await initBlazon(tempDir);
 
     expect(fs.existsSync(path.join(tempDir, 'tokens/colors.json'))).toBe(true);
     expect(fs.existsSync(path.join(tempDir, 'tokens/typography.json'))).toBe(true);

@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { SectionIndex } from '@/components/blazon/section-index';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import type { BlazonData, DocItem } from '../../../types/index.js';
-import { logoForPage } from '@/lib/brand';
+import { LOGO_PLATES, pageLogo } from '@/lib/brand';
 import { usePrintBook } from '@/lib/print-book';
 
 /** Page gutter shared by headers, sections and footers, as in the deck. */
@@ -65,19 +65,21 @@ export function PageHeader({ label, title, intro, children }: { label: string; t
  * background gets both files and the `dark` class on <html> shows the right one; a brand with one file gets one image.
  */
 export function PageFooter({ title, trail, data, neighbours }: { title: string; trail: string; data?: BlazonData; neighbours?: { previous?: DocItem; next?: DocItem } }) {
-  const onLight = data && logoForPage(data, 'light');
-  const onDark = data && logoForPage(data, 'dark');
+  const [onLight, onDark] = (['light', 'dark'] as const).map((mode) => {
+    const { src, plate } = data ? pageLogo(data, mode) : {};
+    return { src, plate: plate && LOGO_PLATES[plate] };
+  });
   const logos =
-    onLight === onDark
-      ? [{ src: onLight, className: '' }]
+    onLight!.src === onDark!.src && onLight!.plate === onDark!.plate
+      ? [{ ...onLight!, className: onLight!.plate }]
       : [
-          { src: onLight, className: 'dark:hidden' },
-          { src: onDark, className: 'hidden dark:block' },
+          { ...onLight!, className: cn(onLight!.plate, 'dark:hidden') },
+          { ...onDark!, className: cn('hidden dark:block', onDark!.plate) },
         ];
   return (
     <footer data-page-footer="" className={cn(GUTTER, 'mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t py-6 text-xs text-muted-foreground')}>
       <span className="flex items-center gap-3">
-        {logos.map(({ src, className }) => src && <img key={src} src={src} alt="" height={24} loading="lazy" className={cn('h-6 w-auto', className)} />)}
+        {logos.map(({ src, className }) => src && <img key={`${src} ${className}`} src={src} alt="" height={24} loading="lazy" className={cn('h-6 w-auto', className)} />)}
         <span>{title}</span>
       </span>
       <span>{trail}</span>
@@ -102,7 +104,7 @@ function PagerLink({ doc, direction }: { doc: DocItem; direction: 'previous' | '
         isNext && 'items-end text-right',
       )}
     >
-      <span className="flex items-center gap-1.5 font-mono text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground uppercase">
+      <span className="flex items-center gap-1.5 text-[11px] tracking-[var(--blazon-label-tracking,0)] text-muted-foreground marks:font-mono marks:uppercase">
         {!isNext && <ArrowLeftIcon aria-hidden className="size-3.5" />}
         {isNext ? 'Next' : 'Previous'}
         {isNext && <ArrowRightIcon aria-hidden className="size-3.5" />}
@@ -159,12 +161,19 @@ export function Section({
       data-section={typeof heading === 'string' ? heading : undefined}
       data-path={path}
       // The print book is cut into pages by what it measures: its sections keep the spacing they were counted with
-      className={cn('blazon-section relative grid scroll-mt-28 grid-cols-1 border-t first:border-t-0', print ? 'gap-y-6 py-10' : 'gap-y-4 py-[var(--blazon-section-gap,2rem)]')}
+      className={cn('blazon-section relative grid scroll-mt-28 grid-cols-1 border-t first:border-t-0', print ? 'gap-y-6 py-10' : 'gap-y-6 py-[var(--blazon-section-gap,3rem)]')}
     >
       <div {...reveal} className="blazon-section-head flex flex-col gap-1">
         {heading && (
           <div className="flex items-center gap-3">
-            <h2 className="font-heading text-2xl leading-tight font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)]">{heading}</h2>
+            <h2
+              className={cn(
+                'font-heading font-[weight:var(--blazon-display-weight,600)] tracking-[var(--blazon-display-tracking,0)]',
+                print ? 'text-2xl leading-tight' : 'text-[length:var(--type-h2)] leading-[1.1] [overflow-wrap:anywhere]',
+              )}
+            >
+              {heading}
+            </h2>
             {count !== undefined && <Badge variant="secondary">{count}</Badge>}
           </div>
         )}

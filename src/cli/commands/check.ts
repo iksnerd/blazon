@@ -133,8 +133,8 @@ export function printNext(result: CheckResult, dir: string = '', docs: boolean =
   console.log(`  2. Run ${pc.cyan(blazonCommand('dev', dir))} to see the book`);
   console.log(
     docs
-      ? `  3. Replace blazon's artwork in ${pc.cyan(inDir(dir, 'assets/'))} and the text in ${pc.cyan(inDir(dir, 'docs/'))}`
-      : `  3. Replace blazon's artwork in ${pc.cyan(inDir(dir, 'assets/'))}`,
+      ? `  3. Replace the placeholder artwork in ${pc.cyan(inDir(dir, 'assets/'))} and the text in ${pc.cyan(inDir(dir, 'docs/'))}`
+      : `  3. Replace the placeholder artwork in ${pc.cyan(inDir(dir, 'assets/'))}`,
   );
   console.log();
 }

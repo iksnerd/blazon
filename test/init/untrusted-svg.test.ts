@@ -94,7 +94,7 @@ describe('init --from-dir with an untrusted logo', () => {
     const { code, out } = await init(dir, savedSite(svg));
     expect(code).toBe(0);
     expect(fs.existsSync(path.join(dir, 'assets/logos/acme-site.svg'))).toBe(false);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-graphite.svg'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-dark.svg'))).toBe(true);
     expect(JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'blazon.json'), 'utf8')).logo)).not.toMatch(/acme-site/);
     const said = out.split('\n').filter((line) => /logo was not imported/.test(line));
     expect(said).toHaveLength(1);

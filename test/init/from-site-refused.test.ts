@@ -112,7 +112,7 @@ describe('blazon init --from, when the page is read but a part of it is not', ()
     const { code, out } = await init(dir, `${base}/`);
     expect(code).toBe(0);
     expect(out).toMatch(/the header logo could not be read: could not fetch .*gone\.svg: 404 Not Found/);
-    expect(fs.existsSync(path.join(dir, 'assets/logos/blazon-graphite.svg'))).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'assets/logos/placeholder-dark.svg'))).toBe(true);
     expect(fs.readFileSync(path.join(dir, 'tokens/colors.json'), 'utf8')).toContain('#2563eb');
   });
 });

@@ -7,7 +7,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The contents of a book of forty chapters, as a real book has: they run over more than one slide, clear the footer, and
@@ -31,7 +31,7 @@ let browser: Browser;
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   [...ids, 'long1', 'long2'].forEach((id, i) => fs.writeFileSync(path.join(root, `docs/${20 + i}-${id}.md`), `---\ntitle: ${title(id)}\nsection: overview\norder: ${20 + i}\n---\n\n## Part\n\nA short paragraph for ${id}.\n`));
   const out = tempDir('blazon-contents-');
   await buildSite({ ...(await loadConfig(root)), outDir: out }, root, { allowErrors: true });

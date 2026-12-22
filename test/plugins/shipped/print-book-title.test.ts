@@ -8,7 +8,7 @@ import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { SLIDE } from '../../support/print-slide';
 
 // The title and subtitle options of blazon.print-book, in a real browser: the request puts them in the viewer hash, the
@@ -30,7 +30,7 @@ let siteRoot = '';
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   fs.writeFileSync(path.join(root, 'docs/09-title.md'), '---\ntitle: Titled\nsection: overview\norder: 9\n---\n\n## Words\n\nA paragraph on a content slide.\n');
   const config = await loadConfig(root);
   const out = tempDir('blazon-title-');

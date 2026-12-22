@@ -1,0 +1,14 @@
+{
+  "description": "A placeholder: replace it with the brand's logo.",
+  "background": "light",
+  "clearSpace": {
+    "value": 16,
+    "unit": "px"
+  },
+  "minSize": {
+    "height": {
+      "value": 24,
+      "unit": "px"
+    }
+  }
+}

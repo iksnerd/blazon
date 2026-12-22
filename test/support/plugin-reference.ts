@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT_DIR } from '../plugins/support/spec.js';
-import { starterProject } from './init-project';
+import { blazonProject } from './init-project';
 
 // Shared by test/plugins/examples/reference*.test.ts: the reference plugin, examples/plugins/acme.house-style, copied into a starter
 // project and run through the real commands.
@@ -23,7 +23,7 @@ export const output = (result: { stdout: string; stderr: string }) => result.std
 
 /** The starter, with the reference plugin copied in, pinned by the command, and allowed with these options. */
 export async function starter(options: Record<string, unknown> | undefined, firstLine?: string): Promise<string> {
-  const root = await starterProject();
+  const root = await blazonProject();
   // blazon's h3 is set in the body face; the plugin wants every heading in one font, so the project sets it in the display face
   const typography = path.join(root, 'tokens/typography.json');
   const tree = JSON.parse(fs.readFileSync(typography, 'utf-8'));

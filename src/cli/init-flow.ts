@@ -3,7 +3,7 @@ import pc from '../core/colors.js';
 import { inspectLogo, isWebAddress, parseColor, parseDescription, parseFont, parseLogo, type Answers } from '../core/init/answers.js';
 import { inspectSite, type SiteFindings } from '../core/init/from-site/index.js';
 import { labelOn, nearestPassing } from '../core/init/palette.js';
-import { googleFontsUrl } from '../core/init/shared/google-fonts.js';
+import { SYSTEM_FAMILIES } from '../core/fonts.js';
 import type { Prompter, Validate } from '../core/init/prompts.js';
 import type { Network } from '../core/drift/fetch.js';
 import { contrastLines, kilobytes, labelNote, stepTitle, swatch, type Look } from './init-ui.js';
@@ -17,6 +17,8 @@ export interface FlowContext {
   dir: string;
   /** Starter files that were already in the folder and were kept */
   kept?: number;
+  /** False for a minimal book, which has no resolver to hold a surface */
+  canAddSurfaces?: boolean;
   /** Reads a site; replaced in tests */
   inspect?: (url: string) => Promise<SiteFindings>;
   /** Where a fetch may connect: only a test passes one */
@@ -26,6 +28,8 @@ export interface FlowContext {
 export interface Plan {
   answers: Answers;
   site?: { url: string; findings: SiteFindings; skipVars: Set<string> };
+  /** Set up the `surface` modifier with a mobile override */
+  hasMobile: boolean;
 }
 
 const TOTAL = 4;
@@ -87,14 +91,14 @@ export async function runGuided(ctx: FlowContext): Promise<Plan> {
 
   if (source === 'site') {
     const site = await readSite(ctx);
-    if (site) return { answers, site };
+    if (site) return { answers, site, hasMobile: await askMobile(ctx) };
     p.log.info('Nothing from a site will be written. Giving the values here instead.');
   }
 
   p.log.step(stepTitle(2, TOTAL, 'Colors'));
   const color = (
     await p.text({
-      message: ask(p, 'Primary color', 'Hex, for example #2563eb. Buttons and links use it. Enter keeps the orange it starts with.', look),
+      message: ask(p, 'Primary color', 'Hex, for example #2563eb. Buttons and links use it. Enter keeps the placeholder blue.', look),
       placeholder: '#2563eb',
       validate: optional(parseColor),
     })
@@ -113,7 +117,7 @@ export async function runGuided(ctx: FlowContext): Promise<Plan> {
   p.log.step(stepTitle(3, TOTAL, 'Type'));
   const font = (
     await p.text({
-      message: ask(p, 'Font family', 'A Google Fonts name, for example Inter. Enter keeps the fonts it starts with.', look),
+      message: ask(p, 'Font family', 'A Google Fonts name, for example Inter. Enter keeps the system fonts.', look),
       placeholder: 'Inter',
       validate: optional(parseFont),
     })
@@ -121,14 +125,14 @@ export async function runGuided(ctx: FlowContext): Promise<Plan> {
   const family = value(parseFont, font);
   if (family) {
     answers.font = family;
-    if (googleFontsUrl(family)) p.log.success(`${family} is on Google Fonts. Its stylesheet will be added to fonts in blazon.json.`);
-    else p.log.warn(`${family} is not in blazon's short list of Google Fonts, so only the font name is written. Add its stylesheet to fonts in blazon.json.`);
+    if (SYSTEM_FAMILIES.has(family.toLowerCase())) p.log.success(`${family} is a system font, so no stylesheet is needed.`);
+    else p.log.success(`A Google Fonts stylesheet for ${family} will be added to fonts in blazon.json.`);
   }
 
   p.log.step(stepTitle(4, TOTAL, 'Logo'));
   const logoText = (
     await p.text({
-      message: ask(p, 'Logo file', 'The path to an SVG or PNG. Enter skips it and keeps the logo it starts with.', look),
+      message: ask(p, 'Logo file', 'The path to an SVG or PNG. Enter skips it and keeps the placeholder logo.', look),
       placeholder: './logo.svg',
       validate: optional((t) => parseLogo(t)),
     })
@@ -147,8 +151,15 @@ export async function runGuided(ctx: FlowContext): Promise<Plan> {
       ].join('\n'),
     );
   }
-  return { answers };
+  return { answers, hasMobile: await askMobile(ctx) };
 }
+
+const askMobile = async ({ prompter: p, look, canAddSurfaces = true }: FlowContext): Promise<boolean> =>
+  canAddSurfaces &&
+  p.confirm({
+    message: ask(p, 'Set up a separate mobile surface?', 'For a product with a web and a mobile app: the mobile file holds only what differs.', look),
+    initialValue: false,
+  });
 
 /** Reads the site with a spinner, shows what was found, and returns the user's selection; undefined to go manual. */
 async function readSite(ctx: FlowContext): Promise<Plan['site'] | undefined> {

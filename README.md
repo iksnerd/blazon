@@ -8,7 +8,7 @@ Brand as code: DTCG design tokens and Markdown guidelines in a repo, built into 
 
 [![The colors page of blazon's own brand book: proportions of base, ink and signal color, with the page's sections listed at the right](https://raw.githubusercontent.com/iksnerd/blazon/main/docs/images/brand-book-colors.png)](https://github.com/iksnerd/blazon/tree/main/examples/blazon/)
 
-A page of blazon's own brand book, which is the starter `blazon init` copies. Click the image for its [source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/).
+A page of blazon's own brand book. Click the image for its [source](https://github.com/iksnerd/blazon/tree/main/examples/blazon/).
 
 Brand guidelines usually live in a PDF or a slide deck, and developers copy the values out by hand. Blazon keeps the brand in the repo as [DTCG](https://www.designtokens.org/TR/2025.10/format/) (Design Tokens Community Group) token files and Markdown, and `blazon check` fails the build when a token breaks the brand's own rules. It reads the same DTCG files as Style Dictionary and Tokens Studio, and adds the rules, the checks and the book.
 
@@ -26,15 +26,15 @@ npx blazon dev my-brand   # the book, with live reload, at http://localhost:3000
 
 Without an install, write `npx @iksnerd/blazon`. The rest of this README writes `blazon` for either.
 
-`blazon init` copies blazon's own brand book, [`examples/blazon/`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/), into the folder: tokens, twelve pages, assets, fonts and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). In a terminal it asks a few short questions; Enter accepts each default and `--yes` skips them. Then:
+`blazon init` copies a neutral placeholder brand, [`examples/starter/`](https://github.com/iksnerd/blazon/tree/main/examples/starter/), into the folder: tokens, six pages, a placeholder logo and an `AGENTS.md` for a coding agent ([what it creates](docs/manual/01-getting-started.md#what-blazon-init-creates)). In a terminal it asks a few short questions; Enter accepts each default and `--yes` skips them. Then:
 
 - `npx blazon check my-brand` lists what is still the starter's.
 - `npx blazon build my-brand` writes `my-brand/dist/`. Open it with `npx blazon preview my-brand`, because `dist/site/index.html` shows nothing when opened as a file.
 - `npx blazon doctor my-brand` checks the machine and the folder when something does not work.
 
-The starter's `blazon.json` lists ten plugins (see [Plugins](#plugins)). Delete an entry to drop one, and add others such as `blazon.print-book` or `blazon.motion` from the [shipped plugins](docs/manual/14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and its README has the entry to copy.
+The starter's `blazon.json` lists two plugins (see [Plugins](#plugins)). Delete an entry to drop one, and add others such as `blazon.print-book` or `blazon.motion` from the [shipped plugins](docs/manual/14-shipped-plugins.md). A plugin that draws in Chrome needs the variables its manifest lists approved in the entry's `env`, and its README has the entry to copy.
 
-To set your own brand without the questions, pass `--name`, `--color` (the primary, as hex), `--font` (a Google Fonts name) and `--logo` (an SVG or PNG file), for example `blazon init acme-brand --yes --color 2563eb --font Inter --logo acme.svg`. A fresh starter passes `blazon check`, with a `starter-logo-unchanged` warning until you replace the logo; `blazon check --strict` fails on that warning, so use `--strict` once the starter's files are yours.
+To set your own brand without the questions, pass `--name`, `--color` (the primary, as hex), `--font` (a Google Fonts name), `--logo` (an SVG or PNG file) and, for a product with a mobile app, `--surfaces web,mobile`, for example `blazon init acme-brand --yes --color 2563eb --font Inter --logo acme.svg`. A fresh starter passes `blazon check`, with a `starter-logo-unchanged` warning until you replace the logo; `blazon check --strict` fails on that warning, so use `--strict` once the starter's files are yours.
 
 Other starts: `blazon init acme-brand --from https://acme.com` reads a site's colors, fonts and logo ([how](docs/manual/01-getting-started.md#starting-from-a-live-site)), and `--minimal` writes the smallest brand that passes `check` and `build` ([what it holds](docs/manual/01-getting-started.md#a-minimal-brand)). To look at a finished book first, clone the repository and run `npm run dev:blazon` ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#local-setup)).
 
@@ -108,7 +108,7 @@ A plugin is a program, in any language, that blazon runs for a check or a build 
 ## Documentation
 
 - [Manual](docs/manual/index.md): how to use blazon, chapter by chapter. Start with [getting started](docs/manual/01-getting-started.md), which also lists every [command](docs/manual/01-getting-started.md#commands). Then [tokens](docs/manual/02-tokens.md), [checks](docs/manual/03-checks.md), [theme and configuration](docs/manual/07-theme-and-config.md) (`blazon.json`) and [using the outputs](docs/manual/08-using-the-outputs.md) (CSS, TypeScript, Tailwind, native apps). The [glossary](docs/manual/16-glossary.md) defines every word, and [troubleshooting](docs/manual/10-troubleshooting.md) covers the errors.
-- [Examples](https://github.com/iksnerd/blazon/tree/main/examples/): [`blazon`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/) is blazon's own brand book and the starter `blazon init` copies, [`lantern-notes`](https://github.com/iksnerd/blazon/tree/main/examples/lantern-notes/) is a made-up app's finished brand, and [`conformance`](https://github.com/iksnerd/blazon/tree/main/examples/conformance/) is the test fixture. Other companies' guidelines are not shipped ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#reference-material-maintainers-only)).
+- [Examples](https://github.com/iksnerd/blazon/tree/main/examples/): [`starter`](https://github.com/iksnerd/blazon/tree/main/examples/starter/) is the placeholder brand `blazon init` copies, [`blazon`](https://github.com/iksnerd/blazon/tree/main/examples/blazon/) is blazon's own brand book, [`lantern-notes`](https://github.com/iksnerd/blazon/tree/main/examples/lantern-notes/) is a made-up app's finished brand, and [`conformance`](https://github.com/iksnerd/blazon/tree/main/examples/conformance/) is the test fixture. Other companies' guidelines are not shipped ([CONTRIBUTING](https://github.com/iksnerd/blazon/blob/main/CONTRIBUTING.md#reference-material-maintainers-only)).
 - [Architecture](https://github.com/iksnerd/blazon/blob/main/ARCHITECTURE.md): the layers of `src/`, a code map and the invariants, for someone about to change blazon. The functions the CLI uses are exported for scripts (see `src/index.ts`).
 - RFCs, each with a Status table of what is built:
   [0001 data model](https://github.com/iksnerd/blazon/blob/main/docs/rfc/0001-data-model.md),

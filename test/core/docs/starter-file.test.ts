@@ -25,14 +25,14 @@ const NOT_SCANNED = new Set(['blazon.json', 'blazon.resolver.json', 'AGENTS.md',
 const starterFiles = (): string[] => allStarterFiles().filter((f) => !NOT_SCANNED.has(f));
 
 describe('starter-logo-unchanged', () => {
-  it("warns for each configured logo that is blazon's own mark, and not once the file is replaced", async () => {
+  it("warns for each configured logo that is the starter's placeholder, and not once the file is replaced", async () => {
     const root = await starterProject();
     const logos = async () => (await compileBlazonData(await loadConfig(root), root)).findings.filter((f) => f.code === 'starter-logo-unchanged');
     const before = await logos();
     expect(before.map((f) => f.severity)).toEqual(['warning', 'warning']);
-    expect(before.map((f) => f.path).sort()).toEqual(['./assets/logos/blazon-bone.svg', './assets/logos/blazon-graphite.svg']);
-    fs.writeFileSync(path.join(root, 'assets/logos/blazon-graphite.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
-    expect((await logos()).map((f) => f.path)).toEqual(['./assets/logos/blazon-bone.svg']);
+    expect(before.map((f) => f.path).sort()).toEqual(['./assets/logos/placeholder-dark.svg', './assets/logos/placeholder-light.svg']);
+    fs.writeFileSync(path.join(root, 'assets/logos/placeholder-dark.svg'), '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>');
+    expect((await logos()).map((f) => f.path)).toEqual(['./assets/logos/placeholder-light.svg']);
   });
 });
 
@@ -45,26 +45,25 @@ describe('starter-file-unchanged', () => {
     expect(found).not.toContain('blazon.json');
   });
 
-  it("flags everything of blazon's identity until it is edited: the logos, the type scale and fonts, the pages about blazon", async () => {
+  it('flags every placeholder until it is edited: the logos, the tokens and the pages', async () => {
     const found = await notes(await starterProject());
-    for (const identity of [
-      'assets/logos/blazon-graphite.svg',
-      'assets/logos/blazon-bone.svg',
-      'assets/construction/blazon-mark.svg',
+    for (const placeholder of [
+      'assets/logos/placeholder-dark.svg',
+      'assets/logos/placeholder-light.svg',
       'tokens/typography.json',
       'tokens/colors.json',
       'docs/01-principles.md',
       'docs/02-logo.md',
       'docs/04-type.md',
     ])
-      expect(found, identity).toContain(identity);
+      expect(found, placeholder).toContain(placeholder);
     // and the type scale stays flagged while only the colors are the brand's: init's colour answer edits colors.json alone
     const root = await starterProject();
     fs.appendFileSync(path.join(root, 'tokens/colors.json'), '\n');
     const after = await notes(root);
     expect(after).not.toContain('tokens/colors.json');
     expect(after).toContain('tokens/typography.json');
-    expect(after).toContain('assets/logos/blazon-graphite.svg');
+    expect(after).toContain('assets/logos/placeholder-dark.svg');
   });
 
   it('drops the note for a file the project edited, and only that one', async () => {
@@ -73,16 +72,6 @@ describe('starter-file-unchanged', () => {
     fs.appendFileSync(path.join(root, 'docs/01-principles.md'), '\nOur own words.\n');
     const after = await notes(root);
     expect(after).toEqual(before.filter((f) => f !== 'docs/01-principles.md'));
-  });
-
-  it('notes the starter font files, and drops the notes when fonts/ is gone or the font is the brand own', async () => {
-    const root = await starterProject();
-    expect(await notes(root)).toEqual(expect.arrayContaining(['fonts/IBMPlexMono-Regular-latin.woff2', 'fonts/OFL.txt']));
-    fs.appendFileSync(path.join(root, 'fonts/OFL.txt'), '\nOurs.\n');
-    expect(await notes(root)).not.toContain('fonts/OFL.txt');
-    expect(await notes(root)).toContain('fonts/IBMPlexMono-Regular-latin.woff2');
-    fs.rmSync(path.join(root, 'fonts'), { recursive: true });
-    expect((await notes(root)).filter((f) => f.startsWith('fonts/'))).toEqual([]);
   });
 
   it('says what to do, as a note', async () => {

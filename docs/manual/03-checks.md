@@ -37,7 +37,7 @@ In CI, use `blazon check --strict`: the job fails when the exit status is not 0.
 }
 ```
 
-`brandHasErrors` is `true` when the brand's own data has error findings, so a value may be wrong; `pinMismatch` is added when the running blazon is not the one the brand pins. `severity` is `error`, `warning` or `info` (a note). `fix` is one sentence on what to do, and is there for the codes blazon knows how to fix by editing a file; a finding that is only a question has none. A `plugin-failed` finding gives the fix for its own cause, such as a plugin to pin or a timeout to raise, and `brand.json` carries that `fix` too. The `path` of a `token-file-invalid` finding is the file, with its folder, such as `tokens/colors.json`. A finding that only occurs in one resolver context also has `context`, such as `locale=ja`. A finding about a token or an asset also has `file`, the file to open, relative to the project, such as `tokens/colors.json`. A finding about a token also has `line`, the 1-based line of that file where the token's key is written; a `token-file-invalid` finding has `line` too, taken from the parser's position, when the parser gave one. `line` is left out when it is not known. `brand.json` carries `file` and `line` the same way. `blazon check` in a terminal starts the finding's line with them, as `tokens/colors.json:17`, which a terminal or an editor opens at that line. `blazon build --json` lists the findings of the check and of the build plugins, and builds nothing when the check has errors.
+`brandHasErrors` is `true` when the brand's own data has error findings, so a value may be wrong; `pinMismatch` is added when the running blazon is not the one the brand pins. `severity` is `error`, `warning` or `info` (a note). `fix` is one sentence on what to do, and is there for the codes blazon knows how to fix by editing a file; a finding that is only a question has none. A `plugin-failed` finding gives the fix for its own cause, such as a plugin to pin or a timeout to raise, and `brand.json` carries that `fix` too. The `path` of a `token-file-invalid` finding is the file, with its folder, such as `tokens/colors.json`. A finding that only occurs in one resolver context also has `context`, such as `locale=ja`, and one that only occurs in a declared [combination](04-contexts.md#combinations) names all of its contexts, such as `theme=dark,product=mobile`. A finding about a token or an asset also has `file`, the file to open, relative to the project, such as `tokens/colors.json`. A finding about a token also has `line`, the 1-based line of that file where the token's key is written; a `token-file-invalid` finding has `line` too, taken from the parser's position, when the parser gave one. `line` is left out when it is not known. `brand.json` carries `file` and `line` the same way. `blazon check` in a terminal starts the finding's line with them, as `tokens/colors.json:17`, which a terminal or an editor opens at that line. `blazon build --json` lists the findings of the check and of the build plugins, and builds nothing when the check has errors.
 
 `counts.byCode` gives the number of findings for each code, over every finding of every severity, so a script can see that eleven of its thirteen warnings are `review-pending` without reading the list. `--severity error`, `--severity warning` or `--severity info` (the default) keeps only the findings at that level or worse in the list. `counts` and `passed` always cover every finding, so the filter never changes whether a check passes. `--severity` without `--json` has no list to cut, so it is refused (exit 2) instead of ignored.
 
@@ -50,7 +50,7 @@ The brand book has a Review page, under Quality in its index. It lists every err
 Findings are printed in a fixed order: errors, then warnings, then notes, and within each by path, code, context, file, line and message. Text compares by character code, not by language, so the order is the same on every machine. `blazon check` prints a finding on its own line, starting with `file:line` when the finding names a file (`acme/tokens/colors.json:17  color.base.bone: ...`). The file is written from the folder you ran blazon in, so `blazon check acme` puts `acme/` in front of it. There are two exceptions that would otherwise repeat one sentence many times. The `starter-file-unchanged` notes are printed as one line for each folder, naming up to five files and counting the rest:
 
 ```
-NOTE  docs/: 12 files are still the starter's text (01-principles.md, 02-logo.md, 03-color.md, 04-type.md, 05-form.md and 7 more) [starter-file-unchanged]
+NOTE  docs/: 6 files are still the starter's text (01-principles.md, 02-logo.md, 03-color.md, 04-type.md, 05-layout.md and 1 more) [starter-file-unchanged]
 ```
 
 `review-pending` warnings are printed as one line with their count and up to five paths, whatever their notes say, and after the other warnings, so a real warning does not sit among them: `WARN  review-pending (11): applications/cover, applications/social-post, ... and 6 more`. When all of them have one message, it is printed at the end of the line. Each finding and its note stay in `--json`. A person's review is a deliberate act, so blazon has no option to hide them. A folder with a single starter file, and a single `review-pending`, keep a line each. `page-review-pending` warnings are printed as one line too, `WARN  page-review-pending (6 pages): 06.1-illustration.md, ... : show assets still marked needs-review`; each page's own count and asset ids stay in its finding. Only the printing is grouped. The summary line counts findings (`Found 0 error(s) and 2 warning(s) and 43 note(s)`), the exit status is the same, and the Review page, `brand.json` and `--json` still carry one finding for each file.
@@ -61,7 +61,7 @@ When at least five `starter-file-unchanged` notes are left, the project is mostl
 Next:
   1. Edit tokens/colors.json with your colors
   2. Run blazon dev to see the book
-  3. Replace blazon's artwork in assets/ and the text in docs/
+  3. Replace the placeholder artwork in assets/ and the text in docs/
 ```
 
 Run from the folder above, as `blazon check acme`, each path and command names the folder: `Edit acme/tokens/colors.json`, `Run blazon dev acme`. A brand with fewer than five starter files left sees nothing extra, and a check that finds errors prints the next block instead.
@@ -79,7 +79,7 @@ Next:
 ## What is checked
 
 - **Tokens:** types, aliases, values, usage roles and rules, contrast pairs, proportions, duplicates and review flags ([chapter 2](02-tokens.md)).
-- **Contexts:** the resolver document, and every token in every context.
+- **Contexts:** the resolver document, and every token in every context and in every declared [combination](04-contexts.md#combinations).
 - **Pages:** front matter, and every [directive](05-pages.md#directives) (an HTML comment that places live content): its name, its arguments and what they name.
 - **Assets:** [sidecars](06-assets-and-icons.md#sidecars), the configured logo, the `assets` block, and every file against its [category's rules](06-assets-and-icons.md#asset-categories).
 - **Configuration:** theme roles that point at a missing token, and [icon sets](06-assets-and-icons.md#icon-sets) that cannot be read.
@@ -177,6 +177,7 @@ The table lists each code with its severity and a one-line summary. It is writte
 | `config-invalid` | Error | A key or value in blazon.json is not valid. |
 | `config-path-outside` | Error | A path in blazon.json, or a file linked from a brand folder, leads outside the project folder. |
 | `context-css-unchanged` | Note | A context leaves out tokens the default has, but the CSS cannot remove a custom property, so theme.css keeps the default value for them. |
+| `context-scope-invalid` | Error | A page or asset sidecar names a context the brand's resolver does not have, or writes it wrongly. |
 | `contrast-insufficient` | Error | A color pair, or a logo colorway, has less contrast than its level asks for. |
 | `contrast-pair-invalid` | Error | A contrast pair names no color tokens or has an unknown level. |
 | `contrast-unknown` | Warning | Blazon cannot read a color of a pair or of a logo colorway, or its background is translucent, so it cannot measure the contrast. |
@@ -220,7 +221,7 @@ The table lists each code with its severity and a one-line summary. It is writte
 | `section-missing` | Note | No page holds a section the book lists. |
 | `source-css-var-invalid` | Error | source.cssVar is not a custom property name. |
 | `starter-file-unchanged` | Note | A file in the docs, tokens, assets or fonts folder is still the starter text. |
-| `starter-logo-unchanged` | Warning | A configured logo is still blazon's own mark, byte for byte. |
+| `starter-logo-unchanged` | Warning | A configured logo is still the starter's placeholder, byte for byte. |
 | `theme-inferred` | Note | No theme is set, so blazon took the theme roles from token names. |
 | `theme-missing` | Note | No theme is set and no token has a conventional name, so blazon uses neutral colors. |
 | `theme-unresolved` | Error | A theme role points at a token that does not exist. |

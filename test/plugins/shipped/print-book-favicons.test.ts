@@ -8,7 +8,7 @@ import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
-import { starterProject } from '../../support/init-project';
+import { blazonProject } from '../../support/init-project';
 import { CHROME } from '../../support/chrome';
 
 // The Favicons chapter of the printed book, with the real viewer in a real browser: the site as `blazon build` writes it, the
@@ -58,7 +58,7 @@ function print(siteDir: string): { findings: unknown[]; text: (page?: number) =>
 
 beforeAll(async () => {
   if (!CHROME) return;
-  const root = await starterProject();
+  const root = await blazonProject();
   tokens = tempDir('blazon-favicons-tokens-');
   site = path.join(tokens, 'site');
   await buildSite({ ...(await loadConfig(root)), outDir: site }, root);

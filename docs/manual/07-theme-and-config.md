@@ -235,7 +235,9 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
     "motion": "gentle",
     "breadcrumb": false,
     "linkStyle": "text",
-    "searchPlaceholder": "Search the brand"
+    "searchPlaceholder": "Search the brand",
+    "technicalMarks": true,
+    "overview": true
   }
 }
 ```
@@ -250,7 +252,15 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
 | `breadcrumb` | `true`, `false` | `true` | The section and page name after the logo in the top bar, from 768 px wide up. `false` leaves it out and the bar keeps the search box and the controls at the right |
 | `linkStyle` | `"button"`, `"text"` | `"button"` | How a [`siteLinks`](#links-in-the-top-bar) entry looks in the top bar. `"button"` is an outlined, button-sized control, with the link's icon when it has one. `"text"` is the plain ghost link, without a border |
 | `searchPlaceholder` | text of 1 to 40 characters | `"Search tokens and pages"` | The words in the search box while it is empty |
+| `technicalMarks` | `true`, `false` | `false` | The drafting-table details of the starter's look: ruler ticks along the foot of a page's opener, `03 / 07` counters, numbers on sections and sidebar groups, and uppercase monospace labels. Screen only. `blazon init` sets it in the starter; delete it for a plain book |
+| `overview` | `true`, `false` | `true` | Whether the book opens on [the overview](#the-overview). `false` removes it, and the book opens on its first page. Screen only |
+
+### The overview
+
+The book opens on `#overview`, one screen that shows the brand at a glance: the logo on a brand surface, the name and description, the colors sized by `proportion` (or by the theme's roles when none is stated), the typefaces, icons, voice, motion and the files to download. Each tile opens its page. A tile is left out when the brand has nothing to put in it, so a brand with only colors has a short sheet and no placeholders. The logo is never set on a surface `logo.deny` forbids. It follows the context you choose, and it enters once on the brand's `motionEasing`, not at all under reduced motion or `"motion": "off"`.
+
+The page holding the `logo` section, and the logos asset page, open with a large view of the logo: choose a surface, show the clear space the sidecar states, copy the SVG or download the file. Surfaces the logo is forbidden on or would not be seen on are not offered.
 
 - There is no `"closed"` value for `sidebar`: the sidebar is open or the icon rail, never hidden, so `"rail"` is how a brand starts it closed.
-- A wrong value is `config-invalid` on `viewer.<key>`, is left out, and the option keeps its default. The message lists the values that are known. An unknown key inside `viewer` is also `config-invalid`, and lists the eight that exist.
+- A wrong value is `config-invalid` on `viewer.<key>`, is left out, and the option keeps its default. The message lists the values that are known. An unknown key inside `viewer` is also `config-invalid`, and lists the nine that exist.
 - `blazon dev` applies a change to `viewer` when the file is saved. A reader's saved sidebar choice stays in their browser; to see a new `sidebar` start for yourself, clear the `blazon:sidebar-open` item for the site.

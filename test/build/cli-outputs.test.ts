@@ -2,13 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { blazon } from '../support/blazon-src';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // `blazon outputs`: what the last `blazon tokens` wrote, fresh or stale, and one file's text. It reads only.
 
 let root: string;
 beforeAll(async () => {
-  root = await starterProject();
+  root = await blazonProject();
 }, 120_000);
 
 describe('blazon outputs', () => {

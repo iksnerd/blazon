@@ -1,17 +1,17 @@
 import fs from 'node:fs';
+import { nameWordmark } from '../starter.js';
 import path from 'node:path';
 import { SYSTEM_FAMILIES } from '../fonts.js';
-import { googleFontsUrl } from './shared/google-fonts.js';
+import { anyGoogleFontsUrl, isKnownGoogleFamily } from './shared/google-fonts.js';
 import { toHex } from './shared/hex.js';
 import { STANDARD_LOGO_LOCKUPS } from '../../types/assets.js';
 import { cleanSvg } from './shared/svg.js';
-import { estimateClearSpace, flagReview, LOGO_RULES_NOTE, readJson, setSignal, STARTER_LOGOS, STARTER_LOGO_FILES, tokenAt, withFontStylesheets, writeJson } from './vocabulary.js';
+import { estimateClearSpace, LOGO_RULES_NOTE, readJson, setSignal, SIGNAL, STARTER_LOGOS, STARTER_LOGO_FILES, tokenAt, withFontStylesheets, writeJson } from './vocabulary.js';
 
 export type Parsed<T> = { value: T } | { hint: string };
 
 // What a first-time user can say to `blazon init` without a live site: a name, a primary color, a font and a logo
-// file. The same checks serve the flags and the questions. The starter is blazon's own brand book, so they write
-// blazon's tokens (see vocabulary.ts).
+// file. The same checks serve the flags and the questions, and they write the starter's tokens (see vocabulary.ts).
 
 type Json = Record<string, unknown>;
 
@@ -72,9 +72,9 @@ export function inspectLogo(file: string): LogoInfo {
   return { bytes: data.length, svg, usesCurrentColor: svg && /currentColor/i.test(data.toString('utf8')) };
 }
 
-/** Said when a brand's logo replaces blazon's: the numbers in blazon's sidecars belong to blazon's mark. */
+/** Said when a brand's logo replaces the placeholder: the numbers in the placeholder's sidecars are not the brand's. */
 export const LOGO_RULES_NOT_CARRIED =
-  "The clear space and minimum size of blazon's mark were not carried to your logo's sidecar: it has a stand-in clear space and no minimum size, so set both in assets/logos/";
+  "The placeholder's clear space and minimum size were not carried to your logo's sidecar: it has a stand-in clear space and no minimum size, so set both in assets/logos/";
 
 /** Every number a `fontWeight` property holds anywhere in the tokens. */
 function fontWeightsIn(node: unknown, found: number[] = []): number[] {
@@ -84,16 +84,6 @@ function fontWeightsIn(node: unknown, found: number[] = []): number[] {
     else fontWeightsIn(value, found);
   }
   return found;
-}
-
-/** A replaced family keeps nothing of the starter's face: its description, source and license named blazon's own fonts. */
-function dropStarterFontMetadata(token: Json): void {
-  delete token['$description'];
-  const blazon = (token['$extensions'] as Json | undefined)?.['dev.blazon'] as Json | undefined;
-  if (!blazon) return;
-  delete blazon['font'];
-  if (Object.keys(blazon).length === 0) delete (token['$extensions'] as Json)['dev.blazon'];
-  if (Object.keys(token['$extensions'] as Json).length === 0) delete token['$extensions'];
 }
 
 export const isWebAddress = (text: string): boolean => /^https?:\/\/[^\s/]/i.test(text);
@@ -127,6 +117,17 @@ export function applyAnswers(destDir: string, answers: Answers, created: Set<str
     applied.set.push(`name "${answers.name}"`);
   }
 
+  if (answers.name !== undefined && answers.logo === undefined) {
+    for (const logo of STARTER_LOGOS) {
+      const rel = `assets/logos/${logo}.svg`;
+      const file = path.join(destDir, rel);
+      // --from-dir has already put the folder's logos in the placeholder's place
+      if (!created.has(rel) || !fs.existsSync(file)) continue;
+      fs.writeFileSync(file, nameWordmark(fs.readFileSync(file, 'utf8'), answers.name));
+      applied.files.push(rel);
+    }
+  }
+
   if (answers.description) {
     if (needsConfig('description')) {
       config!['description'] = answers.description;
@@ -139,14 +140,14 @@ export function applyAnswers(destDir: string, answers: Answers, created: Set<str
     if (!created.has('tokens/colors.json')) kept('tokens/colors.json');
     else {
       const tree = JSON.parse(fs.readFileSync(file, 'utf-8')) as Json;
-      if (tokenAt(tree, 'color.signal.orange')) {
+      if (tokenAt(tree, SIGNAL)) {
         // The brand's color is the signal color: interactive.primary aliases it, and the ink on it follows
         const signal = setSignal(tree, answers.color);
         fs.writeFileSync(file, `${JSON.stringify(tree, null, 2)}\n`);
         applied.files.push('tokens/colors.json');
-        applied.set.push(`primary color ${answers.color} (color.signal.primary, which interactive.primary uses)`);
+        applied.set.push(`primary color ${answers.color} (${SIGNAL}, which interactive.primary uses)`);
         applied.hints.push(...signal.hints);
-      } else applied.hints.push('color.signal.orange was not found in tokens/colors.json, so the color was not set');
+      } else applied.hints.push(`${SIGNAL} was not found in tokens/colors.json, so the color was not set`);
     }
   }
 
@@ -158,37 +159,23 @@ export function applyAnswers(destDir: string, answers: Answers, created: Set<str
       const display = tokenAt(tree, 'font.family.display');
       const body = tokenAt(tree, 'font.family.body');
       if (display && body) {
-        // One family answers both: the display face and the body face. The mono face is still blazon's.
+        // One family answers both: the display face and the body face. The mono face stays the system's.
         display['$value'] = [answers.font, 'sans-serif'];
         body['$value'] = [answers.font, 'sans-serif'];
-        for (const token of [display, body]) dropStarterFontMetadata(token);
-        const url = googleFontsUrl(answers.font, fontWeightsIn(tree));
-        if (url && needsConfig('font stylesheet')) {
+        const set = `font ${answers.font} (font.family.display and font.family.body)`;
+        const url = SYSTEM_FAMILIES.has(answers.font.toLowerCase()) ? undefined : anyGoogleFontsUrl(answers.font, fontWeightsIn(tree));
+        if (!url) applied.set.push(set);
+        else if (needsConfig('font stylesheet')) {
           config!['fonts'] = withFontStylesheets(config!['fonts'], [url]);
-          applied.set.push(`font ${answers.font} (font.family.display and font.family.body)`);
-        } else if (!url) {
-          applied.set.push(`font ${answers.font} (font.family.display and font.family.body)`);
-          applied.hints.push(`${answers.font} is not a font blazon knows a stylesheet for: add its stylesheet to fonts in blazon.json`);
-        }
-        const mono = tokenAt(tree, 'font.family.mono');
-        if (mono) {
-          // The starter names its own mono family and carries the file in `fonts`. A minimal book copies no font files, so once `fonts` lists a stylesheet
-          // that does not load that family, naming it is a `font-family-missing` the brand did not cause: the stack keeps only the system's mono faces.
-          const stack = Array.isArray(mono['$value']) ? (mono['$value'] as unknown[]) : [];
-          const family = typeof stack[0] === 'string' ? stack[0] : undefined;
-          const fonts = config?.['fonts'];
-          const loaded =
-            Array.isArray(fonts) && fonts.some((entry) => typeof entry === 'object' && entry !== null && String((entry as Json)['family']).toLowerCase() === family?.toLowerCase());
-          if (family && Array.isArray(fonts) && fonts.length > 0 && !loaded && !SYSTEM_FAMILIES.has(family.toLowerCase())) {
-            mono['$value'] = stack.slice(1);
-            const blazon = (mono['$extensions'] as Json | undefined)?.['dev.blazon'] as Json | undefined;
-            if (blazon) delete blazon['font'];
-            flagReview(mono, `Blazon's mono font ${family} was not copied into this book, so the stack is the system's. Set the brand's own.`);
-          } else flagReview(mono, "Still blazon's mono font: it was not chosen to go with your font. Set the brand's own.");
+          applied.set.push(set);
+          if (!isKnownGoogleFamily(answers.font))
+            applied.hints.push(
+              `A Google Fonts stylesheet was linked for ${answers.font}: if it is not a Google Fonts family, replace that entry of fonts in blazon.json with its own stylesheet or file`,
+            );
         }
         fs.writeFileSync(file, `${JSON.stringify(tree, null, 2)}\n`);
         applied.files.push('tokens/typography.json');
-        applied.hints.push("font.family.mono and the type scale are still blazon's: set the brand's own");
+        applied.hints.push("font.family.mono and the type scale are still the starter's: set the brand's own");
       } else applied.hints.push('font.family.display and font.family.body were not found in tokens/typography.json, so the font was not set');
     }
   }

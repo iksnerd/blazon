@@ -85,7 +85,7 @@ describe('the list blazon init prints', () => {
     const onDisk = fs.readdirSync(dir).sort();
     expect(named).toEqual(onDisk);
     // The cases the report named
-    for (const name of ['fonts', 'AGENTS.md', 'CLAUDE.md', '.gitignore']) expect(named).toContain(name);
+    for (const name of ['docs', 'AGENTS.md', 'CLAUDE.md', '.gitignore']) expect(named).toContain(name);
   });
 
   it('lists the same top level in the --json report', async () => {

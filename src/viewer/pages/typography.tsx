@@ -111,8 +111,16 @@ function NotLoaded({ label, detail }: { label: string; detail: string[] }) {
 const SAMPLE = 'The quick brown fox jumps';
 const SAMPLE_MAX_PX = 44;
 
-/** A style's line as one short sentence in the style itself, held to a size a table row can carry. */
+/** A style's line as one short sentence in the style itself: at its true size on screen, held to what a table row can carry in print. */
 function StyleSample({ token }: { token: TokenItem }) {
+  const isPrintBook = usePrintBook();
+  if (!isPrintBook) {
+    return (
+      <span className="block [overflow-wrap:anywhere]" style={{ font: String(token.value), letterSpacing: String(token.parts?.letterSpacing ?? 'normal') }}>
+        {SAMPLE}
+      </span>
+    );
+  }
   const size = toPx(String(token.parts?.fontSize));
   return (
     <span
@@ -141,10 +149,14 @@ function TypefaceCard({ data, token }: { data: BlazonData; token: TokenItem }) {
   const variable = `var(${token.cssVariable})`;
   const font = token.blazon.font ? cleanFontMeta(token.blazon.font) : undefined;
   const hasFacts = font && Object.values(font).some(Boolean);
+  const isPrintBook = usePrintBook();
+  const family = String(token.value);
   return (
     <Card data-token={token.path} {...ok} className={cn(rise, lift, 'min-w-0')}>
       <CardHeader>
-        <CardTitle className="truncate">{firstFamily(token.value)}</CardTitle>
+        <CardTitle className={cn(isPrintBook ? 'truncate' : 'text-[length:var(--type-h3)] group-data-[size=sm]/card:text-[length:var(--type-h3)] [overflow-wrap:anywhere]')}>
+          {firstFamily(token.value)}
+        </CardTitle>
         {token.description && (
           <CardDescription>
             <ColorText text={token.description} />
@@ -157,9 +169,18 @@ function TypefaceCard({ data, token }: { data: BlazonData; token: TokenItem }) {
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <span className="block text-[96px] leading-none" style={{ fontFamily: String(token.value) }}>
-          Aa
-        </span>
+        {isPrintBook ? (
+          <span className="block text-[96px] leading-none" style={{ fontFamily: family }}>
+            Aa
+          </span>
+        ) : (
+          <div className="flex flex-wrap items-end gap-x-12 gap-y-6 py-4" style={{ fontFamily: family }}>
+            <span className="text-[clamp(9rem,22vw,18rem)] leading-[0.85]">Aa</span>
+            <span aria-hidden="true" className="max-w-xl min-w-0 flex-1 basis-64 text-2xl leading-relaxed [overflow-wrap:anywhere]">
+              ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789
+            </span>
+          </div>
+        )}
         {token.blazon.webFont !== undefined && <NotLoaded label="Not loaded here" detail={[NOT_LOADED, ...(token.blazon.webFont ? [token.blazon.webFont] : [])]} />}
         {hasFacts && <FontFactsDisclosure font={font} />}
       </CardContent>
@@ -175,12 +196,21 @@ function StyleRow({ data, token }: { data: BlazonData; token: TokenItem }) {
   const { rise, ok } = useEntrance();
   const className = typographyClassName(token.path);
   const unloaded = unloadedFamily(data, token);
+  const isPrintBook = usePrintBook();
+  // On screen a rung of the ladder: the specimen across the whole width, its spec and token under it
+  const cell = isPrintBook ? undefined : 'p-0';
   return (
-    <TableRow data-token={token.path} {...ok} className={cn(rise, 'cursor-pointer')} title="Copy class name" onClick={() => copy(className)}>
-      <TableCell className="overflow-hidden py-3">
+    <TableRow
+      data-token={token.path}
+      {...ok}
+      className={cn(rise, 'cursor-pointer', !isPrintBook && 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 py-7')}
+      title="Copy class name"
+      onClick={() => copy(className)}
+    >
+      <TableCell className={isPrintBook ? 'overflow-hidden py-3' : 'col-span-2 p-0 whitespace-normal'}>
         <StyleSample token={token} />
       </TableCell>
-      <TableCell className="whitespace-normal">
+      <TableCell className={cn('whitespace-normal', cell)}>
         <span className="flex flex-wrap items-center gap-1">
           {styleSpec(token).map((part) => (
             <Badge key={part} variant="secondary">
@@ -190,7 +220,7 @@ function StyleRow({ data, token }: { data: BlazonData; token: TokenItem }) {
           {unloaded && <NotLoaded label="Not loaded here" detail={[NOT_LOADED]} />}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell className={cell}>
         <span className="flex items-center gap-1">
           <TokenPath path={token.path} className="text-muted-foreground" />
           <CopyButton value={className} label={`Copy ${className}`} />
@@ -206,7 +236,10 @@ export function TypographyPage({ data }: { data: BlazonData }) {
   // A token that only aliases another typeface (a style's own fontFamily) would repeat its card
   const familyPaths = new Set(allFamilies.map((t) => t.path));
   const families = allFamilies.filter((t) => !t.aliasOf || !familyPaths.has(t.aliasOf));
-  const styles = data.tokens.items.filter((t) => t.type === 'typography');
+  const isPrintBook = usePrintBook();
+  const authored = data.tokens.items.filter((t) => t.type === 'typography');
+  // A ladder reads from the largest step down; the print book keeps the authored order its pages were cut with
+  const styles = isPrintBook ? authored : [...authored].sort((a, b) => (toPx(String(b.parts?.fontSize)) ?? 0) - (toPx(String(a.parts?.fontSize)) ?? 0));
   const weights = data.tokens.items.filter((t) => t.type === 'fontWeight');
   const { stagger, rise, ok } = useEntrance();
 
@@ -216,7 +249,7 @@ export function TypographyPage({ data }: { data: BlazonData }) {
       <Doc>
         {families.length > 0 && (
           <Section heading="Typefaces">
-            <div className={cn(stagger, 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3')}>
+            <div className={cn(stagger, 'grid gap-3', isPrintBook ? 'grid-cols-[repeat(auto-fill,minmax(240px,1fr))]' : 'grid-cols-1')}>
               {families.map((token) => (
                 <TypefaceCard key={token.path} data={data} token={token} />
               ))}
@@ -225,15 +258,15 @@ export function TypographyPage({ data }: { data: BlazonData }) {
         )}
         {styles.length > 0 && (
           <Section heading="Font scale" wide>
-            <Table className="min-w-160 table-fixed">
-              <TableHeader>
+            <Table className={isPrintBook ? 'min-w-160 table-fixed' : 'block'}>
+              <TableHeader className={cn(!isPrintBook && 'sr-only')}>
                 <TableRow>
                   <TableHead className="w-[40%]">Sample</TableHead>
                   <TableHead>Spec</TableHead>
                   <TableHead className="w-44">Token</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody className={stagger}>
+              <TableBody className={cn(stagger, !isPrintBook && 'block')}>
                 {styles.map((token) => (
                   <StyleRow key={token.path} data={data} token={token} />
                 ))}

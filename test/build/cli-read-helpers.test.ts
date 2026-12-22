@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LookupError } from '../../src/core/read/index.js';
 import { UsageError } from '../../src/cli/errors';
 import { asked, contextNote, printJson, printRows, readBrand, readContext } from '../../src/cli/read';
-import { starterProject } from '../support/init-project';
+import { blazonProject } from '../support/init-project';
 
 // The helpers every read command shares, called in this process.
 
@@ -117,7 +117,7 @@ describe('printJson and printRows', () => {
 
 describe('readBrand', () => {
   it('reads a healthy brand without a word on standard error', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const { config, data } = await readBrand(root);
     expect(config.tokensDir).toBeTruthy();
     expect(data.tokens.byPath.size).toBeGreaterThan(0);
@@ -125,7 +125,7 @@ describe('readBrand', () => {
   }, 120_000);
 
   it('warns on standard error when the brand has errors, and still reads it', async () => {
-    const root = await starterProject();
+    const root = await blazonProject();
     const fs = await import('node:fs');
     const path = await import('node:path');
     const file = path.join(root, 'tokens/colors.json');

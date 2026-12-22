@@ -24,6 +24,7 @@ description: Our logo is the foundation of our brand identity.
 | `cover` | The color of the opening band: `accent` (the theme's accent), `inverse` (its dark surface) or `canvas` (its subtle background). See [Theme roles](07-theme-and-config.md#theme-roles) | `canvas` |
 | `opener` | How the page opens: `full` (a full-height cover with the brand's mark) or `compact` (a short header, so the first screen shows content). The print book opens every chapter with the full cover | `full` for the book's first page, `compact` for the rest |
 | `description` | The line under the title | None |
+| `context` | The [contexts](04-contexts.md#scoping-pages-and-assets) the page belongs to: `surface=mobile`, or a list | Every context |
 | `section` | The [section](#sections) the page holds: one id, or a list such as `[patterns, 3d]` | None |
 
 Quote a value that contains `: `. Front matter that is not valid YAML is an error (`page-frontmatter-invalid`), and the page is left out of the book until you fix it.
@@ -100,7 +101,7 @@ section: [patterns, 3d]
 ---
 ```
 
-The standard sections are these fourteen: `intro`, `logo`, `color`, `typography`, `icons`, `illustration`, `photography`, `patterns`, `3d`, `diagrams`, `motion`, `layout`, `social` and `applications`. Add your own, such as a voice and tone section, with `customSections` in `blazon.json` (the starter has one: `docs/11-voice.md`) ([adding your own names](07-theme-and-config.md#adding-your-own-names)). A page may hold one section, or several as a list. A name that is not a section of this brand book is an error (`section-invalid`), so a misspelling is caught.
+The standard sections are these fourteen: `intro`, `logo`, `color`, `typography`, `icons`, `illustration`, `photography`, `patterns`, `3d`, `diagrams`, `motion`, `layout`, `social` and `applications`. Add your own, such as a voice and tone section, with `customSections` in `blazon.json` (the starter has one: `docs/06-voice.md`) ([adding your own names](07-theme-and-config.md#adding-your-own-names)). A page may hold one section, or several as a list. A name that is not a section of this brand book is an error (`section-invalid`), so a misspelling is caught.
 
 Once any page declares a section, `blazon check` notes each expected section that no page holds (`section-missing`, a note: it never fails a check). That is how you see what a brand book still lacks, and why `blazon check` is useful on a new brand. A brand that does not want a section lists the ones it expects in `sections` in `blazon.json` ([chapter 7](07-theme-and-config.md)). A project where no page declares a section and `sections` is not set gets no such notes.
 
