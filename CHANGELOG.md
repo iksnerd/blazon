@@ -6,6 +6,13 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.24.1 (2026-12-22)
+
+### Fixed
+
+- The packed-package smoke test compares the `init --minimal` files in any order. The v0.24.0 tag's CI
+    failed on it, so v0.24.0 has no release; use v0.24.1.
+
 ## 0.24.0 (2026-12-22)
 
 ### Breaking
