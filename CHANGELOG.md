@@ -6,6 +6,88 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.24.0 (2026-12-22)
+
+### Breaking
+
+- `blazon check` now runs its rules in every combination declared in
+  `combinations`, not only in each context alone, and tags what it finds with the
+  combination (`theme=dark,product=mobile`). A brand that declares one may get new
+  errors, which also stop `blazon build` and `blazon tokens`.
+- `blazon init` writes a neutral placeholder brand instead of a copy of blazon's own
+  brand book: placeholder pages and logo, system fonts, no logo or usage rules,
+  and the signal color token is `color.signal.primary`. Its config lists
+  `blazon.tailwind` and `blazon.shadcn`.
+- Ruler ticks, `03 / 07` counters, section numbers and uppercase monospace labels
+  are off by default in the web brand book. Set `viewer.technicalMarks` to `true`
+  in `blazon.json` to keep them; the starter does.
+
+### Added
+
+- A page (front matter) and an asset (sidecar) can say which contexts they belong to, with
+  `context: surface=mobile` or a list. The brand book's context picker hides what belongs
+  elsewhere and prefers a logo scoped to the chosen context, `brand.json` carries `context`,
+  and an unknown modifier or context is `context-scope-invalid`.
+- `blazon explain <plugin>/<code>` prints what a plugin's finding code means and how
+  to fix it, for the shipped plugins and for a plugin your config lists that names
+  its codes in the new, optional `finding_codes` manifest field.
+- A built brand book has its own tab icon (the logo mark, or a letter tile in the
+  accent), a `theme-color` for light and dark, and the brand's colors and light or
+  dark mode from the first paint, before the viewer's script runs.
+- `blazon init --surfaces web,mobile`, also asked in the guided start, adds a
+  `surface` modifier with a mobile override file.
+- The logo page and the logos asset page open with a large view of the logo: a choice of brand surfaces, the clear
+  space, Copy SVG and Download. Surfaces that `logo.deny` forbids are not offered.
+- The web brand book opens on an overview: one screen with the logo on a brand surface, the name, the colors by
+  their stated proportions, the typefaces, icons, voice, motion and downloads, each tile linking to its page. A tile
+  with nothing to show is left out. `viewer.overview: false` opens the book on its first page, as before.
+
+### Changed
+
+- The web brand book's Colors page shows large flush color fields, sized by the
+  brand's `proportion` (or by theme role), with each name and value printed on the
+  color. The Typography page sets a very large specimen for each typeface and the
+  type scale at true size. Headings follow one modular scale and sections have more
+  room. The print book is unchanged.
+- The README opens with the "brand as code" description, says once that `npx blazon`
+  needs the install, splits the quick start into short steps, marks the example
+  check error as an example, and no longer says the website is the live brand book.
+
+### Fixed
+
+- The brand book stays readable for any brand. Text on the accent falls back to
+  black or white when the brand's own does not reach 4.5:1, marks in the accent
+  color reach 3:1 on the page, a partial theme no longer puts black text on a dark
+  page, a brand's dark theme keeps its canvas, muted text and border, a brand
+  whose page is dark is not turned light by dark mode, a single-variant logo stays
+  visible in the other mode, and a very large radius no longer rounds cards into
+  pills.
+- The brand deck keeps its findings within the 64 KB a build call may print: with
+  more than that, it says how many are left out instead of failing the call.
+- A page cover no longer drops or hides the logo of a brand with one logo file: it is set on a plate.
+- `blazon drift` reads a `:root` or `html` rule that follows a statement such as
+  `@import` as a root rule, so a later `.dark` value no longer wins and reports
+  false drift.
+- The captions and labels of the starter's construction figure and build flow
+  diagram, and of the lantern-notes construction figure, are set in the brand's
+  own font, carried inside each SVG. The print book no longer embeds Helvetica
+  or Courier for them.
+- A built brand book's first paint wears the same corrected colors the viewer
+  sets, in light and dark, and a brand whose page is dark is dark from the first
+  paint.
+- `blazon init --font` links the Google Fonts stylesheet for any family you name,
+  not only the ones on its built-in list.
+- The sidebar shows its bar beside the active page again.
+- The sidebar shows one group for a title: a page group named `Assets` (or
+  `Tokens`, `Quality`) holds the built-in links too, instead of appearing twice.
+- Social cards read color tokens written as `#rgba` or as `rgb()` with percent
+  channels, which they passed over before. The alpha is still ignored. A decimal
+  `rgb()` channel is now rounded to a whole number, and text after the closing
+  bracket makes the color unreadable.
+- The starter's "Built to spec" page says blazon ships sixteen plugins, as it does, not fourteen.
+- Choosing two contexts in the brand book shows the values a declared combination gives them, as `theme.css` does,
+  and the findings of that combination.
+
 ## 0.23.0 (2026-12-19)
 
 ### Added
