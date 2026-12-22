@@ -52,6 +52,16 @@ If the manifest lists a name that is set where you run blazon and the entry does
 
 A plugin's name is dotted lowercase words, `acme.house-style`, and a manifest that names a role blazon does not define is refused. A plugin may fill one role only: `blazon.copy` fills `check` alone.
 
+## Describe your finding codes
+
+A manifest may say what each of your codes means, so that `blazon explain acme.house-style/heading-font` prints it:
+
+```json
+{ "v": 2, "roles": ["check"], "finding_codes": [{ "code": "heading-font", "summary": "A heading is not set in the Acme font", "fix": "Set type.heading to Acme Sans" }] }
+```
+
+`code` is written without your plugin's name and the slash. `summary` is required, `fix` is optional, and each is plain text of at most 300 characters. The field is optional and only for people: blazon leaves out an entry that breaks a rule and still loads the plugin, so ask `explain` for a new code to see that it was read. The manifest call may print 64 KB in all.
+
 ## The check role
 
 Blazon sends a `check` plugin one JSON object:

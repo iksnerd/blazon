@@ -21,7 +21,16 @@ export interface Profile {
   timeoutCaps?: Readonly<Record<string, number>>;
 }
 
+/** What a plugin says about one of its finding codes, for `explain`. `code` is the part after `<plugin name>/`. */
+export interface FindingCode {
+  code: string;
+  summary: string;
+  fix?: string;
+}
+
 export interface Manifest {
+  /** From `finding_codes`; absent when the manifest has none that is right */
+  findingCodes?: FindingCode[];
   roles: string[];
   /** 0 when the manifest has none. A value too large for a double is held as the largest safe integer, since a host caps it */
   timeoutMs: number;
@@ -97,6 +106,38 @@ function plain(fields: Record<string, unknown>, name: string, maximum: number): 
   return value;
 }
 
+const CODE = /^[a-z0-9-]+$/;
+const MAX_HELP = 300;
+
+/** `value` when it is plain text `plainText` takes, undefined otherwise. */
+function help(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  try {
+    plainText('finding_codes', value, MAX_HELP);
+  } catch {
+    return undefined;
+  }
+  return value;
+}
+
+/**
+ * `finding_codes` is help text, so it never decides whether a plugin loads: what is not right is left out and nothing is
+ * refused. A manifest that loaded before the field existed still loads, whatever it holds under that name.
+ */
+function findingCodes(value: unknown): FindingCode[] {
+  if (!Array.isArray(value)) return [];
+  const found = new Map<string, FindingCode>();
+  for (const item of value as unknown[]) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { code, summary, fix } = item as Record<string, unknown>;
+    const said = help(summary);
+    if (typeof code !== 'string' || !CODE.test(code) || said === undefined || found.has(code)) continue;
+    const remedy = help(fix);
+    found.set(code, { code, summary: said, ...(remedy !== undefined && { fix: remedy }) });
+  }
+  return [...found.values()];
+}
+
 /** Read the one JSON object a plugin printed and refuse anything section 3.8 refuses. */
 export function decodeManifest(raw: string | Uint8Array, profile: Profile): Manifest {
   const fields = parse(raw);
@@ -139,7 +180,8 @@ export function decodeManifest(raw: string | Uint8Array, profile: Profile): Mani
     throw new ManifestError(`homepage ${JSON.stringify(homepage)} is not an http or https URL of at most 200 characters with a host and no user or password`);
   }
 
-  return { roles, timeoutMs, env, secretEnv, secretFields, title, description, version: versionText, homepage };
+  const codes = findingCodes(manifest.finding_codes);
+  return { roles, timeoutMs, env, secretEnv, secretFields, title, description, version: versionText, homepage, ...(codes.length > 0 && { findingCodes: codes }) };
 }
 
 /** The cap on one call of a plugin with these roles: the highest any of them has, never under the core's. */

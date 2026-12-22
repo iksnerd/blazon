@@ -12,9 +12,11 @@ import { settings, showsLogoColor, captureTimeoutMs, timeoutMessage } from './op
 import { script, scene } from './scene.js';
 import { LogoError, svgOf, writeStage } from './stage.js';
 import { frozenMessage, isFrozen, sampleFrames } from './frames.js';
+import { FINDING_CODES } from './codes.js';
 
 const name = 'blazon.motion-3d';
 const manifest = {
+  finding_codes: FINDING_CODES,
   v: 2,
   roles: ['build'],
   title: 'Motion 3D',

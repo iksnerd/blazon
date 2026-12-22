@@ -1,4 +1,5 @@
 import { buildJob, Cannot, isObject, OptionError } from '../shared/plugin.js';
+import { FINDING_CODES } from './codes.js';
 
 export { Cannot, OptionError };
 
@@ -6,6 +7,7 @@ export { Cannot, OptionError };
 export const NAME = 'blazon.print-book';
 
 export const MANIFEST = {
+  finding_codes: FINDING_CODES,
   v: 2,
   roles: ['build'],
   title: 'Print book',

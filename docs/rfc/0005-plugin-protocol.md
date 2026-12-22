@@ -147,6 +147,20 @@ Blazon starts the program with the single argument `--blazon-manifest`. Standard
 | `secret_fields` | no | Empty or absent for every blazon role (section 3.5) |
 | `title`, `description`, `version`, `homepage` | no | For people. Blazon MUST NOT use them to run the plugin. One that is present must be valid: no control or format character, a `title` of at most 60 grapheme clusters, a `description` of at most 160, a `version` of 1 to 32 letters, digits, dots, plus signs and minus signs, and a `homepage` of at most 200 characters that is an `http` or `https` address with a host and no credentials |
 
+| `finding_codes` | no | What the plugin says about its finding codes, for `blazon explain` (below). Help text only: it MUST NOT change whether a manifest loads or what a finding does |
+
+`finding_codes` is a list of `{ "code", "summary", "fix"? }`:
+
+```json
+{ "v": 2, "roles": ["check"], "finding_codes": [{ "code": "heading-font", "summary": "A heading is not set in the Acme font", "fix": "Set type.heading to Acme Sans" }] }
+```
+
+`code` is the part after `<plugin name>/`, lowercase letters, digits and hyphens. `summary` and `fix` are plain text of at most 300 grapheme clusters, with no control or format character, and not empty. Unlike the other optional fields, one that is not right is not refused: blazon leaves out a field that is not a list, and each entry that breaks a rule (a bad `fix` leaves out the fix alone), and keeps the first of two entries for one code. A manifest that loaded before the field existed therefore still loads. The list need not be complete, and a finding whose code it does not name is as valid as any other.
+
+The field is blazon's own. Another host of the protocol ignores it (section 8), and so does an earlier blazon.
+
+`blazon explain <name>/<code>` reads it. It MUST start only a plugin that the config lists or that ships with blazon, only for the manifest call, with no variable, and under the same discovery and pin rules as a role call.
+
 Blazon ignores a field it does not know, so a manifest written for a newer blazon still loads. Reading a manifest's `timeout_ms` as written needs the text of a JSON number, which Node 24 or later provides (blazon requires it), and is the reason blazon needs it.
 
 ## 4. Invocation
@@ -281,6 +295,8 @@ Implemented, in `src/plugins/`:
 - Pins: tree and file digests, `blazon.plugins.lock`, a verified copy, the interpreter of a pinned script, and the lock shipped with blazon's own plugins (`pins/`, `scripts/shipped-lock.mjs`), and the shipped plugins' programs, each one bundled file inside its pinned folder (`scripts/build-plugins.mjs`).
 - The breaker, the roles and the dev server's gate (`roles/`). As of 2026-12-15 a plugin that ships with blazon, and is not a project pin that shadows its name, may declare a `timeout_ms` of up to 600,000 ms; every other plugin keeps the cap of section 6 (`SHIPPED_TIMEOUT_CEILING` in `src/plugins/wire/limits.ts`). As of 2026-11-16 the `build` request is version 2, with no `site_dir` when `blazon tokens` runs the role (`REQUEST_VERSIONS` in `src/plugins/wire/profile.ts`).
 - The commands `blazon plugin pin`, `check` and `profile` (`src/cli/commands/plugin.ts`). As of 2026-11-08, `check` also reports a program in the shipped layout whose file name is not `blazon-<name>.🔌` (`shippedLayoutProblem` in `src/core/plugin-name.ts`). As of 2026-11-15, `check --core` runs only the core cases of section 9 and leaves out cases 6 to 9 and the layout line.
+
+- `finding_codes` of the manifest, as of 2026-12-22: read in `src/plugins/wire/manifest.ts`, asked for by `PluginRun.describe` (`src/plugins/roles/roles.ts`), printed by `blazon explain` (`src/cli/commands/explain.ts`), and listed by every shipped plugin (`src/shipped/<name>/codes.ts`).
 
 Not built: long-lived plugins, a role with a validation call, the owner check of the lock and of `.blazon/plugins/` (blazon refuses one that group or others can write and does not check the owner), checking the interpreter of a plugin that is not pinned, and any platform but POSIX.
 

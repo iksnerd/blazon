@@ -236,9 +236,9 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
   cli
     .command('explain [code]', 'Explain a finding code: its severity, what it means, the fix and where to read more; with no code, list every code')
     .option('--json', 'Print the explanation as JSON on standard output')
-    .action((code?: string, options?: { json?: boolean }) => {
+    .action(async (code?: string, options?: { json?: boolean }) => {
       try {
-        process.exitCode = runExplain(code, { json: options?.json });
+        process.exitCode = await runExplain(code, { json: options?.json });
       } catch (err) {
         failed('explain', err, debug);
       }

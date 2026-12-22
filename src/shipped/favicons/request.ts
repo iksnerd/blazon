@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Cannot, isObject, NeedsSite, OptionError, readRequest, requireBrand } from '../shared/plugin.js';
+import { FINDING_CODES } from './codes.js';
 
 export { Cannot, isObject, OptionError };
 
@@ -8,6 +9,7 @@ export { Cannot, isObject, OptionError };
 export const NAME = 'blazon.favicons';
 
 export const MANIFEST = {
+  finding_codes: FINDING_CODES,
   v: 2,
   roles: ['check', 'build'],
   title: 'Favicons',

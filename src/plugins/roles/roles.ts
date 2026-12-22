@@ -9,7 +9,7 @@ import { run, type Call, type Result } from '../host/call.js';
 import { RunBreakers, type Gate } from './gate.js';
 import { MANIFEST_TIMEOUT, SHIPPED_TIMEOUT_CEILING, TIMEOUT_CAP } from '../wire/limits.js';
 import { LOCK_FILE, pinFor, readLock, type Lock } from '../pins/lock.js';
-import { ManifestError, decodeManifest, manifestTimeout, type Manifest } from '../wire/manifest.js';
+import { ManifestError, decodeManifest, manifestTimeout, type FindingCode, type Manifest } from '../wire/manifest.js';
 import { instanceIdTooLong, isPluginName, isTokenOutputName, pluginNameOfEntry } from '../../core/plugin-name.js';
 import { BLAZON_CORE_PROFILE, BLAZON_PROFILE, REQUEST_VERSIONS, roleRuntime } from '../wire/profile.js';
 import { scrub, scrubPlain } from '../host/scrub.js';
@@ -158,6 +158,29 @@ export class PluginRun {
    */
   build(brand: unknown, siteDir?: string): Promise<Finding[]> {
     return this.each('build', brand, siteDir === undefined ? undefined : path.resolve(siteDir));
+  }
+
+  /**
+   * What a plugin says about its finding codes, from its manifest, for `blazon explain`. Only a plugin that the config lists or
+   * that ships with blazon is started, and only for its manifest: no role, no request and no variable. Undefined for any other name.
+   */
+  async describe(name: string): Promise<{ codes: readonly FindingCode[] } | { problem: string } | undefined> {
+    const target = this.targets().find((candidate) => candidate.name === name && !candidate.problem);
+    let located: Located | undefined;
+    if (target) located = this.locate(target);
+    else located = this.shipped(name);
+    if (located === undefined) return undefined;
+    if ('problem' in located) return { problem: located.problem };
+    // A lock with a mistake is trusted for nothing, so a project's plugin is not searched for past it
+    if (this.lockProblems.length > 0 && !('shipped' in located)) return { problem: `${LOCK_FILE} cannot be used` };
+    const answer = await run(this.callFor(located, { args: [`--${BLAZON_PROFILE.host}-manifest`], timeout: MANIFEST_TIMEOUT }));
+    if (!answer.answered) return { problem: `the manifest call did not exit 0 (${answer.breakReason})` };
+    if (answer.code !== 0) return { problem: `the manifest call did not exit 0 (exit ${answer.code})` };
+    try {
+      return { codes: decodeManifest(answer.stdout, BLAZON_CORE_PROFILE).findingCodes ?? [] };
+    } catch (err) {
+      return { problem: `its manifest is not one blazon loads: ${err instanceof ManifestError ? err.message : String(err)}` };
+    }
   }
 
   private async each(role: Role, brand: unknown, siteDir?: string): Promise<Finding[]> {
