@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import net from 'node:net';
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import type { ViteDevServer } from 'vite';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -9,10 +8,17 @@ import { tempDir } from '../support/project';
 import { starterProject } from '../support/init-project';
 import { fakeMcpRoot, isAlive, pidOf } from '../support/fake-mcp';
 import { runDev } from '../../src/cli/commands/dev.js';
+import { startDevServer } from '../../src/server/dev-server.js';
 import { startMcpCompanion } from '../../src/server/dev-mcp.js';
 
 // `blazon dev --mcp` starts blazon-mcp as a child process for the same brand and ties its life to the dev server. A stand-in program
 // takes the place of mcp/dist/index.js; one test builds the real bundle.
+
+// The real function, watched, so a test can reach the server that `runDev` started and then threw away
+vi.mock('../../src/server/dev-server.js', async (original) => {
+  const real = await original<typeof import('../../src/server/dev-server.js')>();
+  return { ...real, startDevServer: vi.fn(real.startDevServer) };
+});
 
 const servers: ViteDevServer[] = [];
 const children: ChildProcess[] = [];
@@ -40,20 +46,6 @@ async function dev(root: string): Promise<ViteDevServer> {
   servers.push(server);
   return server;
 }
-
-async function freePort(): Promise<number> {
-  const probe = net.createServer();
-  await new Promise<void>((ready) => probe.listen(0, 'localhost', ready));
-  const { port } = probe.address() as net.AddressInfo;
-  await new Promise((done) => probe.close(done));
-  return port;
-}
-
-const canConnect = (port: number): Promise<boolean> =>
-  new Promise((done) => {
-    const socket = net.connect(port, 'localhost', () => (socket.destroy(), done(true)));
-    socket.on('error', () => done(false));
-  });
 
 describe('blazon dev --mcp', () => {
   it('prints the address blazon-mcp reported, after the dev server is ready', async () => {
@@ -135,9 +127,11 @@ describe('blazon dev --mcp', () => {
   it('stops the dev server and says why when blazon-mcp exits at once', async () => {
     const { root } = fakeMcpRoot('exit-early');
     captureOutput();
-    const port = await freePort();
-    await expect(runDev(brand, port, { strictPort: true, mcp: { port: 0, root } })).rejects.toThrow(/blazon-mcp: the brand folder is not readable\./);
-    await vi.waitFor(() => expect(canConnect(port)).resolves.toBe(false), { timeout: 20_000 });
+    vi.mocked(startDevServer).mockClear();
+    await expect(dev(root)).rejects.toThrow(/blazon-mcp: the brand folder is not readable\./);
+    // Asked of the server itself, not of its port: once it is closed, another test's server may listen there
+    const server = await (vi.mocked(startDevServer).mock.results[0]!.value as ReturnType<typeof startDevServer>);
+    expect(server.httpServer!.listening).toBe(false);
   }, 60_000);
 
   it('refuses before it starts anything when the server file is missing, and names the build step', async () => {
@@ -153,8 +147,17 @@ describe('blazon dev --mcp', () => {
 describe('startMcpCompanion', () => {
   it('gives up with the last line it heard when no address comes in time', async () => {
     const { dir } = fakeMcpRoot('silent');
-    await expect(startMcpCompanion(path.join(dir, 'index.js'), brand, { port: 0, startupTimeoutMs: 300 })).rejects.toThrow(/did not say where it listens/);
-    const pid = pidOf(dir);
+    // The clock is the test's: the time runs out only after the child has started, however long a busy machine takes to start it
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    let pid = 0;
+    try {
+      const gaveUp = expect(startMcpCompanion(path.join(dir, 'index.js'), brand, { port: 0, startupTimeoutMs: 300 })).rejects.toThrow(/did not say where it listens/);
+      await vi.waitUntil(() => fs.existsSync(path.join(dir, 'pid')) && (pid = pidOf(dir)) > 0, { timeout: 30_000 });
+      vi.advanceTimersByTime(300);
+      await gaveUp;
+    } finally {
+      vi.useRealTimers();
+    }
     await vi.waitFor(() => expect(isAlive(pid)).toBe(false), { timeout: 20_000 });
   });
 });

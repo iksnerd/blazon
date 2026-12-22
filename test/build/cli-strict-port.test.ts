@@ -26,6 +26,12 @@ async function busyPort(): Promise<number> {
   return (server.address() as net.AddressInfo).port;
 }
 
+/**
+ * A port that is probably free: below the range systems hand out to "any port" listeners (32768 and up on Linux, 49152 and up on macOS).
+ * The port next to one the system just gave is the next one it gives away, to whatever test asks next.
+ */
+const freePortGuess = (): number => 10_000 + Math.floor(Math.random() * 20_000);
+
 function blazon(...args: string[]) {
   const child = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'scripts/blazon-src.ts'), ...args], {
     cwd: REPO,
@@ -82,12 +88,17 @@ describe.each(['dev', 'preview'] as const)('blazon %s on a busy port', (command)
   }, 60_000);
 
   it('starts on a free port with --strict-port', async () => {
-    const taken = await busyPort();
-    const free = taken + 1 === 65536 ? taken - 1 : taken + 1;
     const root = await builtProject();
-    const run = blazon(command, root, '--port', String(free), '--strict-port');
-    await run.listening;
-    expect(run.child.exitCode).toBeNull();
-    expect(run.out.stdout).toContain(`:${free}`);
+    // No port stays free for a test: another one can take it before the command binds it, so a port found busy is left for another.
+    // Any other way of failing is the test's answer at once.
+    for (let attempt = 1; ; attempt++) {
+      const port = freePortGuess();
+      const run = blazon(command, root, '--port', String(port), '--strict-port');
+      await run.listening;
+      if (attempt < 5 && run.child.exitCode === 2 && run.out.stderr.includes(`port ${port} is in use`)) continue;
+      expect(run.child.exitCode, run.out.stderr).toBeNull();
+      expect(run.out.stdout).toContain(`:${port}`);
+      return;
+    }
   }, 60_000);
 });

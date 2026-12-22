@@ -90,7 +90,13 @@ async function dev(plugins: Parameters<typeof install>[0]): Promise<Dev> {
   };
   let n = 0;
   const colors = path.join(root, 'tokens/colors.json');
-  const change = () => fs.writeFileSync(colors, fs.readFileSync(colors, 'utf-8').replace(/#[0-9a-f]{6}/, `#${(++n).toString(16).padStart(6, '0')}`));
+  // One change is one file event: the new text is written beside the watched folders and renamed over the file. A write in place
+  // empties the file and then fills it, which a busy machine reports as two changes further apart than the burst pause.
+  const change = () => {
+    const next = path.join(root, 'next-colors.json');
+    fs.writeFileSync(next, fs.readFileSync(colors, 'utf-8').replace(/#[0-9a-f]{6}/, `#${(++n).toString(16).padStart(6, '0')}`));
+    fs.renameSync(next, colors);
+  };
   // The files `blazon init` wrote a moment ago can still reach the watcher as add events, one for each file, when the machine is busy.
   // Wait for a quiet stretch and start counting after it, so what a test counts is what its own change caused.
   const began = Date.now();
@@ -194,18 +200,25 @@ describe('blazon dev with check plugins', () => {
 
   it('runs once for a burst of changes: a result made stale is not sent', async () => {
     const log = path.join(os.tmpdir(), `blazon-dev-burst-${process.pid}-${Date.now()}`);
-    dirs.push(log);
-    const d = await dev({ 'acme.a': { script: script({ v: 2, roles: ['check'] }, `echo x >> ${log}\nsleep 0.6\n${answer([FOUND])}`) } });
+    const go = `${log}.go`;
+    dirs.push(log, go);
+    fs.writeFileSync(go, '');
+    // The check answers only while the go file is there, so the test decides how long a run lasts, not a timer. The log going away (cleanup) ends it too
+    const d = await dev({ 'acme.a': { script: script({ v: 2, roles: ['check'] }, `echo x >> ${log}\nwhile [ ! -e ${go} ] && [ -e ${log} ]; do sleep 0.05; done\n${answer([FOUND])}`) } });
     await untilAsync(() => d.page().then((f) => has(f, 'acme.a/x') || undefined));
-    const before = fs.readFileSync(log, 'utf-8').trim().split('\n').length;
+    const runs = (): number => fs.readFileSync(log, 'utf-8').trim().split('\n').length;
+    const before = runs();
+    fs.rmSync(go);
     d.updates.length = 0;
     d.change();
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await until(() => runs() === before + 1, 'the check for the first change to start');
     d.change();
+    await until(() => d.updates.length >= 2, 'the updates for both changes');
+    fs.writeFileSync(go, '');
     await until(() => d.updates.filter((u) => has(u.findings, 'acme.a/x')).length >= 1, 'the plugin update');
     await quiet(d.updates);
     expect(d.updates.filter((u) => has(u.findings, 'acme.a/x'))).toHaveLength(1);
-    expect(fs.readFileSync(log, 'utf-8').trim().split('\n')).toHaveLength(before + 2);
+    expect(runs()).toBe(before + 2);
   }, 60_000);
 
   it('does not send the result of a check that was running when the plugins were switched off', async () => {
