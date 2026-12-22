@@ -24,7 +24,7 @@ const MINIMAL_FILES = [
   'tokens/form.json',
   'tokens/spacing.json',
   'tokens/typography.json',
-];
+].sort();
 const filesUnder = (dir, prefix = '') =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(path.join(dir, e.name), `${prefix}${e.name}/`) : [`${prefix}${e.name}`]));
 
