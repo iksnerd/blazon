@@ -1,3 +1,4 @@
+import { isObject } from '../is-object.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Finding, IconCategory, IconSet, IconSetConfig } from '../../types/index.js';
@@ -26,10 +27,6 @@ export interface ScannedIconSets {
   /** Where each set's files are, by set name; kept out of BlazonData so no local path reaches the page */
   sources: Map<string, IconSetSource>;
   problems: Finding[];
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isInside(root: string, file: string): boolean {

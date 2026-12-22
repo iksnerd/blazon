@@ -9,6 +9,7 @@ import { buildSite } from '../../../src/builder/site-builder.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { CHROME } from '../../support/chrome';
 
 // The Favicons chapter of the printed book, with the real viewer in a real browser: the site as `blazon build` writes it, the
 // copy blazon.favicons leaves in it, then the blazon.print-book plugin. The viewer asks the site for favicons/favicons.json
@@ -18,8 +19,6 @@ const ENTRY = path.join(ROOT_DIR, 'src/shipped/print-book/main.ts');
 const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
 const PIXEL = path.join(ROOT_DIR, 'test/support/pixel-180.png');
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print book Favicons chapter test: skipped, no Chrome to print with (set BLAZON_CHROME)');

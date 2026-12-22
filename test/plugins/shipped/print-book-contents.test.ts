@@ -2,25 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // The contents of a book of forty chapters, as a real book has: they run over more than one slide, clear the footer, and
 // each number is the page its chapter starts on, which the second contents slide moves down by one. A title that does not
 // fit a column of 320 px wraps to a second line and is never cut, and counts as two rows.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book contents test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 const COUNT = 40;
 const ids = Array.from({ length: COUNT }, (_, i) => `c${String(i + 1).padStart(2, '0')}`);
 /** The title of a chapter: unique words, so a slide that opens it can be found */

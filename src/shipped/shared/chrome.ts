@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { chromium, type Browser } from 'playwright-core';
+import { chromium, type Browser, type Page } from 'playwright-core';
 import { Cannot } from './plugin.js';
 
 // The browser the plugins that draw with one share. It is apart from plugin.ts so that a plugin that never draws reads no
@@ -47,6 +47,14 @@ export async function recordChromePid(browser: Browser): Promise<Browser> {
     process.stderr.write(`could not read the pid of the Chrome just started: ${(error as Error).message}\n`);
   }
   return browser;
+}
+
+/** Waits until the page's fonts and images are loaded, so what is drawn next has them. An image that cannot be decoded is not waited for. */
+export async function waitForFontsAndImages(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
+  });
 }
 
 export interface CloseOptions {

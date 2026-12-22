@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // The Acme fixture is the reference brand book. Its pages show the brand's own tokens live, not only
 // describe them: each page below must render a token card for every path listed.
@@ -47,9 +46,7 @@ describe('the Acme fixture pages that state tokens also show them', () => {
         `${tokenPath} is a token`,
       ).toBe(true);
 
-    document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-    window.location.hash = `#doc/${slug}`;
-    render(<App />);
+    openViewerAt(`#doc/${slug}`, data);
     const shown = new Set([...document.querySelectorAll<HTMLElement>('main button[data-token]')].map((card) => card.dataset.token));
     expect(paths.filter((p) => !shown.has(p))).toEqual([]);
   });
@@ -57,9 +54,7 @@ describe('the Acme fixture pages that state tokens also show them', () => {
 
 describe('a guideline page in a context', () => {
   it('shows the token values of the context the reader chose, as the token pages do', async () => {
-    document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-    window.location.hash = '#doc/typography';
-    render(<App />);
+    openViewerAt('#doc/typography', data);
     const display = () => document.querySelector<HTMLElement>('main [data-token="font.family.display"]')!.textContent!;
     expect(display()).not.toContain('Noto Sans JP');
     fireEvent.click(within(screen.getByRole('tablist', { name: 'Locale' })).getByRole('tab', { name: /^ja/i }));

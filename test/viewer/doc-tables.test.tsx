@@ -5,12 +5,11 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { REPO } from '../support/paths';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, DocItem } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { DocPage } from '../../src/viewer/pages/doc';
 import { SectionIndex } from '../../src/viewer/components/blazon/section-index';
 import { scrollTables } from '../../src/viewer/lib/markup/scroll-tables';
+import { openViewerAt } from '../support/open-viewer';
 
 // A table wider than a phone must scroll inside its own box: 16 of 37 pages scrolled sideways at 390px because of one.
 
@@ -31,9 +30,7 @@ const TABLE = '<table><thead><tr><th>Token</th><th>Acme value</th></tr></thead><
 function openDoc(html: string) {
   const doc: DocItem = { slug: 'guide', filePath: 'docs/guide.md', title: 'Guide', order: 99, meta: {}, sections: [], markdown: '', html };
   const brand: BlazonData = { ...data, docs: [...data.docs, doc] };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  return render(<App />);
+  return openViewerAt('#doc/guide', brand);
 }
 
 describe('tables in a doc page', () => {

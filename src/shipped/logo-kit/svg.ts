@@ -1,10 +1,10 @@
 import type { ClearSpacePiece, InitiativePiece, PartnershipPiece } from './kit.js';
+import { escapeAttribute as escape } from '../shared/escape.js';
 
 // The kit's SVG, as text. The logos are embedded as data: images, so a file stands alone; an SVG logo inside an <image> cannot run
 // script or fetch anything.
 
 const num = (value: number): string => String(Number(value.toFixed(4)));
-const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const title = (text: string) => `<title>${escape(text)}</title>`;
 
 /** What the divider and the band are drawn in, from what the sidecar says the logo is made for. */

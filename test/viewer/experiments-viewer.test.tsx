@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, AssetMeta, DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // An experimental asset category (RFC 0001 §11) is labelled where it is drawn, and listed on the Review page apart from the findings.
 
@@ -24,11 +23,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function openViewer(hash: string, brand: BlazonData) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
-}
 const main = () => within(screen.getByRole('main'));
 
 /** The brand with one category experimental, and a page that draws it as a gallery and as a section. */
@@ -49,31 +43,31 @@ function experimenting(on = true): BlazonData {
 
 describe('experimental asset categories in the viewer', () => {
   it('label the category page', () => {
-    openViewer(`#assets/${CATEGORY}`, experimenting());
+    openViewerAt(`#assets/${CATEGORY}`, experimenting());
     expect(main().getByText('Experiment')).toBeTruthy();
     expect(main().getByText(/Explorations, not the brand's identity/)).toBeTruthy();
   });
 
   it('label each asset a blazon:assets directive draws, and a blazon:section too', () => {
     const count = data.assets.custom[CATEGORY]!.length;
-    openViewer('#doc/guide', experimenting());
+    openViewerAt('#doc/guide', experimenting());
     expect(main().getAllByText('Experiment')).toHaveLength(count);
     cleanup();
-    openViewer('#doc/sec', experimenting());
+    openViewerAt('#doc/sec', experimenting());
     expect(main().getAllByText('Experiment')).toHaveLength(count);
   });
 
   it('label nothing in an ordinary category', () => {
-    openViewer(`#assets/${CATEGORY}`, experimenting(false));
+    openViewerAt(`#assets/${CATEGORY}`, experimenting(false));
     expect(main().queryByText('Experiment')).toBeNull();
     cleanup();
-    openViewer('#doc/guide', experimenting(false));
+    openViewerAt('#doc/guide', experimenting(false));
     expect(main().queryByText('Experiment')).toBeNull();
   });
 
   it('are listed on the Review page with their file count, apart from the findings', () => {
     const brand = experimenting();
-    openViewer('#review', brand);
+    openViewerAt('#review', brand);
     expect(main().getByRole('heading', { level: 2, name: 'Experiments' })).toBeTruthy();
     const row = document.querySelector(`[data-experiment-category="${CATEGORY}"]`) as HTMLElement;
     expect(row.textContent).toContain(`${brand.assets.custom[CATEGORY]!.length} files`);
@@ -81,7 +75,7 @@ describe('experimental asset categories in the viewer', () => {
   });
 
   it('have no Experiments section on the Review page when no category is experimental', () => {
-    openViewer('#review', experimenting(false));
+    openViewerAt('#review', experimenting(false));
     expect(main().queryByRole('heading', { level: 2, name: 'Experiments' })).toBeNull();
   });
 });
@@ -94,7 +88,7 @@ function referencing(on = true): BlazonData {
 
 describe('reference asset categories in the viewer', () => {
   it('label the category page "Reference", and not "Experiment"', () => {
-    openViewer(`#assets/${CATEGORY}`, referencing());
+    openViewerAt(`#assets/${CATEGORY}`, referencing());
     expect(main().getByText('Reference')).toBeTruthy();
     expect(main().queryByText('Experiment')).toBeNull();
     expect(main().getByText(/kept for comparison or supplied by someone else/i)).toBeTruthy();
@@ -103,25 +97,25 @@ describe('reference asset categories in the viewer', () => {
 
   it('label each asset a blazon:assets directive draws, and a blazon:section too', () => {
     const count = data.assets.custom[CATEGORY]!.length;
-    openViewer('#doc/guide', referencing());
+    openViewerAt('#doc/guide', referencing());
     expect(main().getAllByText('Reference')).toHaveLength(count);
     expect(main().queryByText('Experiment')).toBeNull();
     cleanup();
-    openViewer('#doc/sec', referencing());
+    openViewerAt('#doc/sec', referencing());
     expect(main().getAllByText('Reference')).toHaveLength(count);
   });
 
   it('label nothing in an ordinary category', () => {
-    openViewer(`#assets/${CATEGORY}`, referencing(false));
+    openViewerAt(`#assets/${CATEGORY}`, referencing(false));
     expect(main().queryByText('Reference')).toBeNull();
     cleanup();
-    openViewer('#doc/guide', referencing(false));
+    openViewerAt('#doc/guide', referencing(false));
     expect(main().queryByText('Reference')).toBeNull();
   });
 
   it('are listed on the Review page under their own heading, with their file count', () => {
     const brand = referencing();
-    openViewer('#review', brand);
+    openViewerAt('#review', brand);
     expect(main().getByRole('heading', { level: 2, name: 'Reference' })).toBeTruthy();
     expect(main().queryByRole('heading', { level: 2, name: 'Experiments' })).toBeNull();
     const row = document.querySelector(`[data-reference-category="${CATEGORY}"]`) as HTMLElement;
@@ -131,7 +125,7 @@ describe('reference asset categories in the viewer', () => {
   });
 
   it('have no Reference section on the Review page when no category is reference', () => {
-    openViewer('#review', referencing(false));
+    openViewerAt('#review', referencing(false));
     expect(main().queryByRole('heading', { level: 2, name: 'Reference' })).toBeNull();
   });
 
@@ -140,11 +134,11 @@ describe('reference asset categories in the viewer', () => {
       const brand = drawing('<!-- blazon:logo-lockups sketches -->', false);
       return { ...brand, assetCategories: brand.assetCategories!.map((c) => (c.category === 'sketches' && on ? { ...c, reference: true as const } : c)) };
     };
-    openViewer('#doc/draw', drawn(true));
+    openViewerAt('#doc/draw', drawn(true));
     expect(main().getAllByText('Reference').length).toBeGreaterThan(0);
     expect(main().queryByText('Experiment')).toBeNull();
     cleanup();
-    openViewer('#doc/draw', drawn(false));
+    openViewerAt('#doc/draw', drawn(false));
     expect(main().queryByText('Reference')).toBeNull();
   });
 });
@@ -198,11 +192,11 @@ function drawing(page: string, on: boolean): BlazonData {
 
 /** The labels on a page that draws `page`: with an experimental category and then without one. */
 function labelsOn(directive: string): { experimental: number; ordinary: number } {
-  openViewer('#doc/draw', drawing(directive, true));
+  openViewerAt('#doc/draw', drawing(directive, true));
   const experimental = main().queryAllByText('Experiment').length;
   cleanup();
   document.head.innerHTML = '';
-  openViewer('#doc/draw', drawing(directive.replace(/sketches/g, 'plain'), true));
+  openViewerAt('#doc/draw', drawing(directive.replace(/sketches/g, 'plain'), true));
   const ordinary = main().queryAllByText('Experiment').length;
   return { experimental, ordinary };
 }
@@ -220,7 +214,7 @@ describe('every directive that draws a category labels an experimental one', () 
     expect(labelsOn('<!-- blazon:logo-partner sketches/a sketches/b -->')).toEqual({ experimental: 1, ordinary: 0 });
     cleanup();
     document.head.innerHTML = '';
-    openViewer('#doc/draw', drawing('<!-- blazon:logo-partner plain/a sketches/b -->', true));
+    openViewerAt('#doc/draw', drawing('<!-- blazon:logo-partner plain/a sketches/b -->', true));
     expect(main().getAllByText('Experiment')).toHaveLength(1);
   });
 
@@ -233,11 +227,11 @@ describe('every directive that draws a category labels an experimental one', () 
   });
 
   it('blazon:icons labels an experimental icon folder once, and an ordinary one not at all', () => {
-    openViewer('#doc/draw', drawing('<!-- blazon:icons icons -->', true));
+    openViewerAt('#doc/draw', drawing('<!-- blazon:icons icons -->', true));
     expect(main().getAllByText('Experiment')).toHaveLength(1);
     cleanup();
     document.head.innerHTML = '';
-    openViewer('#doc/draw', drawing('<!-- blazon:icons icons -->', false));
+    openViewerAt('#doc/draw', drawing('<!-- blazon:icons icons -->', false));
     expect(main().queryByText('Experiment')).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import type { Card } from './options.js';
 import type { Display, Format } from './brand.js';
 import type { LogoPlan, Rect } from './checks.js';
+import { escapeAttribute as html } from '../shared/escape.js';
 
 // The card as a page: one 1x HTML document the browser draws, at the format's size. The same builder makes the page the
 // plugin measures (no scrim, text hidden by the caller) and the page it photographs, so what is checked is what is drawn.
@@ -35,7 +36,6 @@ export interface Look {
 
 /** Characters that could end the style or the attribute they sit in: a value from brand.json is the brand's, but it is not trusted to be inert. */
 const css = (value: string): string => value.replace(/[<>{};"\\]/g, '');
-const html = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const subSize = (size: number): number => Math.max(16, Math.round(size * 0.3));
 

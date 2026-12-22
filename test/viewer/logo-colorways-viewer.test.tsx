@@ -2,13 +2,12 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { contrastBetween, parseColor, ratioMessage } from '../../src/core/checker/contrast.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, AssetMeta, DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // `blazon:logo-colorways` draws each named colorway of a logo (RFC 0001 §10): the logo on its background, the name as the caption, the
 // measured ratio and whether it reaches the level, in words and a mark, not by color alone.
@@ -56,9 +55,7 @@ const asset = (name: string, format: 'svg' | 'png', meta?: AssetMeta): Asset => 
 function open(directive: string, assets: Asset[]) {
   const doc: DocItem = { slug: 'guide', filePath: 'docs/guide.md', title: 'Guide', order: 99, meta: {}, sections: [], markdown: '', html: `<h2>Logo</h2>${directive}` };
   const brand: BlazonData = { ...data, docs: [...data.docs, doc], assets: { ...data.assets, logos: assets, icons: [], custom: {}, all: assets } };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  return render(<App />);
+  return openViewerAt('#doc/guide', brand);
 }
 
 const value = (token: string) => String(data.tokens.items.find((t) => t.path === token)!.value);

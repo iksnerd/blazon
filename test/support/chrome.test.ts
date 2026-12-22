@@ -1,13 +1,10 @@
-import fs from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { closeBrowser, launchBrowser } from './chrome';
+import { CHROME, closeBrowser, launchBrowser } from './chrome';
 import { CHROME_CLOSE_MS, CHROME_KILL_WAIT_MS } from './chrome-limits';
 
 // closeBrowser is what every Chrome test file's afterAll calls. A Chrome whose shutdown hangs (seen under load: 11 to 30 s) must not
 // outlast the hook: it is killed by its pid after CHROME_CLOSE_MS. A stopped Chrome stands in for one too starved to exit.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to start');
   console.warn('closeBrowser test: skipped, no Chrome to start (set BLAZON_CHROME)');

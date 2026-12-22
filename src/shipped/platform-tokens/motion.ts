@@ -1,4 +1,5 @@
 import { readColor, type Rgba } from './colors.js';
+import { isObject } from '../shared/plugin.js';
 
 // Reading gradient, duration and cubicBezier tokens for native apps. Nothing here writes a file. A value that is there and cannot be read is a
 // reason (a string) and the token is left out.
@@ -10,8 +11,6 @@ export interface GradientStop {
   /** The color is outside sRGB and was clamped */
   clamped: boolean;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const numberOf = (value: unknown): number | undefined => {
   const n = typeof value === 'number' ? value : typeof value === 'string' && /^[+-]?(\d+\.?\d*|\.\d+)$/.test(value.trim()) ? Number(value) : undefined;
@@ -28,7 +27,7 @@ export function readGradient(resolved: unknown): GradientStop[] | string {
   const stops: GradientStop[] = [];
   let previous = 0;
   for (const [at, stop] of resolved.entries()) {
-    if (!isRecord(stop)) return `stop ${at + 1} is not an object with a color and a position`;
+    if (!isObject(stop)) return `stop ${at + 1} is not an object with a color and a position`;
     const position = numberOf(stop.position);
     if (position === undefined) return `stop ${at + 1} has a position that is not a number (${JSON.stringify(stop.position)})`;
     const color = readColor(stop.color);
@@ -43,7 +42,7 @@ export function readGradient(resolved: unknown): GradientStop[] | string {
 export function readDuration(resolved: unknown): number | undefined {
   let amount: unknown;
   let unit: unknown;
-  if (isRecord(resolved)) ({ value: amount, unit } = resolved);
+  if (isObject(resolved)) ({ value: amount, unit } = resolved);
   else if (typeof resolved === 'string') {
     const match = /^([+-]?(?:\d+\.?\d*|\.\d+))(ms|s)$/i.exec(resolved.trim());
     if (!match) return undefined;

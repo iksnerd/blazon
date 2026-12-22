@@ -26,7 +26,7 @@ export const toHex = ([r, g, b]: Rgb): string =>
     .toUpperCase();
 
 /** WCAG relative luminance, 0 (black) to 1 (white) */
-export function luminance([r, g, b]: Rgb): number {
+export function luminance([r, g, b]: Readonly<Rgb>): number {
   const [lr, lg, lb] = [r, g, b].map((part) => {
     const v = part / 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -35,7 +35,7 @@ export function luminance([r, g, b]: Rgb): number {
 }
 
 /** WCAG contrast ratio, 1 to 21 */
-export function contrast(a: Rgb, b: Rgb): number {
+export function contrast(a: Readonly<Rgb>, b: Readonly<Rgb>): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 }

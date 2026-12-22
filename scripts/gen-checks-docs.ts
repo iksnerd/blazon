@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CHECKS, type CheckCode } from '../src/core/checker/catalogue.js';
 import type { Severity } from '../src/types/index.js';
+import { replaceBetween } from './gen-layers-docs.js';
 
 export const BEGIN = '<!-- checks:begin -->';
 export const END = '<!-- checks:end -->';
@@ -38,12 +39,7 @@ export function table(target: Target): string {
 
 /** The document with the text between its markers replaced by the table. */
 export function withTable(text: string, target: Target): string {
-  const begin = text.indexOf(BEGIN);
-  const end = text.indexOf(END);
-  if (begin === -1 || end === -1 || end < begin || text.indexOf(BEGIN, begin + 1) !== -1) {
-    throw new Error(`${target.file} needs exactly one ${BEGIN} before one ${END}`);
-  }
-  return `${text.slice(0, begin + BEGIN.length)}\n${table(target)}${text.slice(end)}`;
+  return replaceBetween(text, BEGIN, END, table(target), target.file);
 }
 
 /** What each document should hold, by path, given a way to read the current text. */

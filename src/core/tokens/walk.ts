@@ -1,3 +1,4 @@
+import { isObject } from '../is-object.js';
 import { BLAZON_EXTENSION_KEY, TOKEN_TYPES, type Finding, type BlazonExtension, type GroupMeta, type TokenType } from '../../types/index.js';
 import { finding } from '../checker/catalogue.js';
 
@@ -44,10 +45,6 @@ const FIELD_SCOPE: Record<keyof BlazonExtension, 'group' | 'inherited'> = {
 };
 // A field added to BlazonExtension does not compile until it is classified here, so none leaks into tokens by default
 const GROUP_ONLY_FIELDS = (Object.keys(FIELD_SCOPE) as (keyof BlazonExtension)[]).filter((field) => FIELD_SCOPE[field] === 'group');
-
-export function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** An empty object with no prototype, for building a map from keys that come from a file. */
 export function dictionary(): Record<string, unknown> {

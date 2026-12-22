@@ -1,5 +1,6 @@
+import { toPx } from '../../core/units.js';
 import { parseColor, type RGB } from './contrast.js';
-import { requireBrand } from '../shared/plugin.js';
+import { isObject, requireBrand } from '../shared/plugin.js';
 import { keepRepresentation } from '../../core/assets/representations.js';
 import { readLogo, text } from '../shared/brand.js';
 
@@ -54,15 +55,14 @@ export interface BrandRead {
   logo: { onLight?: string; onDark?: string };
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 /** A dimension's px: `{ value, unit }` from the resolved token, or a CSS length such as "96px" or "2rem". */
 function px(value: unknown): number | undefined {
-  if (isObject(value) && typeof value.value === 'number') return value.unit === 'rem' ? value.value * 16 : value.value;
+  if (isObject(value) && typeof value.value === 'number') return toPx(value.value, value.unit);
   if (typeof value === 'string') {
     const match = /^(-?\d+(?:\.\d+)?)(px|rem)?$/.exec(value.trim());
-    if (match) return Number(match[1]) * (match[2] === 'rem' ? 16 : 1);
+    if (match) return toPx(Number(match[1]), match[2]!);
   }
   return undefined;
 }

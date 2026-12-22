@@ -1,5 +1,6 @@
 import { NAME } from './request.js';
 import { CORNERS, KEEP_CLEAR_ZONES, type Corner, type Finding, type KeepClear } from './checks.js';
+import { isObject } from '../shared/plugin.js';
 
 /** What the options may name, from the brand: the format groups, the backgrounds (image assets and color or gradient tokens) and the color tokens. */
 export interface Known {
@@ -33,7 +34,6 @@ const CARD_KEYS = ['id', 'format', 'background', 'headline', 'subline', 'logo', 
 export const PERCENT = /^(\d+(?:\.\d+)?)%$/;
 const ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const RECT_KEYS = ['x', 'y', 'width', 'height'] as const;
 type ZoneName = keyof typeof KEEP_CLEAR_ZONES;
 const isZoneName = (value: unknown): value is ZoneName => typeof value === 'string' && Object.hasOwn(KEEP_CLEAR_ZONES, value);

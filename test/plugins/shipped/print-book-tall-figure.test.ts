@@ -2,25 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // A figure taller than a slide, in a real browser. The web book frames a figure at its image's real ratio, so its height
 // grows with its width, and the print book's "draw the frame smaller" widened it again: a 2400x2160 overview printed
 // only its first rows and nothing said so. The jsdom tests cannot see it (they measure every block as 0px high).
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book tall figure test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 /** A slide's margins are 72px above and below its content, and 112px at the sides (src/viewer/pages/print/) */
 const CONTENT = { top: 72, bottom: SLIDE.height - 72, left: 112, right: SLIDE.width - 112 };
 

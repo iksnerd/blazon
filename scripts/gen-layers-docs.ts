@@ -23,14 +23,19 @@ export function block(layers: Record<string, string[]>): string {
   return ['```mermaid', ...lines, '```', ''].join('\n');
 }
 
+/** `text` with what stands between its `begin` and `end` markers replaced by `body`; `file` names the document in the refusal. */
+export function replaceBetween(text: string, begin: string, end: string, body: string, file: string): string {
+  const from = text.indexOf(begin);
+  const to = text.indexOf(end);
+  if (from === -1 || to === -1 || to < from || text.indexOf(begin, from + 1) !== -1) {
+    throw new Error(`${file} needs exactly one ${begin} before one ${end}`);
+  }
+  return `${text.slice(0, from + begin.length)}\n${body}${text.slice(to)}`;
+}
+
 /** The document with the text between its markers replaced by the block. */
 export function withBlock(text: string, layers: Record<string, string[]>): string {
-  const begin = text.indexOf(BEGIN);
-  const end = text.indexOf(END);
-  if (begin === -1 || end === -1 || end < begin || text.indexOf(BEGIN, begin + 1) !== -1) {
-    throw new Error(`${FILE} needs exactly one ${BEGIN} before one ${END}`);
-  }
-  return `${text.slice(0, begin + BEGIN.length)}\n${block(layers)}${text.slice(end)}`;
+  return replaceBetween(text, BEGIN, END, block(layers), FILE);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

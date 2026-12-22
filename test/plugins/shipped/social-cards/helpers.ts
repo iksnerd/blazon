@@ -1,25 +1,18 @@
 import { expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { spawnSync } from '../../../support/spawn';
 import { ROOT_DIR } from '../../support/spec.js';
 import { tempDir } from '../../../support/project';
+import { CHROME } from '../../../support/chrome';
+import { shippedRunner } from '../../../support/shipped-runner';
+export { CHROME };
 
 // What the social-cards tests share: the fixtures and the runner that starts the entry as blazon does.
 
 export const ENTRY = path.join(ROOT_DIR, 'src/shipped/social-cards/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-export const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 
-interface Ran { status: number | null; out: string; err: string }
-export const plugin = (input: string, env: Record<string, string> = {}, args: string[] = []): Ran => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY, ...args], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout, err: result.stderr };
-};
+export const plugin = shippedRunner(ENTRY);
 export const browser = { BLAZON_CHROME: CHROME };
 
 /** An 8-bit-per-channel PNG's size, from its header. */

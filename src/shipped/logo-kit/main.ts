@@ -10,18 +10,17 @@ import { takeBlocked } from '../shared/network.js';
 import { svgToPng } from './render.js';
 import { jobFor, MANIFEST, NAME } from './request.js';
 import { clearSpaceSvg, initiativeSvg, partnershipSvg } from './svg.js';
+import { IMAGE_TYPES } from '../shared/media.js';
 
 // blazon.logo-kit: blazon's build role. Reads one request on standard input and writes the logo kit into out_dir: for each logo that states a
 // `partnership` rule and each partner, a lockup, and for each logo that states a `clearSpace`, a sheet showing it, as SVG and as PNG. It
 // answers {"findings": [...]}. Wrong options are findings, not a failure. A broken request, or no browser when a PNG is asked for, is exit 2
 // with the reason as the first line of standard output, and nothing is written.
 
-const MEDIA: Record<string, string> = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
-
 /** The asset's file as a data: address, or undefined when it is not in the site, or leaves it. */
 function dataAddress(siteDir: string, asset: KitAsset): string | undefined {
   const data = siteFile(siteDir, asset.file);
-  return data && `data:${MEDIA[asset.format] ?? 'application/octet-stream'};base64,${data.toString('base64')}`;
+  return data && `data:${IMAGE_TYPES[asset.format] ?? 'application/octet-stream'};base64,${data.toString('base64')}`;
 }
 
 async function build(text: string): Promise<{ findings: Finding[] }> {

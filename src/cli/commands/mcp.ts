@@ -12,12 +12,20 @@ import {
   isSourceCheckout,
   resolveMcpLaunch,
   type McpClient,
+  type McpConfig,
 } from '../../core/mcp-config.js';
 import { mcpUrlProblem } from '../../core/mcp-url.js';
 import { brandServerName } from './mcp-name.js';
 import { UsageError } from '../errors.js';
 import { printJson } from '../read.js';
 import { runMcpCheck } from './mcp-check.js';
+
+function printSnippets(config: McpConfig): void {
+  console.log(`\n  ${pc.bold(config.title)}`);
+  for (const snippet of config.snippets) console.log(`\n  ${pc.dim(snippet.label)}\n\n${snippet.text.replace(/^/gm, '  ')}`);
+  if (config.note) console.log(`\n  ${pc.yellow(config.note)}`);
+  console.log('');
+}
 
 /**
  * `blazon mcp --print-config [--client c] [--brand dir] [--name n]`: prints what registers blazon-mcp (stdio) in a client, under the brand's name
@@ -57,9 +65,7 @@ export async function runMcp(
       printJson('mcp', true, { client, name: options.name ?? DEFAULT_MCP_NAME, built: true, url: options.url, snippets: config.snippets });
       return 0;
     }
-    console.log(`\n  ${pc.bold(config.title)}`);
-    for (const snippet of config.snippets) console.log(`\n  ${pc.dim(snippet.label)}\n\n${snippet.text.replace(/^/gm, '  ')}`);
-    console.log('');
+    printSnippets(config);
     return 0;
   }
   if (options.check) {
@@ -86,9 +92,6 @@ export async function runMcp(
     printJson('mcp', true, { client, name, built: config.built, ...(brand && { brand }), ...(config.note && { note: config.note }), snippets: config.snippets });
     return 0;
   }
-  console.log(`\n  ${pc.bold(config.title)}`);
-  for (const snippet of config.snippets) console.log(`\n  ${pc.dim(snippet.label)}\n\n${snippet.text.replace(/^/gm, '  ')}`);
-  if (config.note) console.log(`\n  ${pc.yellow(config.note)}`);
-  console.log('');
+  printSnippets(config);
   return 0;
 }

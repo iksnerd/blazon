@@ -1,11 +1,10 @@
 import { coordinate as fmt, round, signed } from './numbers.js';
 import { AXES, type Measurement } from './measure.js';
 import { readSvg } from './svg.js';
+import { escapeAttribute as escape } from '../shared/escape.js';
 
 // The construction figure: the logo with its measurements drawn over it, in the shape of the construction pages of brand guidelines. The
 // artwork is embedded as an image, so the figure shows it exactly as it is and carries no script.
-
-const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The figure for an SVG logo already measured, as text. The same measurement draws the same bytes. */
 export function constructionSvg(svgText: string, result: Measurement & { box: NonNullable<Measurement['box']> }, accent: string, name: string): string {

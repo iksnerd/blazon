@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, TokenItem, TokenType } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 let base: BlazonData;
 
@@ -66,12 +65,6 @@ function withTokens(extra: TokenItem[]): BlazonData {
   return { ...base, tokens: { ...base.tokens, items: [...base.tokens.items, ...extra] } };
 }
 
-function openViewer(hash: string, brand: BlazonData) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
-}
-
 function main() {
   return within(screen.getByRole('main'));
 }
@@ -87,28 +80,28 @@ describe('motion', () => {
       nav()
         .queryAllByRole('link')
         .find((a) => a.getAttribute('href') === '#tokens/motion');
-    openViewer('#tokens/colors', base);
+    openViewerAt('#tokens/colors', base);
     expect(motionLink()).toBeUndefined();
     cleanup();
-    openViewer('#tokens/colors', withTokens(MOTION));
+    openViewerAt('#tokens/colors', withTokens(MOTION));
     expect(motionLink()).toBeTruthy();
   });
 
   it('shows each duration with a demo that runs for that long', () => {
-    openViewer('#tokens/motion', withTokens(MOTION));
+    openViewerAt('#tokens/motion', withTokens(MOTION));
     const row = main().getByText('motion.duration.calm').closest('[data-token]') as HTMLElement;
     expect(within(row).getByText('350ms')).toBeTruthy();
     expect((row.querySelector('[data-demo]') as HTMLElement).style.animationDuration).toBe('350ms');
   });
 
   it('draws each easing as a curve', () => {
-    openViewer('#tokens/motion', withTokens(MOTION));
+    openViewerAt('#tokens/motion', withTokens(MOTION));
     const curve = main().getByRole('img', { name: 'Easing curve cubic-bezier(0.25, 0.1, 0.25, 1)' });
     expect(curve.querySelector('path')!.getAttribute('d')).toBe('M0,100 C25,90 25,0 100,0');
   });
 
   it('lists the parts of a transition and animates with all of them', () => {
-    openViewer('#tokens/motion', withTokens(MOTION));
+    openViewerAt('#tokens/motion', withTokens(MOTION));
     const row = main().getByText('motion.transition.enter').closest('[data-token]') as HTMLElement;
     expect(within(row).getByText('Duration 350ms')).toBeTruthy();
     expect(within(row).getByText('Delay 0ms')).toBeTruthy();
@@ -121,15 +114,15 @@ describe('strokes and effects', () => {
   it('appears in the navigation only when the brand has those tokens', () => {
     // The Acme fixture has border and number tokens (illustration strokes, icon opacity), so strip them
     const without = { ...base, tokens: { ...base.tokens, items: base.tokens.items.filter((t) => !['strokeStyle', 'border', 'shadow', 'number'].includes(t.type ?? '')) } };
-    openViewer('#tokens/colors', without);
+    openViewerAt('#tokens/colors', without);
     expect(nav().queryByRole('link', { name: 'Strokes & effects' })).toBeNull();
     cleanup();
-    openViewer('#tokens/colors', withTokens(EFFECTS));
+    openViewerAt('#tokens/colors', withTokens(EFFECTS));
     expect(nav().getByRole('link', { name: 'Strokes & effects' })).toBeTruthy();
   });
 
   it('draws a stroke style, using the dash array and line cap of the object form', () => {
-    openViewer('#tokens/effects', withTokens(EFFECTS));
+    openViewerAt('#tokens/effects', withTokens(EFFECTS));
     const named = main().getByText('stroke.style.dashed').closest('[data-token]') as HTMLElement;
     expect((named.querySelector('[data-demo]') as HTMLElement).style.borderTopStyle).toBe('dashed');
 
@@ -140,7 +133,7 @@ describe('strokes and effects', () => {
   });
 
   it('draws borders with their width and color, and applies shadows to a sample surface', () => {
-    openViewer('#tokens/effects', withTokens(EFFECTS));
+    openViewerAt('#tokens/effects', withTokens(EFFECTS));
     const border = main().getByText('border.card').closest('[data-token]') as HTMLElement;
     const path = border.querySelector('[data-preview="border"] path')!;
     expect(path.getAttribute('stroke-width')).toBe('1');
@@ -151,7 +144,7 @@ describe('strokes and effects', () => {
 
   it('shows numbers as they are', () => {
     // The Acme fixture's own token
-    openViewer('#tokens/effects', base);
+    openViewerAt('#tokens/effects', base);
     const row = main().getByText('icon.marketing.inactiveOpacity').closest('[data-token]') as HTMLElement;
     expect(within(row).getAllByText('0.6').length).toBeGreaterThan(0);
   });
@@ -160,7 +153,7 @@ describe('strokes and effects', () => {
 describe('proportions', () => {
   it('shows every group that documents a proportion, not just the first', () => {
     const surface = { path: 'composition.surface', description: 'Approximate color ratio', blazon: { proportion: { 'color.neutral': 0.5, 'color.primary': 0.5 } } };
-    openViewer('#tokens/colors', { ...base, tokens: { ...base.tokens, groupMeta: [...base.tokens.groupMeta, surface] } });
+    openViewerAt('#tokens/colors', { ...base, tokens: { ...base.tokens, groupMeta: [...base.tokens.groupMeta, surface] } });
     expect(main().getAllByText('60% Neutral').length).toBeGreaterThan(0);
     expect(main().getByText('composition.surface')).toBeTruthy();
     expect(main().getAllByText('50% Neutral').length).toBeGreaterThan(0);
@@ -174,7 +167,7 @@ describe('previews chosen by meaning', () => {
   }
 
   it('draws sizes and grids as squares with a grid, not as bars', () => {
-    openViewer('#tokens/dimensions', base);
+    openViewerAt('#tokens/dimensions', base);
     for (const p of ['icon.system.size', 'icon.marketing.grid', 'icon.feature.grid']) {
       const square = preview(p);
       expect(square.dataset.preview, p).toBe('square');
@@ -183,7 +176,7 @@ describe('previews chosen by meaning', () => {
   });
 
   it('draws a stroke width as a shape stroked at that weight, magnified on its grid', () => {
-    openViewer('#tokens/dimensions', base);
+    openViewerAt('#tokens/dimensions', base);
     const stroke = preview('icon.system.strokeWidth');
     expect(stroke.dataset.preview).toBe('stroke');
     // The shape, not the faint frame of the grid
@@ -191,7 +184,7 @@ describe('previews chosen by meaning', () => {
   });
 
   it('sets letter spacing and font size on live text, and frames a canvas', () => {
-    openViewer('#tokens/dimensions', base);
+    openViewerAt('#tokens/dimensions', base);
     const tracking = preview('type.kinetic.letterSpacing');
     expect(tracking.dataset.preview).toBe('tracking');
     expect(tracking.style.letterSpacing).toBe('-0.015em');
@@ -204,14 +197,14 @@ describe('previews chosen by meaning', () => {
   });
 
   it('fades a swatch to an opacity number', () => {
-    openViewer('#tokens/effects', base);
+    openViewerAt('#tokens/effects', base);
     const opacity = preview('icon.marketing.inactiveOpacity');
     expect(opacity.dataset.preview).toBe('opacity');
     expect((opacity.querySelector('[data-faded]') as HTMLElement).style.opacity).toBe('0.6');
   });
 
   it('draws an illustration stroke as a magnified path with its width and color', () => {
-    openViewer('#tokens/effects', base);
+    openViewerAt('#tokens/effects', base);
     const stroke = preview('illustration.stroke.default');
     expect(stroke.dataset.preview).toBe('border');
     const path = stroke.querySelector('path')!;
@@ -222,7 +215,7 @@ describe('previews chosen by meaning', () => {
   it('lets dev.blazon.preview override the guess, and sizes a plain bar by magnitude, negative em included', () => {
     const tight = token('spacing.tight', 'dimension', '-0.5em', { value: -0.5, unit: 'em' });
     const forced = { ...token('icon.badge.size', 'dimension', '24px', { value: 24, unit: 'px' }), blazon: { preview: 'bar' as const } };
-    openViewer('#tokens/dimensions', withTokens([tight, forced]));
+    openViewerAt('#tokens/dimensions', withTokens([tight, forced]));
 
     const bar = preview('spacing.tight');
     expect(bar.dataset.preview).toBe('bar');

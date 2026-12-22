@@ -1,26 +1,23 @@
-import fs from 'node:fs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // The page count of a printed book is a property of the brand and the options, not of how fast the computer is. The same
 // book is laid out with the processor slowed down (Chrome DevTools Protocol, not a busy loop), so a measurement that
 // is taken before the fonts or pictures are in shows up on a quiet machine too.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book load test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 let site: Awaited<ReturnType<typeof serve>>;
 let browser: Browser;
 let siteRoot = '';

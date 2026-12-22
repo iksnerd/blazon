@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, TokenItem, TokenType } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 let base: BlazonData;
 
@@ -54,9 +53,7 @@ const TRANSITION = token('motion.transition.enter', 'transition', '350ms ease 0m
 
 function open(hash: string, extra: TokenItem[] = [], patch: (data: BlazonData) => BlazonData = (data) => data) {
   const brand = patch({ ...base, tokens: { ...base.tokens, items: [...base.tokens.items, ...extra] } });
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, brand);
 }
 
 const main = () => within(screen.getByRole('main'));

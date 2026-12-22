@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { useId, type CSSProperties } from 'react';
 import type { Asset, BlazonData, LogoCorner, MisuseKind } from '../../../types/index.js';
 import { misuseCaption, misuseEffect, resolveMisuse } from '../../../core/logo/misuse.js';
 import { planInitiative, planPartnership } from '../../../core/logo/lockup.js';
@@ -10,15 +10,10 @@ import { describeMeasure, dimensionText, naturalSize, pageUrl } from '@/lib/logo
 import { replacementText, sizeText } from '@/lib/tokens/format';
 import { assetTitle } from '@/components/blazon/asset-figures';
 import { ColorText } from '@/components/blazon/color-text';
+import { findAsset, Missing } from '@/components/blazon/built-previews/shared';
 
 // Previews of what a brand states about its logo in a sidecar (RFC 0001 §10): the lockups it comes in, how
 // it sits beside a partner's, and where it goes on a layout. Geometry is drawn in SVG, so it scales as one.
-
-function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
-}
-
-const findAsset = (data: BlazonData, id: string | undefined): Asset | undefined => (id === undefined ? undefined : pickRepresentation(data.assets.all, id));
 
 const LOCKUP_LABEL = (kind: string) => `${kind[0]!.toUpperCase()}${kind.slice(1)}`;
 

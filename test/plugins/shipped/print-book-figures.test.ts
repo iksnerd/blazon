@@ -3,24 +3,22 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // A page that places four wide pictures with one directive, under a heading and a paragraph of five lines: the list of
 // figures is taller than a slide, so each figure goes on a slide of its own (or as many as fit), and none is out of frame.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book figures test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 const COLOURS: [number, number, number][] = [
   [200, 60, 60],
   [60, 90, 200],

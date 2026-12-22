@@ -19,6 +19,12 @@ describe('contrast', () => {
     expect(parseColor('oklch(0.5 0.1 20)')).toBeUndefined();
   });
 
+  it('parses the short hex with alpha and percent channels, ignoring the alpha', () => {
+    expect(parseColor('#f00a')).toEqual([255, 0, 0]);
+    expect(parseColor('rgb(100%, 0%, 50%)')).toEqual([255, 0, 128]);
+    expect(parseColor('rgb(10 20 30 / 50%)')).toEqual([10, 20, 30]);
+  });
+
   it('measures the WCAG ratio: 21 for black on white, 1 for the same color', () => {
     expect(ratio(WHITE, BLACK)).toBeCloseTo(21, 5);
     expect(ratio(BONE, BONE)).toBe(1);

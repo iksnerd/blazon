@@ -1,3 +1,4 @@
+import { isObject } from './is-object.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -59,8 +60,6 @@ export function blazonIdentity(
 export interface BlazonPin {
   commit: string;
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const lineOf = (text: string, key: string): number | undefined => {
   const index = text.split('\n').findIndex((line) => line.includes(`"${key}"`));

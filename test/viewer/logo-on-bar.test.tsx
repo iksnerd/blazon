@@ -2,13 +2,12 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import path from 'node:path';
 import { REPO } from '../support/paths';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { DocItem, BlazonData, TokenItem } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { isDarkPaint, logoOn } from '../../src/viewer/lib/brand';
+import { openViewerAt } from '../support/open-viewer';
 
 // `blazon:logo-on` states a surface as dark by the same bar `blazon logo --on` holds its plain onDark file to: 3:1, or the level of a colorway that
 // names the token for the onDark asset. On #808080 white is about 3.95:1, so a colorway at AA (4.5:1) turns the surface from dark to light.
@@ -47,9 +46,7 @@ function tile(brand: BlazonData) {
     html: '<h2>On grey</h2><!-- blazon:logo-on color.acme.mid -->',
   };
   const withDoc = { ...brand, docs: [...brand.docs, doc] };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', withDoc), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  render(<App />);
+  openViewerAt('#doc/guide', withDoc);
   return document.querySelector<HTMLElement>('main [data-logo-on="color.acme.mid"]')!;
 }
 

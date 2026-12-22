@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createHash } from 'node:crypto';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { spawnSync } from '../../support/spawn';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
@@ -24,8 +24,6 @@ const ENTRY = path.join(ROOT_DIR, 'src/shipped/favicons/main.ts');
 const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
 const NAME = 'blazon.favicons';
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 // No browser skips the browser tests and says so; a machine that has one sets BLAZON_REQUIRE_CHROME=1 to make that a failure
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to draw with');

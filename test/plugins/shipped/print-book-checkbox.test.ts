@@ -2,26 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // A Markdown task list (`- [ ]`, `- [x]`) in the print book: the native checkbox was drawn pale grey and nearly invisible, after a
 // bullet. In print the bullet is gone and the box has a border in the text colour; a checked box is filled, so it differs from an
 // unchecked one. Both layouts, and the page count of a book with no task list stays what it was (84 compact, 98 roomy).
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book checkbox test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 const TASKS =
   '---\ntitle: Tasks\norder: 90\ngroup: System\ndescription: A checklist.\nsection: intro\n---\n\n## Before you ship\n\nText before the list.\n\n- [ ] Logo checked on dark\n- [x] Colors checked\n- [ ] Plain item after\n- A plain bullet\n';
 

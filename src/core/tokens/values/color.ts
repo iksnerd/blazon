@@ -1,5 +1,6 @@
 import Color from 'colorjs.io';
-import { fail, isObject } from './shared.js';
+import { isObject } from '../../is-object.js';
+import { fail } from './shared.js';
 
 const KEYWORDS = /^(transparent|currentcolor|inherit|initial|unset)$/i;
 /** The color functions a value must parse as; any other function (var(), color-mix(), a gradient) is for the browser to read. */

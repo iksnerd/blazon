@@ -2,25 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // Print layout defects a production review found in a printed brand book, in a real browser (the jsdom tests measure every
 // block as 0px high): the web page's copy button on a code block, a table column of numbers left aligned, and a logo
 // sample that says "Minimum width 150px" drawn at a fraction of it because the slide was drawn smaller to fit.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book layout test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 const MIN_WIDTH = 150;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 700" width="200" height="700"><rect width="200" height="700" fill="#36c"/></svg>`;
 // Two tiles of a tall mark: each is one figure that cannot be cut at a row, taller than a slide, so its slide is drawn smaller to fit

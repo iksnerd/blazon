@@ -1,3 +1,5 @@
+import { isObject } from '../is-object.js';
+import { ENV_NAME } from '../names.js';
 import path from 'node:path';
 import { instanceIdTooLong, isPluginName, isTokenOutputName } from '../plugin-name.js';
 import { shippedNames } from '../shipped-names.js';
@@ -63,7 +65,6 @@ interface Mistake {
   message: string;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 const isTexts = (value: unknown): value is string[] => Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 
@@ -254,7 +255,6 @@ function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
 }
 
 const PLUGIN_FIELDS = ['name', 'as', 'options', 'env'];
-const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
 /** Fields that name where a plugin is. The operator's allowlist never does: a plugin is found by its name or pinned in the lock file. */
 const PLUGIN_LOCATIONS = ['command', 'path', 'program', 'digest', 'pin', 'entry', 'url'];
 const PLUGIN_NAME_MESSAGE = 'must be a plugin name: dotted lowercase words such as acme.house-style';

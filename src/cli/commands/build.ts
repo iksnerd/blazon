@@ -4,7 +4,6 @@ import pc from '../../core/colors.js';
 import { loadProject } from '../project.js';
 import { blazonPinFindings } from '../../core/blazon-pin.js';
 import { compileBlazonData } from '../../core/index.js';
-import { summarizeFindings } from '../../core/checker/index.js';
 import { buildSite } from '../../builder/site-builder.js';
 import { writeMcpBundle } from '../../builder/mcp-bundle.js';
 import { writeMcpContext } from '../../builder/mcp-context.js';
@@ -12,8 +11,7 @@ import { FAVICONS_FILE, withFaviconsFlag } from '../../server/data-script.js';
 import { applyBuildPlugins, applyCheckPlugins } from '../../plugins/roles/integrate.js';
 import { PluginRun } from '../../plugins/roles/roles.js';
 import type { BlazonConfig, Finding } from '../../types/index.js';
-import { shownDir } from '../where.js';
-import { assertTokensPass, CheckFailed, namedPlugins, pluginsOff, printFindings, type PluginOptions } from './check.js';
+import { assertTokensPass, namedPlugins, pluginsOff, reportPluginFindings, type PluginOptions } from './check.js';
 
 /** One line for each configured plugin that wrote files in this build, so a build that makes a video says so. Files older than the run are not counted. */
 export function printPluginOutputs(config: BlazonConfig, cwd: string, since: number): void {
@@ -56,17 +54,8 @@ export async function runBuild(cwd: string = process.cwd(), outDirOverride?: str
   const indexPath = path.join(siteOutDir, 'index.html');
   fs.writeFileSync(indexPath, withFaviconsFlag(fs.readFileSync(indexPath, 'utf-8'), fs.existsSync(path.join(siteOutDir, FAVICONS_FILE))));
   if (found.length === 0) return { findings: data.findings };
-  const result = summarizeFindings(found);
   console.log();
-  printFindings(result, shownDir(cwd));
-  console.log();
-  if (result.errors.length > 0)
-    throw new CheckFailed(
-      `a build plugin reported ${result.errors.length} error(s)`,
-      [...data.findings, ...found],
-      "The site is built; the plugin's findings above say what to fix.",
-      'plugin-failed',
-    );
+  const findings = reportPluginFindings(data, found, cwd, "The site is built; the plugin's findings above say what to fix.");
   console.log(pc.dim('  Build plugins finished.'));
-  return { findings: [...data.findings, ...found] };
+  return { findings };
 }

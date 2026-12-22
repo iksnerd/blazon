@@ -1,10 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from '../../support/spawn';
 import { readBrand as readBrandRaw } from '../../../src/shipped/office-template/brand.js';
 import { contrast, luminance, mix, parseColor, toHex } from '../../../src/shipped/shared/color.js';
 import { FALLBACK_LINE_HEIGHT, fontOf, planFonts, planHeading } from '../../../src/shipped/office-template/fonts.js';
@@ -19,6 +16,7 @@ import { pathSegments, readSvg } from '../../../src/shipped/office-template/svg.
 import { crc32, zipOf } from '../../../src/shipped/shared/zip.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
+import { shippedRunner } from '../../support/shipped-runner';
 
 // A brand.json always carries its format and version (RFC 0001); a fixture that is only a piece of one gets them here
 const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', version: 2, ...brand });
@@ -28,7 +26,6 @@ const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', vers
 // runs it, whose files are unzipped and read.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/office-template/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
 
 const roles = { background: '#F2F0EB', canvas: '#D9D6CF', text: '#1E1F21', muted: '#54585D', accent: '#FF5A1F', inverse: '#1E1F21', fontDisplay: "'Big Shoulders Display', sans-serif", fontBody: 'Arial, sans-serif' };
 const LIGHT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40" width="200" height="80"><path fill-rule="evenodd" d="M0 0H60V40H0ZM10 10H20V20H10Z" fill="#1E1F21"/><path d="M70 0L100 0L100 40Z" fill="#FF5A1F"/></svg>';
@@ -478,14 +475,7 @@ function unzip(file: string): Map<string, Buffer> {
   return out;
 }
 
-interface Ran {
-  status: number | null;
-  out: string;
-}
-const plugin = (input: string, env: Record<string, string> = {}): Ran => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout };
-};
+const plugin = shippedRunner(ENTRY);
 
 /** A built site with the two logos, and a request for it */
 function world(over: { brand?: object; options?: object } = {}) {

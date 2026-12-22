@@ -18,6 +18,7 @@ import {
   type Vocabulary,
 } from '../../types/index.js';
 import { BRAND_SCHEMA_FILE } from './schema.js';
+import { BRAND_FORMAT, BRAND_VERSION } from './version.js';
 import { artworkSize } from '../assets/measure.js';
 import { assetSourcePath, categoryDirs } from '../assets/categories.js';
 import { directivesIn } from '../docs/directives.js';
@@ -28,9 +29,7 @@ import { blazonIdentity, type BlazonIdentity } from '../blazon-pin.js';
 // projection of what blazon knows, not the data the viewer receives: that one carries HTML, SVG markup and
 // duplicates, and changes with every viewer refactor.
 
-export const BRAND_FORMAT = 'blazon-brand';
-/** Changes only when a field is removed or changes meaning. Adding a field does not change it. 2: a part of `theme` that version 1 held, a UI library's variable mapping, was removed (a plugin derives it). */
-export const BRAND_VERSION = 2;
+export { BRAND_FORMAT, BRAND_VERSION };
 
 export interface BrandToken {
   path: string;

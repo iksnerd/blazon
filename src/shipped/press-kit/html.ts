@@ -5,6 +5,7 @@ import { fallbackLine, fontRows, type KitFonts } from './fonts.js';
 import { dimensionsText, measureText, type Chosen, type Surface } from './logos.js';
 import type { Company, Terms } from './options.js';
 import { contactLines } from './text.js';
+import { escapeNumeric as esc } from '../shared/escape.js';
 
 // index.html: the kit as one page for a person who opens the folder in a browser. It is drawn from the same data the text files and the PDF
 // are written from (`Kit`), and it is one static file: inline CSS, no script, no remote font or image, the logos by relative paths to the
@@ -26,8 +27,6 @@ export interface Kit {
   paths: string[];
 }
 
-/** Text for an HTML text or a double-quoted attribute; each character that could end either is a numeric reference */
-const esc = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const paragraphs = (text: string): string =>
   text
     .split(/\n\s*\n/)

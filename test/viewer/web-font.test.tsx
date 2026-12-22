@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
-import { cleanup, render, waitFor, within } from '@testing-library/react';
+import { cleanup, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { writeProject, TEST_CONFIG } from '../support/helpers.js';
+import { openViewerAt } from '../support/open-viewer';
 
 // A typeface the brand book cannot load (`dev.blazon.webFont`, RFC 0001 §2): a commercial font with no web
 // stylesheet. Its specimens say they show a fallback instead of passing one off as the brand's font.
@@ -39,9 +38,7 @@ afterEach(() => {
 });
 
 function open() {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-  window.location.hash = '#tokens/typography';
-  return render(<App />);
+  return openViewerAt('#tokens/typography', data);
 }
 
 const styleRow = (path: string) => document.querySelector<HTMLElement>(`main tr[data-token="${path}"]`)!;

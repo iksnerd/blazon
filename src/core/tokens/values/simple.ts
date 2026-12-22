@@ -1,7 +1,8 @@
 import type { TokenType } from '../../../types/index.js';
 import { color } from './color.js';
 import { fontFamily, fontWeight } from './font.js';
-import { fail, isObject } from './shared.js';
+import { isObject } from '../../is-object.js';
+import { fail } from './shared.js';
 import { measure, number } from './units.js';
 
 function cubicBezier(value: unknown): string {

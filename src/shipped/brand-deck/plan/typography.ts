@@ -1,4 +1,4 @@
-import { type Brand, has, isNumber, isObject, REM_PX } from '../brand.js';
+import { type Brand, has, isNumber, isObject } from '../brand.js';
 import {
   BODY_BOTTOM,
   FONTS_GAP,
@@ -17,6 +17,7 @@ import {
   TYPE_ROWS_TOP,
 } from './constants.js';
 import { humanize, number } from './format.js';
+import { REM_PX } from '../../../core/units.js';
 import { balanced, titled } from './paging.js';
 import { type FontFamily, type FontsSlide, type TypeScaleSlide, type TypeStyle, type Wrap } from './types.js';
 

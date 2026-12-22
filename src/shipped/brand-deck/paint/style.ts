@@ -2,6 +2,7 @@ import { type Brand } from '../brand.js';
 import { type Face } from '../fonts.js';
 import { type Spec } from '../measure.js';
 import { PAGE, parseHex } from '../plan/index.js';
+import { escapeText as escape } from '../../shared/escape.js';
 
 const FALLBACK = "Helvetica, Arial, 'Liberation Sans', sans-serif";
 export const MONO = "Courier, 'Courier New', 'Liberation Mono', monospace";
@@ -10,7 +11,7 @@ export const STRUT = 200;
 export const PW = PAGE.width;
 export const PH = PAGE.height;
 
-export const escape = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export { escape };
 export const fmt = (value: number): string => String(Math.round(value * 100) / 100);
 
 export type Rgba = [number, number, number, number];

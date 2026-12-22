@@ -13,7 +13,7 @@ import { FormatFrames, PatternTiles } from '@/components/blazon/layout-previews'
 import { IconSetBrowser } from '@/components/blazon/icon-sets';
 import { LogoColorways } from '@/components/blazon/logo-colorways';
 import { LogoInitiative, LogoLockups, LogoMisuse, LogoPartner, LogoPlacement } from '@/components/blazon/logo-rules';
-import { badgeColorCodes } from '@/lib/theme/color-badges';
+import { badgeColorCodes, escapeAttr } from '@/lib/theme/color-badges';
 import { linkTokenPaths } from '@/lib/tokens/token-links';
 import { linkDocPages } from '@/lib/doc-links';
 import { splitCodeBlocks } from '@/lib/markup/code-fences';
@@ -52,10 +52,6 @@ function partIndex(data: BlazonData, doc: DocItem): string | undefined {
   if (position < 0) return undefined;
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(position + 1)} / ${pad(data.docs.length)}`;
-}
-
-function escapeAttr(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
 /** Whether the brand's rules forbid a logo variant on the token that fills a theme role. */

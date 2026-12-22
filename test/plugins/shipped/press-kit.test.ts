@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from '../../support/spawn';
 import { readBrand as readBrandRaw } from '../../../src/shipped/press-kit/brand.js';
@@ -22,6 +20,8 @@ import { DEFAULT_CONFIG } from '../../../src/core/config/index.js';
 import { formatBrandJson } from '../../../src/core/brand/export.js';
 import { compileBlazonData } from '../../../src/core/index.js';
 import { writeProject } from '../../support/helpers.js';
+import { CHROME } from '../../support/chrome';
+import { shippedRunner } from '../../support/shipped-runner';
 
 // A brand.json always carries its format and version (RFC 0001); a fixture that is only a piece of one gets them here
 const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', version: 2, ...brand });
@@ -30,9 +30,6 @@ const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', vers
 // the color files, the fonts, the text), and the entry, run as blazon runs it, whose folder and zip are read back.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/press-kit/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to draw with');
   console.warn('press-kit plugin test: the PDF test is skipped, no Chrome to draw with (set BLAZON_CHROME)');
@@ -588,10 +585,7 @@ function world(over: { brand?: object; options?: object } = {}) {
   return { siteDir, outDir, request };
 }
 
-const plugin = (input: string, env: Record<string, string> = {}) => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout, err: result.stderr };
-};
+const plugin = shippedRunner(ENTRY);
 const findingsOf = (out: string) => (JSON.parse(out.split('\n')[0]!) as { findings: { code: string; severity: string; path: string }[] }).findings;
 
 describe('the entry', () => {

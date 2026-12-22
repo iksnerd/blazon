@@ -5,15 +5,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { badgeColorCodes } from '../../src/viewer/lib/theme/color-badges';
 import { inkOnPaint } from '../../src/viewer/lib/theme/color';
 import { linkTokenPaths } from '../../src/viewer/lib/tokens/token-links';
 import { ColorText } from '../../src/viewer/components/blazon/color-text';
 import { ProseHtml } from '../../src/viewer/components/blazon/prose-html';
 import { PrintBookContext } from '../../src/viewer/lib/print-book';
+import { openViewerAt } from '../support/open-viewer';
 
 // Wherever the viewer writes a color as text, it is a chip on screen: a small square filled with the color and no visible
 // text, whose value is its accessible name and shows in a tooltip on hover and focus. The printed book has no hover, so
@@ -336,9 +335,7 @@ describe('a color token name on screen', () => {
 });
 
 function open(hash: string, brand: BlazonData = data) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, brand);
 }
 
 describe('color chips in the viewer', () => {

@@ -1,5 +1,6 @@
 // The fonts of a site: the family a rule names, the Google Fonts stylesheet blazon knows for it.
 
+import { cssRules } from '../../css-rules.js';
 const GENERIC_FAMILIES = new Set([
   'serif',
   'sans-serif',
@@ -124,15 +125,11 @@ export interface FontPick {
 /** The family of the last `font-family` in a rule whose selector list holds one of `selectors`. */
 export function fontOf(css: string, vars: Map<string, string>, selectors: RegExp): FontPick | undefined {
   let found: FontPick | undefined;
-  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    const parts = rule[1]!
-      .split(';')
-      .pop()!
-      .split(',')
-      .map((s) => s.trim().toLowerCase());
+  for (const { selector, body } of cssRules(css)) {
+    const parts = selector.split(',').map((s) => s.trim().toLowerCase());
     const match = parts.find((s) => selectors.test(s));
     if (!match) continue;
-    const decl = rule[2]!.match(/(?:^|;)\s*font-family\s*:\s*([^;]+)/i);
+    const decl = body.match(/(?:^|;)\s*font-family\s*:\s*([^;]+)/i);
     if (!decl) continue;
     let value = decl[1]!.replace(/!important/i, '').trim();
     let cssVar: string | undefined;
@@ -162,15 +159,11 @@ const WEIGHT_WORDS: Record<string, number> = { normal: 400, bold: 700 };
  */
 export function weightOf(css: string, vars: Map<string, string>, selectors: RegExp, prefer?: string): WeightPick | undefined {
   let last: WeightPick | undefined;
-  for (const rule of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
-    const parts = rule[1]!
-      .split(';')
-      .pop()!
-      .split(',')
-      .map((s) => s.trim().toLowerCase());
+  for (const { selector, body } of cssRules(css)) {
+    const parts = selector.split(',').map((s) => s.trim().toLowerCase());
     const match = parts.find((s) => selectors.test(s));
     if (!match) continue;
-    const decl = rule[2]!.match(/(?:^|;)\s*font-weight\s*:\s*([^;]+)/i);
+    const decl = body.match(/(?:^|;)\s*font-weight\s*:\s*([^;]+)/i);
     if (!decl) continue;
     let value = decl[1]!
       .replace(/!important/i, '')

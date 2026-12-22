@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Asset, AssetCatalog, AssetCategoryConfig, AssetCategoryInfo, AssetFormat, AssetRules, Finding } from '../../types/index.js';
-import { isObject, isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js';
+import { isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js';
+import { isObject } from '../is-object.js';
+import { humanize } from '../names.js';
 import { artworkSize } from './measure.js';
 import { finding } from '../checker/catalogue.js';
 import { compareText } from '../order.js';
@@ -147,12 +149,6 @@ export function categoryDirs(block: Record<string, unknown> | undefined, cwd: st
 export function assetSourcePath(asset: Asset, assetsDir: string, dirs: Record<string, string>): string {
   const own = Object.hasOwn(dirs, asset.category) ? path.join(dirs[asset.category]!, asset.filePath.slice(asset.category.length + 1)) : undefined;
   return own && fs.existsSync(own) ? own : path.join(assetsDir, asset.filePath);
-}
-
-/** "photography" becomes "Photography", "iconUsage" becomes "Icon usage". */
-export function humanize(segment: string): string {
-  const words = segment.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** The categories that have assets, as the brand book shows them: configured `order` first, then logos, icons, the rest by name. */

@@ -8,6 +8,7 @@ import { Measure } from './measure.js';
 import { Painter } from './paint/index.js';
 import { PAGE, plan, type Slide } from './plan/index.js';
 import { guardNetwork } from '../shared/network.js';
+import { waitForFontsAndImages } from '../shared/chrome.js';
 
 // Draws the deck in a real browser: lays the slides out as HTML (paint/), measures what the layout needed to know, lays them out
 // again until nothing new is asked, and prints the page to a PDF with the slide as the page size, as blazon.print-book prints the book.
@@ -103,10 +104,7 @@ export async function drawDeck(browser: Browser, drawing: Drawing): Promise<Deck
     page.setDefaultTimeout(RESOURCE_SECONDS * 1000);
     await serveFrom(page, 'the deck', answer);
     await page.goto(`${ORIGIN}/deck.html`, { waitUntil: 'load' });
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
-    });
+    await waitForFontsAndImages(page);
     const printed = await page.pdf({ width: `${(PAGE.width * 4) / 3}px`, height: `${(PAGE.height * 4) / 3}px`, printBackground: true, preferCSSPageSize: true });
     const pdf = await PDFDocument.load(printed);
     const count = pdf.getPageCount();

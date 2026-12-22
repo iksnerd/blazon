@@ -1,3 +1,4 @@
+import { ENV_NAME } from '../../core/names.js';
 import { DEFAULT_TIMEOUT, TIMEOUT_CAP } from './limits.js';
 import { plainText } from './text.js';
 
@@ -43,7 +44,6 @@ export interface Manifest {
   homepage: string;
 }
 
-const ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
 const VERSION = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,31}$/;
 // ASCII white space only, as the schema means it.
 const SPACE = ' \\t\\n\\r\\f\\v';

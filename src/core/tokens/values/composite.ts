@@ -1,5 +1,6 @@
 import type { BlazonExtension, TokenType } from '../../../types/index.js';
-import { fail, InvalidValue, isObject } from './shared.js';
+import { isObject } from '../../is-object.js';
+import { fail, InvalidValue } from './shared.js';
 import { simple } from './simple.js';
 import { number } from './units.js';
 

@@ -1,10 +1,8 @@
+import { toPx } from '../units.js';
 import type { Asset, AssetDimension, AssetMeasure, AssetMeta, Finding } from '../../types/index.js';
 import { finding } from '../checker/catalogue.js';
 
-/** A rem is read as 16px: a sidecar states no root size, and the browser default is the only honest guess. */
-const REM_PX = 16;
-
-export const dimensionToPx = (d: AssetDimension): number => (d.unit === 'rem' ? d.value * REM_PX : d.value);
+export const dimensionToPx = (d: AssetDimension): number => toPx(d.value, d.unit);
 
 /** True for a multiple of the artwork's unit, as opposed to a dimension. */
 export function isUnits(measure: AssetMeasure): measure is { units: number } {

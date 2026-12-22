@@ -1,12 +1,9 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import type { BlazonData } from '../../../types/index.js';
 import { formatsAt, patternsAt, type PatternSpec } from '../../../core/tokens/groups.js';
+import { Missing } from '@/components/blazon/built-previews/shared';
 
 // Previews of a brand's layout rules, drawn from token groups (RFC 0001 §8): social formats and patterns.
-
-function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
-}
 
 function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);

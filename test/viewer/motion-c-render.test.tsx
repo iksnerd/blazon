@@ -3,12 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, DocItem } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // What the interaction motion needs from the markup: the classes the CSS styles, the attribute that keeps a reduced-motion variant alive, and the
 // one active-row bar the shell's view transition names.
@@ -25,9 +24,7 @@ afterEach(() => {
 });
 
 function open(hash: string, brand: BlazonData = data) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, brand);
 }
 
 const css = fs.readFileSync(path.resolve(process.cwd(), 'src/viewer/motion-c.css'), 'utf8');

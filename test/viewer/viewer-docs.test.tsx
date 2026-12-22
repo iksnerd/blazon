@@ -11,12 +11,12 @@ import { compileBlazonData } from '../../src/core/index.js';
 import { checkTokens } from '../../src/core/checker/index.js';
 import { directiveFindings } from '../../src/core/docs/directives.js';
 import { tileSvg } from '../../src/viewer/components/blazon/layout-previews';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, DocItem, BlazonData, TokenItem } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
 import { DocPage } from '../../src/viewer/pages/doc';
 import { docGroups } from '../../src/viewer/lib/brand';
 import { starterFacts } from '../support/starter-facts';
+import { openViewerAt } from '../support/open-viewer';
 
 let data: BlazonData;
 
@@ -33,9 +33,7 @@ afterEach(() => {
 });
 
 function openViewer(hash: string, brand: BlazonData = data) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, brand);
 }
 
 function main() {

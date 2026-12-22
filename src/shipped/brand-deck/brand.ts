@@ -1,21 +1,20 @@
+import { BRAND_FORMAT, BRAND_VERSION } from '../../core/brand/version.js';
+import { toPx } from '../../core/units.js';
 import { Cannot } from './request.js';
 import { brandedName } from '../shared/slug.js';
+import { isObject } from '../shared/plugin.js';
 
 // What the deck reads from brand.json (the `brand` of the request). It trusts as little of it as the Python deck did: the
 // format and the version are checked, the lists are lists, and an item that is not an object is not an item.
 
 export type Obj = Record<string, unknown>;
 
-export const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value);
+export { isObject };
 /** A real number: not a boolean, not a string */
 export const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 /** Python's truthiness for what a sidecar holds: a non-empty list, object or text, a non-zero number */
 export const has = (value: unknown): boolean =>
   Array.isArray(value) ? value.length > 0 : isObject(value) ? Object.keys(value).length > 0 : typeof value === 'number' ? value !== 0 : Boolean(value);
-
-export const FORMAT = 'blazon-brand';
-export const VERSION = 2;
-export const REM_PX = 16;
 
 export interface Token {
   path: string;
@@ -87,8 +86,9 @@ const objects = (value: unknown): Obj[] => (Array.isArray(value) ? value.filter(
 
 /** The brand when the request holds a blazon brand of a version this deck reads; Cannot otherwise. `source` only names it in the message. */
 export function readBrand(raw: unknown, source = 'the brand in the request'): Brand {
-  if (!isObject(raw) || raw.format !== FORMAT) throw new Cannot(`${source} is not a blazon brand: its format is ${shown(isObject(raw) ? raw.format : undefined)}, not '${FORMAT}'`);
-  if (raw.version !== VERSION) throw new Cannot(`${source} is version ${shown(raw.version)}; this reader understands version ${VERSION}`);
+  if (!isObject(raw) || raw.format !== BRAND_FORMAT)
+    throw new Cannot(`${source} is not a blazon brand: its format is ${shown(isObject(raw) ? raw.format : undefined)}, not '${BRAND_FORMAT}'`);
+  if (raw.version !== BRAND_VERSION) throw new Cannot(`${source} is version ${shown(raw.version)}; this reader understands version ${BRAND_VERSION}`);
   const brand = isObject(raw.brand) ? raw.brand : {};
   const theme = isObject(raw.theme) ? raw.theme : {};
   return {
@@ -115,7 +115,7 @@ export function readBrand(raw: unknown, source = 'the brand in the request'): Br
 /** A dimension {"value": 20, "unit": "px"} in pixels; a rem is 16px */
 export function dimensionPx(dimension: unknown): number | undefined {
   if (!isObject(dimension) || !isNumber(dimension.value)) return undefined;
-  return dimension.value * (dimension.unit === 'rem' ? REM_PX : 1);
+  return toPx(dimension.value, dimension.unit);
 }
 
 /** A measure in the artwork's own pixels: a dimension, or {"units": n} of the asset's unit. undefined if unknown. */

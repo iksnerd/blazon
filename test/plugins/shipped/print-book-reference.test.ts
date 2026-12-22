@@ -11,6 +11,7 @@ import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
 import { acmeChecksProject } from '../../support/acme-checks';
 import { hasReference, referencePath } from '../../support/reference';
+import { CHROME } from '../../support/chrome';
 
 // The Acme fixture's brand book (test/fixtures/acme-checks), printed end to end: the site as `blazon build` writes it, then the blazon.print-book plugin
 // in a real browser. The viewer's slide layout is tested in jsdom (test/viewer/print-book.test.tsx) and its packing alone
@@ -26,8 +27,6 @@ const REFERENCE_PRESENT = hasReference('examples/auth0');
 /** The reference brand's source deck is 105 slides; the user asked the book not to run longer. */
 const SOURCE_DECK_SLIDES = 105;
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('Acme print book test: skipped, no Chrome to print with (set BLAZON_CHROME)');

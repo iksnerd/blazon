@@ -1,19 +1,15 @@
-import { useId, type ReactNode } from 'react';
-import type { Asset, BlazonData } from '../../../types/index.js';
+import { useId } from 'react';
+import type { BlazonData } from '../../../types/index.js';
 import { colorwayResults, type ColorwayResult } from '../../../core/logo/colorways.js';
 import { CONTRAST_MINIMUM, ratioMessage } from '../../../core/checker/contrast.js';
-import { pickRepresentation } from '../../../core/assets/representations.js';
 import { assetKind } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { naturalSize } from '@/lib/logo-geometry';
 import { CategoryLabel } from '@/components/blazon/category-label';
 import { assetTitle } from '@/components/blazon/asset-figures';
+import { findAsset, Missing } from '@/components/blazon/built-previews/shared';
 
 // The named colorways of a logo (RFC 0001 §10): the logo on a background token, with the contrast the sidecar asks for and the contrast measured.
-
-function Missing({ children }: { children: ReactNode }) {
-  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
-}
 
 /** The artwork's height in a colorway figure. */
 const COLORWAY_HEIGHT_REM = 2.75;
@@ -58,8 +54,6 @@ function ColorwayFigure({ result, print }: { result: ColorwayResult; print: bool
     </figure>
   );
 }
-
-const findAsset = (data: BlazonData, id: string | undefined): Asset | undefined => (id === undefined ? undefined : pickRepresentation(data.assets.all, id));
 
 /**
  * The `<!-- blazon:logo-colorways <logo> -->` directive: each named colorway of the logo's sidecar, the logo (or the variant the

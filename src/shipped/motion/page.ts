@@ -2,6 +2,7 @@ import type { Look } from './brand.js';
 import { frameCount, isLogoOnly, type Video } from './options.js';
 import { SOCIAL_BODY, SOCIAL_LAYOUT, socialStyle } from './social.js';
 import { timelines } from './timeline.js';
+import { escapeAttribute as html } from '../shared/escape.js';
 
 // A video as one page that is a pure function of time: `window.__seek(seconds)` sets every style from the template's pose and nothing else moves.
 // There are no CSS animations or transitions, no requestAnimationFrame and no clock, so the frame at a time is the same on every run. The logos
@@ -18,7 +19,6 @@ export interface Layout {
   sizes: { title: number; titleMin: number; subtitle: number; subtitleMin: number };
 }
 
-const html = (value: string): string => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON as the text of a script: nothing in it can end the script or open a comment. */
 const json = (value: unknown): string => JSON.stringify(value).replace(/</g, '\\u003c');
 

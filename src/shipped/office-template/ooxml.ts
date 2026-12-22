@@ -4,6 +4,7 @@ import type { Palette, Slot } from './palette.js';
 import { H, W, type Box, type LayoutPlan, type LogoPlan, type PlaceholderPlan, type Plan } from './plan.js';
 import type { Segment, Vector } from './svg.js';
 import { zipOf, type Entry } from '../shared/zip.js';
+import { escapeAttribute as esc } from '../shared/escape.js';
 
 // The plan as an Office file: a zip of XML parts, written by hand, with nothing in it that varies with the computer or the hour.
 // Every placeholder carries its box and a rectangle outline, because Keynote drops the text of a slide placeholder that has no
@@ -31,7 +32,7 @@ const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships
 const GROUP =
   '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
 
-export const esc = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export { esc };
 const xfrm = (box: Box): string => `<a:xfrm><a:off x="${box.x}" y="${box.y}"/><a:ext cx="${box.width}" cy="${box.height}"/></a:xfrm>`;
 const rectangle = '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
 const scheme = (slot: string): string => `<a:solidFill><a:schemeClr val="${slot}"/></a:solidFill>`;

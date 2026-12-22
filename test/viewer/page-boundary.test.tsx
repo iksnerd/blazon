@@ -4,11 +4,10 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { acmeProject } from '../support/acme-reference';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { PageBoundary } from '../../src/viewer/components/blazon/page-boundary';
 import { TOKEN_VIEWS } from '../../src/viewer/pages/token-views';
+import { openViewerAt } from '../support/open-viewer';
 
 // A page that throws while it draws must not take the sidebar, the top bar or the other pages with it. On 2026-12-18 one page
 // threw React error #185 and the whole viewer stayed blank until a reload.
@@ -82,9 +81,7 @@ describe('the viewer around a failed page', () => {
       throw new Error('boom');
     };
     try {
-      document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-      window.location.hash = '#tokens/colors';
-      render(<App />);
+      openViewerAt('#tokens/colors', data);
       await act(async () => {});
       expect(within(screen.getByRole('main')).getByRole('alert').textContent).toContain(MESSAGE);
       expect(screen.getByRole('banner')).toBeTruthy();

@@ -1,27 +1,24 @@
-import fs from 'node:fs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
 import { writePalette } from '../../support/palette';
+import { SLIDE } from '../../support/print-slide';
 
 // A grid of colour swatches drawn from tokens (the `blazon:tokens` directive), split over slides: each slide holds as many
 // whole rows as fit, and the last takes the remainder. The cards are 203 x 174 px in a 1056 px frame (5 to a row), so three
 // rows with the continued label (32 px) and the grid's margin are about 590 px against the 576 of a slide's body (drawn at 0.97),
 // and a fourth never fits.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book palette test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 let site: Awaited<ReturnType<typeof serve>>;
 let browser: Browser;
 let names: string[] = [];

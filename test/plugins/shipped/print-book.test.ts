@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from '../../support/spawn';
-import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { printBook, waitFor } from '../../../src/shipped/print-book/print.js';
@@ -11,18 +9,17 @@ import { serve } from '../../../src/shipped/print-book/site.js';
 import { EXTERNAL } from '../../../scripts/plugin-externals.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
+import { CHROME } from '../../support/chrome';
+import { shippedRunner, type Ran } from '../../support/shipped-runner';
 
 // blazon.print-book, the plugin blazon ships to print a brand book to a PDF of 16:9 slides and a PowerPoint file of the
 // same slides, in TypeScript on npm packages (playwright-core, pptxgenjs, pdf-lib): no Python, no uv. Seams: the request
 // (what a build request asks it to print), and the entry, run as blazon runs it, in a real browser.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/print-book/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
 const PPTX_INFO = path.join(ROOT_DIR, 'test/deck/python/pptx_info.py');
 const NAME = 'blazon.print-book';
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 // No browser skips the browser tests and says so; a machine that has one sets BLAZON_REQUIRE_CHROME=1 to make that a failure
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
@@ -30,16 +27,7 @@ if (!CHROME) {
 }
 
 
-interface Ran {
-  status: number | null;
-  out: string;
-  err: string;
-}
-/** The entry, started as blazon starts a plugin: one request on standard input and only the variables it is given. */
-const plugin = (input: string, env: Record<string, string> = {}, args: string[] = []): Ran => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY, ...args], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout, err: result.stderr };
-};
+const plugin = shippedRunner(ENTRY);
 const cannot = (ran: Ran, reason: RegExp | string): void => {
   expect(ran.status, ran.out + ran.err).toBe(2);
   expect(ran.out.split('\n')[0]).toMatch(reason instanceof RegExp ? reason : new RegExp(`^${reason.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));

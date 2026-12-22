@@ -1,3 +1,4 @@
+import { REM_PX } from '../../core/units.js';
 import type { AssetMeta } from '../../types/index.js';
 import { artworkSize } from '../../core/assets/measure.js';
 import { keepRepresentation } from '../../core/assets/representations.js';
@@ -54,7 +55,6 @@ export interface BrandRead {
   logo: { onLight?: string; onDark?: string };
 }
 
-const REM_PX = 16;
 const length = (value: unknown, unit: string[]): number | undefined =>
   isObject(value) && typeof value.value === 'number' && Number.isFinite(value.value) && typeof value.unit === 'string' && unit.includes(value.unit) ? value.value : undefined;
 

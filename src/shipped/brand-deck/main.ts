@@ -5,11 +5,11 @@ import { launch } from './browser.js';
 import { closeChrome } from '../shared/chrome.js';
 import { readOptions, type Finding } from './checks.js';
 import { takeBlocked } from '../shared/network.js';
-import { DeckError, readFavicons } from './favicons.js';
+import { readFavicons } from './favicons.js';
 import { FontTable, fontFolders } from './fonts.js';
 import { drawDeck, type Deck } from './render.js';
 import { writeFolder } from '../shared/folder.js';
-import { skippedForNoSite, NeedsSite } from '../shared/plugin.js';
+import { runPlugin } from '../shared/plugin.js';
 import { Cannot, jobFor, MANIFEST, NAME } from './request.js';
 
 // blazon.brand-deck: blazon's build role. Reads one request on standard input, draws the brand as a PDF deck (<brand>-brand-deck.pdf) in
@@ -126,18 +126,14 @@ async function cli(args: string[]): Promise<number> {
     process.stdout.write(`wrote ${target} (${deck.slides.length} slides)\n`);
     return 0;
   } catch (error) {
-    if (!(error instanceof DeckError || error instanceof Cannot)) throw error;
+    if (!(error instanceof Cannot)) throw error;
     say(error.message);
     return 1;
   }
 }
 
 async function main(argv: string[]): Promise<number> {
-  if (argv[0] === '--blazon-manifest') {
-    process.stdout.write(`${JSON.stringify(MANIFEST)}\n`);
-    return 0;
-  }
-  if (argv.length > 0) {
+  if (argv.length > 0 && argv[0] !== '--blazon-manifest') {
     try {
       return await cli(argv);
     } catch (error) {
@@ -145,23 +141,7 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
   }
-  try {
-    process.stdout.write(`${JSON.stringify(await build(fs.readFileSync(0, 'utf-8')))}\n`);
-    return 0;
-  } catch (error) {
-    if (error instanceof NeedsSite) {
-      process.stdout.write(`${JSON.stringify(skippedForNoSite(NAME, error))}\n`);
-      return 0;
-    }
-    const reason =
-      error instanceof Cannot || error instanceof DeckError
-        ? error.message
-        : `the browser could not draw the deck: ${String((error as Error).message ?? error)
-            .split('\n')[0]!
-            .slice(0, 500)}`;
-    process.stdout.write(`${reason}\n`);
-    return 2;
-  }
+  return runPlugin(argv, MANIFEST, build, 'the browser could not draw the deck', NAME);
 }
 
 // Not a top-level await: the built program is CommonJS (scripts/build-plugins.mjs), which has none.

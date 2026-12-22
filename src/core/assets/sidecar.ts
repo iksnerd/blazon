@@ -19,7 +19,8 @@ import { DEFAULT_COLORWAY_LEVEL } from '../logo/colorways.js';
 import { CONTRAST_MINIMUM } from '../checker/contrast.js';
 import { isMisuseKind, unknownMisuseMessage } from '../logo/misuse.js';
 import { cleanReview, reviewProblem } from '../checker/review.js';
-import { isObject, isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js';
+import { isObject } from '../is-object.js';
+import { isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js';
 import { finding } from '../checker/catalogue.js';
 
 const FIELDS = [

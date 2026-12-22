@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from '../../support/spawn';
 import { readBrand as readBrandRaw } from '../../../src/shipped/logo-kit/brand.js';
 import { fileName, planPieces, type ClearSpacePiece, type InitiativePiece, type PartnershipPiece } from '../../../src/shipped/logo-kit/kit.js';
 import { parseOptions } from '../../../src/shipped/logo-kit/options.js';
@@ -12,6 +9,8 @@ import { MANIFEST, NAME } from '../../../src/shipped/logo-kit/request.js';
 import { clearSpaceSvg, initiativeSvg, inkOf, partnershipSvg } from '../../../src/shipped/logo-kit/svg.js';
 import { ROOT_DIR } from '../support/spec.js';
 import { tempDir } from '../../support/project';
+import { CHROME } from '../../support/chrome';
+import { shippedRunner } from '../../support/shipped-runner';
 
 // A brand.json always carries its format and version (RFC 0001); a fixture that is only a piece of one gets them here
 const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', version: 2, ...brand });
@@ -20,9 +19,6 @@ const readBrand = (brand: object) => readBrandRaw({ format: 'blazon-brand', vers
 // that shows the clear space. Seams: the pure parts (options, what to draw, the SVG), and the entry, run as blazon runs it.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/logo-kit/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to draw with');
   console.warn('logo-kit plugin test: PNG tests skipped, no Chrome to draw with (set BLAZON_CHROME)');
@@ -151,15 +147,7 @@ describe('the SVG', () => {
   });
 });
 
-interface Ran {
-  status: number | null;
-  out: string;
-  err: string;
-}
-const plugin = (input: string, env: Record<string, string> = {}, args: string[] = []): Ran => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY, ...args], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout, err: result.stderr };
-};
+const plugin = shippedRunner(ENTRY);
 const run = (w: ReturnType<typeof world>, options: object, env: Record<string, string> = {}) => {
   const outDir = tempDir('blazon-logo-kit-out-');
   const ran = plugin(JSON.stringify({ v: 2, type: 'build', options, brand: w.brand, site_dir: w.siteDir, out_dir: outDir }), env);

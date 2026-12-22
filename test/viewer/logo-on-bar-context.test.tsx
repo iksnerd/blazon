@@ -2,13 +2,12 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { surfaceProject } from '../support/surface-project';
+import { openViewerAt } from '../support/open-viewer';
 
 // The top bar logo follows the background the reader sees. In this brand `surface=landing` loads a near-black paper and light ink while the theme stays light.
 
@@ -31,9 +30,7 @@ afterEach(() => {
 
 function topBarLogo(contexts: Record<string, string>) {
   localStorage.setItem('blazon-contexts', JSON.stringify(contexts));
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-  window.location.hash = '';
-  render(<App />);
+  openViewerAt('', data);
   return document.querySelector<HTMLImageElement>('header a[aria-label="Home"] img')!.getAttribute('src');
 }
 

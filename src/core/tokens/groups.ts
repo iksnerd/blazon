@@ -1,14 +1,9 @@
 import { PATTERN_KINDS, type ParsedTokens, type PatternKind, type TokenItem } from '../../types/index.js';
+import { parentOf } from '../names.js';
+import { toPx } from '../units.js';
 
 // Brand facts that are a group of tokens, not one token: a social format (width, height, ...) and a
 // pattern (kind, size, ...). RFC 0001 §8. Both are plain DTCG tokens; these helpers read them.
-
-/** A rem is read as 16px: a token file states no root size, and the browser default is the only honest guess. */
-const REM_PX = 16;
-
-function parentOf(path: string): string {
-  return path.slice(0, Math.max(0, path.lastIndexOf('.')));
-}
 
 function nameOf(path: string): string {
   return path.slice(path.lastIndexOf('.') + 1);
@@ -18,7 +13,7 @@ function nameOf(path: string): string {
 export function dimensionPx(token: TokenItem | undefined): number | undefined {
   const match = token?.type === 'dimension' ? String(token.value).match(/^(-?[\d.]+)(px|rem)$/) : undefined;
   if (!match) return undefined;
-  const value = Number(match[1]) * (match[2] === 'rem' ? REM_PX : 1);
+  const value = toPx(Number(match[1]), match[2]!);
   return Number.isFinite(value) ? value : undefined;
 }
 

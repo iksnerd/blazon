@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isNumber, isObject, type Brand } from './brand.js';
+import { Cannot } from './request.js';
 
 /** A file the deck needs cannot be read; the message names it. */
-export class DeckError extends Error {}
+export class DeckError extends Cannot {}
 
 /** favicons.json as blazon.favicons writes it, with `folder` (where its files are) added. A part an older file lacks is absent. */
 export interface Favicons {

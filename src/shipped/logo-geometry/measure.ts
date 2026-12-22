@@ -42,8 +42,8 @@ export interface Measurement {
   box?: { x: number; y: number; w: number; h: number };
 }
 
-/** The grid cut to the bounding box of its ink, or undefined when there is none. */
-function trim(grid: Labels): Labels | undefined {
+/** The first and last row and column of a grid that hold ink, or undefined when there is none. */
+function inkBounds(grid: Labels): { top: number; bottom: number; left: number; right: number } | undefined {
   let [top, bottom, left, right] = [Infinity, -1, Infinity, -1];
   grid.forEach((row, r) =>
     row.forEach((v, c) => {
@@ -54,7 +54,13 @@ function trim(grid: Labels): Labels | undefined {
       right = Math.max(right, c);
     }),
   );
-  return bottom < 0 ? undefined : grid.slice(top, bottom + 1).map((row) => row.slice(left, right + 1));
+  return bottom < 0 ? undefined : { top, bottom, left, right };
+}
+
+/** The grid cut to the bounding box of its ink, or undefined when there is none. */
+function trim(grid: Labels): Labels | undefined {
+  const bounds = inkBounds(grid);
+  return bounds && grid.slice(bounds.top, bounds.bottom + 1).map((row) => row.slice(bounds.left, bounds.right + 1));
 }
 
 /**
@@ -171,16 +177,8 @@ export function gridReport(shapes: Shape[], crop: Box | undefined, stated: numbe
 function boxOf(grid: Labels, region: Box): NonNullable<Measurement['box']> {
   const [vx, vy, vw, vh] = region;
   const [stepX, stepY] = [grid[0]!.length / vw, grid.length / vh];
-  let [top, bottom, left, right] = [Infinity, -1, Infinity, -1];
-  grid.forEach((row, r) =>
-    row.forEach((v, c) => {
-      if (!v) return;
-      top = Math.min(top, r);
-      bottom = Math.max(bottom, r);
-      left = Math.min(left, c);
-      right = Math.max(right, c);
-    }),
-  );
+  // Only reached for a grid measureLabels has accepted, so it has ink
+  const { top, bottom, left, right } = inkBounds(grid)!;
   return { x: round(vx + left / stepX, 3), y: round(vy + top / stepY, 3), w: round((right - left + 1) / stepX, 3), h: round((bottom - top + 1) / stepY, 3) };
 }
 

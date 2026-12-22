@@ -114,6 +114,11 @@ describe('normalizing values', () => {
 });
 
 describe('reading custom properties', () => {
+  it('reads a :root rule that follows a statement such as @import as a root rule', () => {
+    const vars = customProperties(`@import url("acme.css");\n:root { --a: red; } .dark { --a: blue; }`);
+    expect(vars.get('--a')).toBe('red');
+  });
+
   it('takes the last declaration of a name, ignores comments, and follows var()', () => {
     const vars = customProperties(`/* --x: #111; */ a { --x: #222; } b { --x: #333 } c { --y: var(--x); --z: var(--none, red); --self: var(--self); }`);
     expect(vars.get('--x')).toBe('#333');

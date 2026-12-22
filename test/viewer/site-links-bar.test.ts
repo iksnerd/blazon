@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
 import type { Browser, Page } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../support/chrome';
 import { starterProject } from '../support/init-project';
 import { blazon, output } from '../support/plugin-reference';
 
@@ -12,8 +12,6 @@ import { blazon, output } from '../support/plugin-reference';
 // width, and the link must be reachable at each. In 0.16.7 the links stood in the bar from 768px, where the breadcrumb, the search box and
 // the context tabs left no room, and they overlapped from 768px to about 1000px. This sweeps the widths in a real Chrome over a static build.
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 // No browser skips the test and says so; a machine that has one sets BLAZON_REQUIRE_CHROME=1 to make that a failure
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to draw with');

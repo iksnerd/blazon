@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { acmeProject } from '../support/acme-reference';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // The shell's motion as the app wires it: a change of page runs as a view transition, the print route and the keyboard do not, the mode
 // switch reveals from the button, and the header rule draws once per session.
@@ -28,9 +28,7 @@ afterEach(() => {
 });
 
 function openViewer(hash: string) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, data);
 }
 
 function fakeViewTransitions() {

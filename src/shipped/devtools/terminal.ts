@@ -1,6 +1,7 @@
 import { parseColor } from '../shared/color.js';
 import type { Palette, Variant } from './ansi.js';
 import { BASE, BRIGHT } from './options.js';
+import { escapeText as xml } from '../shared/escape.js';
 
 // Terminal themes from the palette: Ghostty, iTerm2, Windows Terminal and VS Code's integrated terminal. Each variant (light, and dark when
 // the brand has a dark context) is its own theme. The same palette gives the same bytes.
@@ -24,7 +25,6 @@ export function ghosttyTheme(title: string, variant: Variant): string {
 }
 
 const component = (byte: number): string => String(Number((byte / 255).toFixed(6)));
-const xml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function plistColor(key: string, hex: string): string {
   const [r, g, b] = parseColor(hex)!;

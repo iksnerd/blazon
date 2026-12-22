@@ -1,4 +1,5 @@
 import type { TokenType } from '../../types/index.js';
+import { cssRules } from '../css-rules.js';
 
 // What `blazon drift` compares: the custom properties a stylesheet declares, and a token's value against one.
 
@@ -33,8 +34,6 @@ export function compareValues(type: TokenType | undefined, tokenValue: string, c
   return normalizeValue(type, tokenValue) === normalizeValue(type, cssValue);
 }
 
-const COMMENT = /\/\*[\s\S]*?\*\//g;
-const RULE = /([^{}]*)\{([^{}]*)\}/g;
 const DECLARATION = /(--[A-Za-z0-9_-]+)\s*:\s*([^;]*?)\s*(?:;|$)/g;
 const ROOT_SELECTOR = /(^|,)\s*(:root|html)\s*(,|$)/;
 const VAR = /^var\(\s*(--[A-Za-z0-9_-]+)\s*\)$/;
@@ -47,9 +46,9 @@ const VAR = /^var\(\s*(--[A-Za-z0-9_-]+)\s*\)$/;
 export function customProperties(css: string): Map<string, string> {
   const root = new Map<string, string>();
   const other = new Map<string, string>();
-  for (const rule of css.replace(COMMENT, '').matchAll(RULE)) {
-    const into = ROOT_SELECTOR.test(rule[1]!.trim()) ? root : other;
-    for (const declaration of rule[2]!.matchAll(DECLARATION)) into.set(declaration[1]!, declaration[2]!);
+  for (const { selector, body } of cssRules(css)) {
+    const into = ROOT_SELECTOR.test(selector) ? root : other;
+    for (const declaration of body.matchAll(DECLARATION)) into.set(declaration[1]!, declaration[2]!);
   }
   const vars = new Map([...other, ...root]);
   for (const [name, raw] of vars) {

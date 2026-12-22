@@ -4,9 +4,10 @@ import { acmeProject } from '../support/acme-reference';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData, withFaviconsFlag } from '../../src/server/data-script.js';
+import { withFaviconsFlag } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
+import { setViewerHead, viewerHtml } from '../support/open-viewer';
 
 // The Favicons page and its print chapter. The viewer is static and its data is fixed before the plugins run, so the page
 // asks the site for favicons/favicons.json (the copy blazon.favicons leaves there) and exists only when it is found.
@@ -58,8 +59,8 @@ const serveFavicons = (answer: Response | (() => Promise<Response>)) => {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function open(hash: string, hasFavicons?: boolean) {
-  const html = injectBlazonData('<html><head></head><body></body></html>', data);
-  document.head.innerHTML = new DOMParser().parseFromString(hasFavicons === undefined ? html : withFaviconsFlag(html, hasFavicons), 'text/html').head.innerHTML;
+  const html = viewerHtml(data);
+  setViewerHead(hasFavicons === undefined ? html : withFaviconsFlag(html, hasFavicons));
   window.location.hash = hash;
   return render(<App />);
 }

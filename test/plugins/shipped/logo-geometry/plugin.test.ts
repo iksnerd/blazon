@@ -1,20 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from '../../../support/spawn';
 import { MANIFEST, NAME } from '../../../../src/shipped/logo-geometry/request.js';
 import { ROOT_DIR } from '../../support/spec.js';
 import { tempDir } from '../../../support/project';
+import { CHROME } from '../../../support/chrome';
+import { shippedRunner } from '../../../support/shipped-runner';
 
 // blazon.logo-geometry, the plugin blazon ships to measure a brand's logos. The measuring is held by the other files here; this runs the entry as
 // blazon starts it, on a site that is only the files the plugin reads, and checks what it writes and what it says.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/logo-geometry/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to read a PNG with');
   console.warn('logo-geometry plugin test: PNG tests skipped, no Chrome to read a PNG with (set BLAZON_CHROME)');
@@ -37,9 +33,10 @@ const world = (files: Record<string, string | Buffer>, assets: object[], theme?:
   return { siteDir, brand: { format: 'blazon-brand', version: 2, assets, ...(theme && { theme }) } };
 };
 
+const runEntry = shippedRunner(ENTRY);
 const plugin = (input: string, env: Record<string, string> = {}, args: string[] = []) => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY, ...args], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout.trim(), err: result.stderr };
+  const ran = runEntry(input, env, args);
+  return { ...ran, out: ran.out.trim() };
 };
 
 const run = (w: ReturnType<typeof world>, options: object, env: Record<string, string> = {}) => {

@@ -1,26 +1,23 @@
-import fs from 'node:fs';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { jobFor } from '../../../src/shipped/print-book/request.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // The `layout` option of blazon.print-book, in a real browser: `compact` (the default) squeezes pictures and sets the prose
 // tighter, `roomy` is the book as it was before commit 9a41346. The page says which layout it used, and the page count of the
 // starter brand under `roomy` is 98 (the code before 9a41346 gave 81, measured before the fonts had settled).
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book spacing test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 /**
  * The starter brand's book with `roomy`, which draws every picture whole as the code before 9a41346 did. That code gave 81, but 81
  * was measured before the fonts had settled (the book was paginated with the fallback font); with the fonts in, it was 83, 84 once the starter pages gained a few lines, 99 once they gained specimens, and 98 once the specimens were made responsive.

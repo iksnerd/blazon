@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, waitFor } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // The print book (`#print`): the brand book as one document of chapters for a headless browser to print, with no
 // sidebar. `#print/essentials` is the short version; `#print/pages=a,b` picks the chapters. The slides themselves are
@@ -26,9 +25,7 @@ afterEach(() => {
 });
 
 function open(hash: string) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, data);
 }
 
 const chapters = () => [...document.querySelectorAll<HTMLElement>('[data-print-chapter]')].map((c) => c.dataset.printChapter);

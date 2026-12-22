@@ -18,6 +18,7 @@ import { spawnSync } from '../support/spawn';
 import { tempDir } from '../support/project';
 import { starterProject } from '../support/init-project';
 import { acmeChecksProject } from '../support/acme-checks';
+import { CHROME } from '../support/chrome';
 
 // The deck of the real brands: the starter `blazon init` writes, the tracked Acme fixture, and Auth0's, which has pages, sections, grids,
 // print values and 78 slides. These are the cases of test/deck/brand-deck.test.ts that read the PDF of a real brand, which tested the Python deck
@@ -25,8 +26,6 @@ import { acmeChecksProject } from '../support/acme-checks';
 
 const ENTRY = path.join(REPO, 'src/shipped/brand-deck/main.ts');
 const TSX = pathToFileURL(path.join(REPO, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 const POPPLER = spawnSync('pdftotext', ['-v'], { encoding: 'utf-8' }).error === undefined;
 if (!CHROME) console.warn('brand-deck examples test: PDF tests skipped, no Chrome to draw with (set BLAZON_CHROME)');
 

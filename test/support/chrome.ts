@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { chromium, type Browser } from 'playwright-core';
 import { closeChrome, recordChromePid } from '../../src/shipped/shared/chrome.js';
 import { CHROME_LAUNCH_TIMEOUT_MS } from './chrome-limits.js';
@@ -5,6 +6,10 @@ import { CHROME_LAUNCH_TIMEOUT_MS } from './chrome-limits.js';
 // The one place a test starts and closes Chrome. It sets the time limit of the start and remembers every browser it started, so that
 // test/support/browser-setup.ts can close what a file left open, including when its test or hook threw: a Chrome left behind keeps
 // its CPU and a /tmp/playwright_chromiumdev_profile-* folder.
+
+const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+/** The Chrome the tests start: BLAZON_CHROME, else the installed one on macOS; empty when there is none, and the test skips. */
+export const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 
 const open = new Set<Browser>();
 

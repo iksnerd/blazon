@@ -1,5 +1,5 @@
 import { PDFDocument } from 'pdf-lib';
-import { closeChrome, launchChrome } from '../shared/chrome.js';
+import { closeChrome, launchChrome, waitForFontsAndImages } from '../shared/chrome.js';
 import { guardNetwork } from '../shared/network.js';
 import { luminance, parseColor } from '../shared/color.js';
 import { fontOf } from '../shared/font-stack.js';
@@ -7,6 +7,8 @@ import type { BrandRead } from './brand.js';
 import type { KitColor } from './colors.js';
 import type { Company, Terms } from './options.js';
 import { contactLines } from './text.js';
+import { escapeNumeric as escape } from '../shared/escape.js';
+import { IMAGE_TYPES } from '../shared/media.js';
 
 // press-kit.pdf: one page with the brand's name, its description, its colors as swatches and a logo, drawn in Chrome. The page is a local
 // string with no network: the logo is a data: address, and the only fonts are the ones the brand embeds. A page that cannot be drawn is
@@ -14,9 +16,7 @@ import { contactLines } from './text.js';
 
 const PAGE = { width: 1123, height: 794 };
 const MAX_SWATCHES = 10;
-const MEDIA: Record<string, string> = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' };
 
-const escape = (text: string): string => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 /** A family name as a CSS string: nothing in a name can end it */
 const quoted = (name: string): string => `"${name.replace(/[^A-Za-z0-9 _.-]+/g, '')}"`;
 
@@ -74,7 +74,7 @@ export function pageHtml({ brand, colors, logo, company, note, terms }: PageInpu
   const { swatches, more } = pickSwatches(colors);
   const sheets = brand.stylesheets.filter((sheet) => sheet.startsWith('data:text/css')).map((sheet) => `<link rel="stylesheet" href="${escape(sheet)}">`);
   const dark = logo?.surface === 'dark';
-  const image = logo ? `<img alt="" src="data:${MEDIA[logo.format] ?? 'application/octet-stream'};base64,${logo.data.toString('base64')}">` : '';
+  const image = logo ? `<img alt="" src="data:${IMAGE_TYPES[logo.format] ?? 'application/octet-stream'};base64,${logo.data.toString('base64')}">` : '';
   const chips = swatches.map(({ color, label }) => {
     const rgb = parseColor(color.hex)!;
     const ink = luminance(rgb) > 0.4 ? '#111' : '#fff';
@@ -125,10 +125,7 @@ export async function drawPdf(input: PageInput, env: NodeJS.ProcessEnv): Promise
     const page = await browser.newPage({ viewport: PAGE });
     await guardNetwork(page, { page: 'press-kit.pdf' });
     await page.setContent(pageHtml(input));
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)));
-    });
+    await waitForFontsAndImages(page);
     const printed = await page.pdf({ width: `${PAGE.width}px`, height: `${PAGE.height}px`, printBackground: true, preferCSSPageSize: true });
     const pdf = await PDFDocument.load(printed);
     pdf.setTitle(`${input.brand.title}: press kit`);

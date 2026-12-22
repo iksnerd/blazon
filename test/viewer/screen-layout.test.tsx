@@ -7,10 +7,9 @@ import { acmeProject } from '../support/acme-reference';
 import { REPO } from '../support/paths';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, DocItem, Finding } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { DocPage } from '../../src/viewer/pages/doc';
+import { openViewerAt } from '../support/open-viewer';
 
 // Screen-only layout of the doc page, the section index below xl, the 404 and the Review page. Each is built on a stock shadcn
 // component, and none of it may reach the print book.
@@ -29,9 +28,7 @@ afterEach(() => {
 });
 
 function openViewer(hash: string, brand: BlazonData = data) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, brand);
 }
 
 const main = () => within(screen.getByRole('main'));

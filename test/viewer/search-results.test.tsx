@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 let data: BlazonData;
 
@@ -23,9 +22,7 @@ afterEach(() => {
 
 /** Opens the viewer, then lets the address change it just made reach the app: a later click would otherwise race it. */
 async function openViewer(hash: string) {
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  render(<App />);
+  openViewerAt(hash, data);
   // jsdom reports the address change in a later task
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));

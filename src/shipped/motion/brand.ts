@@ -6,6 +6,7 @@ import { siteFile } from '../shared/site.js';
 import { readMotion } from './motion.js';
 import { finding, isLogoOnly, MAX_SUBTITLE_CHARS, type Video } from './options.js';
 import type { Motion } from './timeline.js';
+import { IMAGE_TYPES } from '../shared/media.js';
 
 // What the videos read from brand.json (the `brand` of the request): the theme's surface, accent and text colors, the logo for that surface, the
 // brand's title and description, the font roles and stylesheets, and how the brand moves. It trusts none of it: a field of the wrong shape is a field
@@ -37,16 +38,6 @@ export interface Look {
   motion: Motion;
 }
 
-const MEDIA: Record<string, string> = {
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-};
-
 /** The least contrast the logo's ink needs against the surface, the WCAG ratio for a graphical object. */
 const MIN_LOGO_CONTRAST = 3;
 /** The least contrast text needs against what it is on, the WCAG ratio for text. */
@@ -58,7 +49,7 @@ const SYSTEM_STACK = 'system-ui, sans-serif';
 /** The logo for the sting as a data address, or undefined when it cannot be had. A logo that names a file is read from the site; one the brand embeds is used as it is. */
 function logoAddress(file: string, siteDir: string): string | undefined {
   if (file.startsWith('data:image/')) return file;
-  const media = MEDIA[path.extname(file).toLowerCase()];
+  const media = IMAGE_TYPES[path.extname(file).slice(1).toLowerCase()];
   const data = media ? siteFile(siteDir, file) : undefined;
   return data && `data:${media};base64,${data.toString('base64')}`;
 }

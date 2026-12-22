@@ -1,3 +1,4 @@
+import { isObject } from './is-object.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_CONFIG } from './config/defaults.js';
@@ -221,8 +222,6 @@ export function mcpConfigFiles(client: McpClient, folders: string[], home: strin
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** The objects of a parsed client file that hold server entries: the file itself and, for `~/.claude.json`, each known project. */
 function serverHolders(text: string, file: Pick<McpConfigFile, 'serversKey' | 'projects'>): Record<string, unknown>[] | undefined {
   let doc: unknown;
@@ -231,10 +230,10 @@ function serverHolders(text: string, file: Pick<McpConfigFile, 'serversKey' | 'p
   } catch {
     return undefined;
   }
-  if (!isRecord(doc)) return undefined;
-  const projects = isRecord(doc.projects) ? doc.projects : {};
+  if (!isObject(doc)) return undefined;
+  const projects = isObject(doc.projects) ? doc.projects : {};
   const servers = (holder: unknown): Record<string, unknown>[] =>
-    isRecord(holder) && isRecord(holder[file.serversKey]) ? [holder[file.serversKey] as Record<string, unknown>] : [];
+    isObject(holder) && isObject(holder[file.serversKey]) ? [holder[file.serversKey] as Record<string, unknown>] : [];
   return [...servers(doc), ...(file.projects ?? []).flatMap((folder) => servers(projects[folder]))];
 }
 
@@ -256,7 +255,7 @@ export interface McpEntryLaunch {
 export function mcpEntryLaunches(text: string, file: Pick<McpConfigFile, 'serversKey' | 'projects'>, name: string): McpEntryLaunch[] | undefined {
   return serverHolders(text, file)?.flatMap((servers) => {
     const entry = servers[name];
-    if (!isRecord(entry)) return [];
+    if (!isObject(entry)) return [];
     return [
       {
         command: typeof entry.command === 'string' ? entry.command : undefined,

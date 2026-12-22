@@ -1,4 +1,8 @@
-export type RGB = readonly [number, number, number];
+import { contrast as ratio, luminance, parseColor as parseSharedColor, type Rgb } from '../shared/color.js';
+
+export { luminance, ratio };
+export type RGB = Readonly<Rgb>;
+export const parseColor: (css: string) => RGB | undefined = parseSharedColor;
 
 /** Text must reach this ratio against the picture (WCAG AA for normal text) */
 export const MIN_CONTRAST = 4.5;
@@ -11,33 +15,6 @@ export const MAX_SCRIM = 0.75;
 const SCRIM_STEP = 0.05;
 /** The share of the worst pixels the measure looks past, so one stray pixel does not decide a card */
 const TAIL = 0.02;
-
-/** A color as red, green and blue from 0 to 255: `#rgb`, `#rrggbb`, `#rrggbbaa` (the alpha is ignored) or `rgb(…)`. Undefined for anything else. */
-export function parseColor(css: string): RGB | undefined {
-  const text = css.trim();
-  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text)?.[1];
-  if (hex) {
-    const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
-    return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
-  }
-  const rgb = /^rgba?\(\s*(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)[,\s]+(\d+(?:\.\d+)?)/i.exec(text);
-  return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : undefined;
-}
-
-/** WCAG relative luminance */
-export function luminance([r, g, b]: RGB): number {
-  const lin = (v: number) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
-/** WCAG contrast ratio, from 1 to 21 */
-export function ratio(a: RGB, b: RGB): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
-}
 
 /** A pixel under a scrim of `alpha`, blended in sRGB as a browser does */
 export function blend(pixel: RGB, scrim: RGB, alpha: number): RGB {

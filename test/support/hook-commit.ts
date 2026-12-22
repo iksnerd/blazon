@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
+import { git, write } from './hook-git';
+export { hookEnv } from './hook-git';
+export { git, write };
 
 // Shared by the pre-commit-*.test.ts files, which are one suite split by topic so that vitest runs them on separate workers.
 // .githooks/pre-commit is the gate on every commit (CI also runs on pull requests, but does not replace the hook). It tests the staged
@@ -50,25 +53,6 @@ export const BASE: Record<string, string> = {
   'README.md': '# throwaway\n',
 };
 
-// The hook of the repository being committed may be running these tests with its own BLAZON_HOOK_TEST_ARGS: the throwaway repos get the defaults
-const {
-  BLAZON_HOOK_TEST_ARGS: _outer,
-  BLAZON_HOOK_NO_LOCK: _noLock,
-  BLAZON_HOOK_LOCK_WAIT_SECONDS: _wait,
-  BLAZON_HOOK_LOCK_POLL_SECONDS: _poll,
-  BLAZON_HOOK_LOCK_NOTICE_SECONDS: _notice,
-  BLAZON_HOOK_TEST_SLOTS: _slots,
-  ...inherited
-} = process.env;
-/** The environment a throwaway repo's hook runs in: this process's, without the knobs of the hook being run. */
-export const hookEnv = inherited;
-export const git = (cwd: string, args: string[], env: Record<string, string> = {}) =>
-  spawnSync('git', args, {
-    cwd,
-    encoding: 'utf-8',
-    env: { ...inherited, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', ...env },
-  });
-
 /** A repo with the real hook installed and BASE committed (without the hook). */
 export function repo(extra: Record<string, string> = {}): string {
   const dir = tempDir('blazon-hook-');
@@ -87,12 +71,6 @@ export function repo(extra: Record<string, string> = {}): string {
   expect(base.status, base.stderr).toBe(0);
   return dir;
 }
-export const write = (dir: string, files: Record<string, string>) => {
-  for (const [name, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
-    fs.writeFileSync(path.join(dir, name), text);
-  }
-};
 export const stage = (dir: string, files: Record<string, string>) => {
   write(dir, files);
   const added = git(dir, ['add', ...Object.keys(files)]);

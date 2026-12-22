@@ -1,4 +1,5 @@
-import { dictionary, isObject, walk, type SourceMap, type TokenTree } from './walk.js';
+import { isObject } from '../is-object.js';
+import { dictionary, walk, type SourceMap, type TokenTree } from './walk.js';
 import { finding } from '../checker/catalogue.js';
 
 export interface TokenDocument {

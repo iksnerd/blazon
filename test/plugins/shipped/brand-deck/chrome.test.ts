@@ -26,6 +26,14 @@ describe.skipIf(!CHROME || !POPPLER)('the deck plugin, in a real browser', () =>
     for (const size of sizes) expect([size.width, size.height]).toEqual([960, 540]);
   }, 120_000);
 
+  it('keeps the whole answer under the 64 KB a build call may print, with more findings than that holds', () => {
+    const skip = Array.from({ length: 1000 }, (_, n) => `acme-${n}`);
+    const { ran, findings } = run(world(), { skip });
+    expect(ran.status, ran.out.slice(0, 300) + ran.err).toBe(0);
+    expect(Buffer.byteLength(ran.out)).toBeLessThanOrEqual(65536);
+    expect(findings.at(-1)!.code).toBe(`${NAME}/findings-left-out`);
+  }, 120_000);
+
   it('states what the brand says on the right pages: the title, the contents, the print values, the logo rules, the asset text', () => {
     const { ran, outDir } = run(world());
     expect(ran.status, ran.out + ran.err).toBe(0);

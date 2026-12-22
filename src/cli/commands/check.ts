@@ -155,6 +155,16 @@ export function printFailed(result: CheckResult, dir: string = ''): void {
   console.log();
 }
 
+/** Prints what the build plugins found and returns it after the check's findings; throws CheckFailed, with `fix` as its hint, when one is an error. */
+export function reportPluginFindings(data: BlazonData, found: Finding[], cwd: string, fix: string): Finding[] {
+  const result = summarizeFindings(found);
+  printFindings(result, shownDir(cwd));
+  console.log();
+  const findings = [...data.findings, ...found];
+  if (result.errors.length > 0) throw new CheckFailed(`a build plugin reported ${result.errors.length} error(s)`, findings, fix, 'plugin-failed');
+  return findings;
+}
+
 /**
  * Runs before `blazon tokens` and `blazon build`: prints findings and throws if any are errors.
  * Uses the compiled findings, which cover every resolver context and the theme and logo config.

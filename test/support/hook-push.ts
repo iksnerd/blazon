@@ -1,9 +1,10 @@
 import { expect } from 'vitest';
-import { spawnSync } from '../support/spawn';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from '../support/paths';
 import { tempDir } from '../support/project';
+import { git, write } from './hook-git';
+export { git, write };
 
 // Shared by the pre-push*.test.ts files, which are one suite split by topic so that vitest runs them on separate workers.
 // .githooks/pre-push checks the tree being pushed, once, before a commit leaves the machine: typecheck, lint and format, then the
@@ -14,21 +15,6 @@ import { tempDir } from '../support/project';
 
 export const HOOKS = path.join(REPO, '.githooks');
 
-const {
-  BLAZON_HOOK_TEST_ARGS: _outer,
-  BLAZON_HOOK_NO_LOCK: _noLock,
-  BLAZON_HOOK_LOCK_WAIT_SECONDS: _wait,
-  BLAZON_HOOK_LOCK_POLL_SECONDS: _poll,
-  BLAZON_HOOK_LOCK_NOTICE_SECONDS: _notice,
-  BLAZON_HOOK_TEST_SLOTS: _slots,
-  ...inherited
-} = process.env;
-export const git = (cwd: string, args: string[], env: Record<string, string> = {}) =>
-  spawnSync('git', args, {
-    cwd,
-    encoding: 'utf-8',
-    env: { ...inherited, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', ...env },
-  });
 export const counterFile = () => path.join(tempDir('blazon-push-count-'), 'count');
 export const count = (file: string) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf-8').length : 0);
 /** The arguments the suite was started with, one line for each run. */
@@ -56,12 +42,6 @@ export const FILES: Record<string, string> = {
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler' }, include: ['src'] }),
   '.gitignore': 'node_modules\n',
   'src/a.ts': 'export const a: number = 1;\n',
-};
-export const write = (dir: string, files: Record<string, string>) => {
-  for (const [name, text] of Object.entries(files)) {
-    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
-    fs.writeFileSync(path.join(dir, name), text);
-  }
 };
 
 /** A clone with the hooks installed and one commit pushed, and the bare repository it pushes to. */

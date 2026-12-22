@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, AssetMeta, DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { assetRules } from '../../src/viewer/lib/tokens/format';
+import { openViewerAt } from '../support/open-viewer';
 
 // The logo directives draw what a sidecar states (RFC 0001 §10). Each expected number below is worked out
 // by hand from the rules, not read back from the code.
@@ -54,9 +53,7 @@ function open(directive: string, assets: Asset[]) {
   const custom: Record<string, Asset[]> = {};
   for (const a of assets.filter((x) => x.category !== 'logos')) (custom[a.category] ??= []).push(a);
   const brand: BlazonData = { ...data, docs: [...data.docs, doc], assets: { ...data.assets, logos, icons: [], custom, all: assets } };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  return render(<App />);
+  return openViewerAt('#doc/guide', brand);
 }
 
 const q = <T extends Element>(selector: string) => document.querySelector<T>(`main ${selector}`)!;

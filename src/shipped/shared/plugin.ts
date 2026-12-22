@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { BRAND_VERSION } from '../../core/brand/version.js';
 import { boundFindings } from './bound.js';
 
 // What the plugins blazon ships all do the same way: the reason a call cannot be answered, the first checks of a request, and the
@@ -32,9 +33,6 @@ export const findingFor =
   (code: string, severity: Finding['severity'], path: string, message: string): Finding => ({ code: `${name}/${code}`, severity, path, message });
 
 export const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** The version of brand.json this reader understands (RFC 0001 section 12): 2 since the shadcn mapping was removed from `theme`. */
-export const BRAND_VERSION = 2;
 
 /** The brand.json a plugin reads: the object when its format and version are the ones this reader understands, Cannot otherwise (RFC 0001: a reader checks both before it interprets anything). */
 export function requireBrand(raw: unknown): Record<string, unknown> {

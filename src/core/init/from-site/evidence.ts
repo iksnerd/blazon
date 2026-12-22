@@ -1,3 +1,4 @@
+import { cssRules } from '../../css-rules.js';
 import { customProperties } from '../../drift/compare.js';
 import { toHex } from '../shared/hex.js';
 
@@ -26,8 +27,6 @@ export interface Counted {
   uses: Use[];
 }
 
-const COMMENT = /\/\*[\s\S]*?\*\//g;
-const RULE = /([^{}]*)\{([^{}]*)\}/g;
 const DECLARATION = /(--[A-Za-z0-9_-]+|[A-Za-z-]+)\s*:\s*([^;]+?)\s*(?:;|$)/g;
 const COLOR_PROPERTY =
   /^(color|background|background-color|border|border-(?:top|right|bottom|left|block|inline)(?:-color)?|border-color|outline|outline-color|fill|stroke|text-decoration-color|caret-color|accent-color)$/i;
@@ -40,10 +39,9 @@ const DIMENSION = /^(-?(?:\d+\.?\d*|\.\d+))(px|rem|em|%)$|^0$/i;
 /** Every declaration of every rule, with its selector, in the order written. */
 function declarations(sheet: Sheet): Use[] {
   const out: Use[] = [];
-  for (const rule of sheet.css.replace(COMMENT, '').matchAll(RULE)) {
-    // The text before `{` may start with statements such as `@import ...;`: the selector is what follows the last one
-    const selector = rule[1]!.split(';').pop()!.trim().replace(/\s+/g, ' ');
-    for (const d of rule[2]!.matchAll(DECLARATION)) out.push({ source: sheet.source, selector, property: d[1]!.toLowerCase(), value: d[2]!.replace(/!important/i, '').trim() });
+  for (const rule of cssRules(sheet.css)) {
+    const selector = rule.selector.replace(/\s+/g, ' ');
+    for (const d of rule.body.matchAll(DECLARATION)) out.push({ source: sheet.source, selector, property: d[1]!.toLowerCase(), value: d[2]!.replace(/!important/i, '').trim() });
   }
   return out;
 }

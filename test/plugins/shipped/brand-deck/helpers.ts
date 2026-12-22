@@ -1,32 +1,22 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { expect } from 'vitest';
-import { pathToFileURL } from 'node:url';
 import { PDFDocument } from 'pdf-lib';
 import { spawnSync } from '../../../support/spawn';
 import { ROOT_DIR } from '../../support/spec.js';
 import { tempDir } from '../../../support/project';
+import { CHROME } from '../../../support/chrome';
+import { shippedRunner } from '../../../support/shipped-runner';
+export { CHROME };
 
 // blazon.brand-deck, the plugin blazon ships to draw the brand as a PDF deck. Seams: the pure helpers (the request, the text
 // measure, the images, the HTML a slide becomes), and the entry, run as blazon runs it, in a real browser. The plan itself is
 // tested in test/deck/brand-deck-plan/, and the fonts in test/deck/brand-deck-fonts.test.ts.
 
 const ENTRY = path.join(ROOT_DIR, 'src/shipped/brand-deck/main.ts');
-const TSX = pathToFileURL(path.join(ROOT_DIR, 'node_modules/tsx/dist/esm/index.mjs')).href;
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-export const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 export const POPPLER = spawnSync('pdftotext', ['-v'], { encoding: 'utf-8' }).error === undefined;
 
-interface Ran {
-  status: number | null;
-  out: string;
-  err: string;
-}
-export const plugin = (input: string, env: Record<string, string> = {}, args: string[] = []): Ran => {
-  const result = spawnSync(process.execPath, ['--import', TSX, ENTRY, ...args], { input, encoding: 'utf-8', env: { PATH: '/usr/bin:/bin', HOME: os.homedir(), ...env } });
-  return { status: result.status, out: result.stdout, err: result.stderr };
-};
+export const plugin = shippedRunner(ENTRY);
 export const browser = { BLAZON_CHROME: CHROME };
 
 export const LOGO = (fill: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 182 40" width="364" height="80"><rect width="182" height="40" fill="${fill}"/><circle cx="20" cy="20" r="12" fill="#ffffff"/></svg>`;

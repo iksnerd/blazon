@@ -108,6 +108,18 @@ export function answerWith(
   };
 }
 
+/** The largest n from 0 to `max` that fits, by binary search: what fits must not stop fitting as n gets smaller. */
+function largestThatFits(max: number, fits: (n: number) => boolean): number {
+  let low = 0;
+  let high = max;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (fits(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+
 /**
  * Keeps the first `limit` items of the list at `key`, and fewer if the answer would still pass MAX_TEXT, so the rest of the document
  * (`counts` and `passed` of a check) always survives whole. Adds `<key>Total`, `truncated` and, when it cut, a `notice`.
@@ -123,15 +135,7 @@ export function limitItems(document: Record<string, unknown>, key: string, limit
   });
   // answerWith serializes the document with the warnings and brandHasErrors; measure that, so what fits here fits there.
   const fits = (n: number) => JSON.stringify({ ...build(n), warnings, brandHasErrors: true }).length <= MAX_TEXT;
-  // The size grows with n, so the largest n that fits is found by binary search.
-  let low = 0;
-  let high = Math.min(limit, all.length);
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (fits(mid)) low = mid;
-    else high = mid - 1;
-  }
-  return build(low);
+  return build(largestThatFits(Math.min(limit, all.length), fits));
 }
 
 /**
@@ -148,14 +152,7 @@ export function limitText(document: Record<string, unknown>, key: string, what: 
   const build = (n: number) => ({ ...document, [key]: points.slice(0, n).join(''), truncated: true, notice: noticeOf(n) });
   const fits = (n: number) => JSON.stringify({ ...build(n), warnings, brandHasErrors: false }).length <= MAX_TEXT;
   if (JSON.stringify({ ...document, warnings, brandHasErrors: false }).length <= MAX_TEXT) return document;
-  let low = 0;
-  let high = points.length;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (fits(mid)) low = mid;
-    else high = mid - 1;
-  }
-  return build(low);
+  return build(largestThatFits(points.length, fits));
 }
 
 /** One rule of a check answer: how many findings carry its code, at what severity, and the first one as an example. */

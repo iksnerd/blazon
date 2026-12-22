@@ -1,4 +1,5 @@
-import { fail, isObject } from './shared.js';
+import { isObject } from '../../is-object.js';
+import { fail } from './shared.js';
 
 /** CSS's absolute print units in px, at CSS's 96px to the inch. A screen token in one was copied from print. */
 const PRINT_UNIT_PX: Record<string, number> = { pt: 96 / 72, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, Q: 96 / 101.6 };

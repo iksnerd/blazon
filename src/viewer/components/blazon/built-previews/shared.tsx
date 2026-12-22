@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { BlazonData, TokenItem } from '../../../../types/index.js';
+import type { Asset, BlazonData, TokenItem } from '../../../../types/index.js';
+import { pickRepresentation } from '../../../../core/assets/representations.js';
 import { tokensAt } from '@/lib/tokens/token-links';
 import { isPaint } from '../../../../core/docs/directives.js';
 import { tokenTitle } from '@/components/blazon/token-preview';
@@ -10,6 +11,8 @@ import { TokenPath } from '@/components/blazon/token-path';
 export function Missing({ children }: { children: ReactNode }) {
   return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
 }
+
+export const findAsset = (data: BlazonData, id: string | undefined): Asset | undefined => (id === undefined ? undefined : pickRepresentation(data.assets.all, id));
 
 /** The color and gradient tokens the paths name, or a "No token at" line per path that names none. */
 export function paints(data: BlazonData, paths: string[]): (TokenItem | { missing: string })[] {

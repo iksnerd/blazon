@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { splitCodeBlocks } from '../../src/viewer/lib/markup/code-fences';
+import { openViewerAt } from '../support/open-viewer';
 
 let data: BlazonData;
 
@@ -28,9 +27,7 @@ const FENCE = '<pre><code class="language-css">.a &gt; .b { color: var(--brand-p
 function open(html: string) {
   const doc: DocItem = { slug: 'guide', filePath: 'docs/guide.md', title: 'Guide', order: 99, meta: {}, sections: [], markdown: '', html };
   const brand = { ...data, docs: [...data.docs, doc] };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  return render(<App />);
+  return openViewerAt('#doc/guide', brand);
 }
 
 describe('splitCodeBlocks', () => {

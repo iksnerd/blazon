@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { acmeProject } from '../support/acme-reference';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { Asset, AssetMeta, DocItem, BlazonData } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 // The viewer groups logos by the lockups BlazonData holds, so a lockup a brand added shows (RFC 0002 §1).
 
@@ -47,9 +46,7 @@ function open(assets: Asset[], vocabulary: BlazonData['vocabulary']) {
     html: '<h2>Logo</h2><!-- blazon:logo-lockups logos -->',
   };
   const brand: BlazonData = { ...data, vocabulary, docs: [...data.docs, doc], assets: { ...data.assets, logos: assets, icons: [], custom: {}, all: assets } };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
-  window.location.hash = '#doc/guide';
-  return render(<App />);
+  return openViewerAt('#doc/guide', brand);
 }
 
 const groups = () => [...document.querySelectorAll<HTMLElement>('main [data-lockup-group]')].map((g) => g.dataset.lockupGroup);

@@ -2,11 +2,9 @@ import pc from '../../core/colors.js';
 import { loadProject } from '../project.js';
 import { blazonPinFindings } from '../../core/blazon-pin.js';
 import { compileBlazonData, emitTokenOutputs } from '../../core/index.js';
-import { summarizeFindings } from '../../core/checker/index.js';
 import { applyBuildPlugins, applyCheckPlugins } from '../../plugins/roles/integrate.js';
 import { PluginRun } from '../../plugins/roles/roles.js';
-import { shownDir } from '../where.js';
-import { assertTokensPass, CheckFailed, namedPlugins, pluginsOff, printFindings, type PluginOptions } from './check.js';
+import { assertTokensPass, namedPlugins, pluginsOff, reportPluginFindings, type PluginOptions } from './check.js';
 
 /**
  * Writes the token files, then runs the build plugins with no site: a plugin that derives its files from the brand (blazon.platform-tokens,
@@ -30,15 +28,5 @@ export async function runTokens(cwd: string = process.cwd(), options?: PluginOpt
 
   const found = pluginsOff(options) ? [] : await applyBuildPlugins(data, config, cwd, plugins);
   if (found.length === 0) return { findings: data.findings };
-  const result = summarizeFindings(found);
-  printFindings(result, shownDir(cwd));
-  console.log();
-  if (result.errors.length > 0)
-    throw new CheckFailed(
-      `a build plugin reported ${result.errors.length} error(s)`,
-      [...data.findings, ...found],
-      "The token files are written; the plugin's findings above say what to fix.",
-      'plugin-failed',
-    );
-  return { findings: [...data.findings, ...found] };
+  return { findings: reportPluginFindings(data, found, cwd, "The token files are written; the plugin's findings above say what to fix.") };
 }

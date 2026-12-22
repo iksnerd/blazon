@@ -2,26 +2,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Browser } from 'playwright-core';
-import { closeBrowser, launchBrowser } from '../../support/chrome';
+import { CHROME, closeBrowser, launchBrowser } from '../../support/chrome';
 import { loadConfig } from '../../../src/core/config/index.js';
 import { buildSite } from '../../../src/builder/site-builder.js';
 import { serve } from '../../../src/shipped/print-book/site.js';
 import { tempDir } from '../../support/project';
 import { starterProject } from '../../support/init-project';
+import { SLIDE } from '../../support/print-slide';
 
 // The logo contrast grid, printed in a real browser: eight background tokens, two configured logos and four more that
 // declare an ink, so a tile has six rows. A slide is drawn smaller and wider when its content is too tall, and the
 // wider content reflows into a different number of grid rows than the one that was measured; the second row of tiles
 // was cut off at the foot of the slide. The jsdom tests cannot see it (they measure every block as 0px high).
 
-const MAC_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const CHROME = process.env.BLAZON_CHROME || (fs.existsSync(MAC_CHROME) ? MAC_CHROME : '');
 if (!CHROME) {
   if (process.env.BLAZON_REQUIRE_CHROME) throw new Error('BLAZON_REQUIRE_CHROME is set, and there is no Chrome to print with');
   console.warn('print-book logo contrast test: skipped, no Chrome to print with (set BLAZON_CHROME)');
 }
 
-const SLIDE = { width: 1280, height: 720 };
 const svg = (fill: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40" width="100" height="40"><rect width="100" height="40" fill="${fill}"/></svg>`;
 const GROUNDS = ['#ffffff', '#f4f6fb', '#dbe4ff', '#0b1f3a', '#0a1830', '#050c1a', '#3f73f8', '#e91e8c'];
 

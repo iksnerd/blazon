@@ -5,9 +5,9 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
 import { directiveFindings } from '../../src/core/docs/directives.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { DocItem, BlazonData, IconSet } from '../../src/types/index.js';
 import { App } from '../../src/viewer/App';
+import { setViewerHead, viewerHtml } from '../support/open-viewer';
 
 const lucide: IconSet = {
   name: 'lucide',
@@ -35,7 +35,7 @@ afterEach(() => {
 function openWith(directive: string, base?: string) {
   const doc: DocItem = { slug: 'guide', filePath: 'docs/guide.md', title: 'Guide', order: 99, meta: {}, sections: [], markdown: '', html: `<h2>Icons</h2>${directive}` };
   const brand: BlazonData = { ...data, docs: [...data.docs, doc], iconSets: [lucide] };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', brand), 'text/html').head.innerHTML;
+  setViewerHead(viewerHtml(brand));
   if (base) document.head.insertAdjacentHTML('afterbegin', `<base href="${base}">`);
   window.location.hash = '#doc/guide';
   return render(<App />);

@@ -1,3 +1,4 @@
+import { isObject } from '../../is-object.js';
 import path from 'node:path';
 
 /** DTCG Resolver Module 2025.10 (https://www.designtokens.org/TR/2025.10/resolver/). */
@@ -24,10 +25,6 @@ export interface Resolver {
 }
 
 export class ResolverError extends Error {}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function fail(message: string): never {
   throw new ResolverError(message);

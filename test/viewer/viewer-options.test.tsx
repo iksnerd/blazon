@@ -4,14 +4,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { acmeProject } from '../support/acme-reference';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import type { BlazonData, ViewerConfig } from '../../src/types/index.js';
-import { App } from '../../src/viewer/App';
 import { TokenName } from '../../src/viewer/components/blazon/token-name';
 import { TooltipProvider } from '../../src/viewer/components/ui/tooltip';
 import { applyMotion, prefersReducedMotion } from '../../src/viewer/lib/theme/motion';
 import { ViewerOptionsContext } from '../../src/viewer/lib/viewer-options';
 import { DEFAULT_VIEWER_OPTIONS } from '../../src/core/config/defaults.js';
+import { openViewerAt } from '../support/open-viewer';
 
 // The `viewer` block of blazon.json as the viewer reads it from BlazonData.viewer.
 
@@ -32,9 +31,7 @@ afterEach(() => {
 
 function openViewer(hash: string, viewer: ViewerConfig = {}) {
   const withViewer = { ...data, viewer: { ...DEFAULT_VIEWER_OPTIONS, ...viewer } };
-  document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', withViewer), 'text/html').head.innerHTML;
-  window.location.hash = hash;
-  return render(<App />);
+  return openViewerAt(hash, withViewer);
 }
 
 const main = () => within(screen.getByRole('main'));
@@ -94,9 +91,7 @@ describe('viewer.sidebar', () => {
 
   it('an old data file with no viewer block keeps the defaults', () => {
     const { viewer: _viewer, ...old } = data;
-    document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', old as BlazonData), 'text/html').head.innerHTML;
-    window.location.hash = '#tokens/all';
-    render(<App />);
+    openViewerAt('#tokens/all', old as BlazonData);
     expect(sidebar().getAttribute('data-state')).toBe('expanded');
     expect(main().getAllByRole('row')).toHaveLength(Math.min(25, data.tokens.items.length) + 1);
   });

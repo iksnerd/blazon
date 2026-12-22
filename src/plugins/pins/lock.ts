@@ -1,3 +1,4 @@
+import { isObject } from '../../core/is-object.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Finding } from '../../types/index.js';
@@ -33,7 +34,6 @@ const FIELDS = ['kind', 'path', 'entry', 'digest', 'files', 'source'];
 const DIGEST = { file: /^sha256:[0-9a-f]{64}$/, tree: /^t1:[0-9a-f]{64}$/ };
 const DIGEST_WRITTEN = { file: 'sha256:<64 hex digits>', tree: 't1:<64 hex digits>' };
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const empty = (): Lock => ({ v: 1, plugins: {} });
 const lockFinding = (message: string, label = LOCK_FILE): Finding => (finding('plugin-lock-invalid', { path: label, message }));
 

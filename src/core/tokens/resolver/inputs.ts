@@ -1,8 +1,7 @@
+import { isObject } from '../../is-object.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { stripBom } from '../key-lines.js';
-
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The file references in a list of sources: `$ref` strings that are not `#...` pointers to a set. */
 function refsIn(sources: unknown): string[] {

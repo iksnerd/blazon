@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, renderHook, screen } from '@testing-library/react';
 import { acmeProject } from '../support/acme-reference';
 import { loadConfig } from '../../src/core/config/index.js';
 import { compileBlazonData } from '../../src/core/index.js';
-import { injectBlazonData } from '../../src/server/data-script.js';
 import { useSelectedContexts } from '../../src/viewer/lib/theme/contexts';
-import { App } from '../../src/viewer/App';
+import { openViewerAt } from '../support/open-viewer';
 
 const renders: string[] = [];
 vi.mock('../../src/viewer/pages/tokens', async (original) => ({
@@ -27,9 +26,7 @@ describe('viewer state that is derived, not synced', () => {
   it('never renders a search page on a page other than the one the search was typed on', async () => {
     const root = acmeProject();
     const data = await compileBlazonData(await loadConfig(root), root);
-    document.head.innerHTML = new DOMParser().parseFromString(injectBlazonData('<html><head></head><body></body></html>', data), 'text/html').head.innerHTML;
-    window.location.hash = '#tokens/colors';
-    render(<App />);
+    openViewerAt('#tokens/colors', data);
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'brand' } });
     // Typing alone only suggests; Enter opens the results
     expect(renders).toEqual([]);
