@@ -6,6 +6,16 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.25.1 (2026-12-23)
+
+### Changed
+
+- A color card on a guideline page shows its value under its name, and two roles with the same name on one grid name their group (`Text / Inverse`, `Surface / Inverse`).
+
+### Fixed
+
+- `blazon.favicons` lists the SVG assets or color tokens it knows when an option names one the brand does not have, and the manual's example config now works on a new `blazon init` project.
+
 ## 0.25.0 (2026-12-23)
 
 ### Added
