@@ -212,7 +212,19 @@ function mcp(value: unknown): { kept: McpSettings | undefined; mistakes: Mistake
   return { kept, mistakes };
 }
 
-const VIEWER_FIELDS = ['sidebar', 'tokensPageSize', 'searchNavigate', 'colorDots', 'motion', 'breadcrumb', 'linkStyle', 'searchPlaceholder', 'technicalMarks', 'overview'];
+const VIEWER_FIELDS = [
+  'sidebar',
+  'tokensPageSize',
+  'searchNavigate',
+  'colorDots',
+  'motion',
+  'breadcrumb',
+  'linkStyle',
+  'searchPlaceholder',
+  'technicalMarks',
+  'overview',
+  'hiddenPickers',
+];
 export const SEARCH_PLACEHOLDER_MAX = 40;
 
 /** The valid fields of `viewer`, and one mistake for each that is not: a wrong field is left out, so the viewer keeps its default for it. */
@@ -253,6 +265,9 @@ function viewer(value: unknown): { kept: ViewerConfig; mistakes: Mistake[] } {
     } else if (field === 'overview') {
       if (typeof entry === 'boolean') kept.overview = entry;
       else wrong(field, 'must be true or false');
+    } else if (field === 'hiddenPickers') {
+      if (Array.isArray(entry) && entry.every(isText)) kept.hiddenPickers = [...entry];
+      else wrong(field, 'must be a list of modifier names of the resolver');
     } else {
       wrong(field, `is not a known field; known: ${VIEWER_FIELDS.join(', ')}`);
     }

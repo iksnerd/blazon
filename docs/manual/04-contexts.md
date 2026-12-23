@@ -70,7 +70,7 @@ blazon list color --context locale=ja --json
 | `theme.css` | The default context under `cssSelector`, then one block per other context, holding only the tokens it changes |
 | `tokens.ts` | `tokens` for the default context, and `contexts.<modifier>.<name>` for the overrides, each a flat map of token path to value |
 | `tokens.<modifier>.<context>.json` | A complete DTCG file for that context |
-| The brand book | A picker per modifier in the top bar, and in the menu on a phone: tabs for a modifier with two to four contexts, a select for more. The modifier's `description` is its tooltip. A `theme` modifier with a `light` and a `dark` context has none: the light and dark switch picks it ([theme roles](07-theme-and-config.md#theme-roles)) |
+| The brand book | A picker per modifier in the top bar, and in the menu on a phone: tabs for a modifier with two to four contexts, a select for more. The modifier's `description` is its tooltip. A `theme` modifier with a `light` and a `dark` context has none: the light and dark switch picks it ([theme roles](07-theme-and-config.md#theme-roles)). [`viewer.hiddenPickers`](07-theme-and-config.md#every-option) leaves a modifier's picker out |
 
 The selector of each context block comes from `contextSelectors` in `blazon.json` ([every option](07-theme-and-config.md#every-option)): a selector per modifier, with `{context}` as the placeholder. The defaults are `:lang({context})` for a modifier named `locale`, and `[data-<modifier>="{context}"]` for any other. A `theme` modifier with a `dark` context therefore writes `[data-theme="dark"] { ... }`.
 

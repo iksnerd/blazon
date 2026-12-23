@@ -24,6 +24,7 @@ describe('BlazonData.viewer', () => {
       searchPlaceholder: 'Search tokens and pages',
       technicalMarks: false,
       overview: true,
+      hiddenPickers: [],
     });
     expect(DEFAULT_VIEWER_OPTIONS.tokensPageSize).toBe(25);
   });
@@ -65,19 +66,19 @@ describe('a viewer block that is wrong', () => {
       'a block that is not an object',
       'rail',
       'viewer',
-      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
+      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview, hiddenPickers',
     ],
     [
       'a list',
       [],
       'viewer',
-      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
+      'viewer must be an object; known fields: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview, hiddenPickers',
     ],
     [
       'an unknown field',
       { sidebars: 'rail' },
       'viewer.sidebars',
-      'viewer.sidebars is not a known field; known: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview',
+      'viewer.sidebars is not a known field; known: sidebar, tokensPageSize, searchNavigate, colorDots, motion, breadcrumb, linkStyle, searchPlaceholder, technicalMarks, overview, hiddenPickers',
     ],
     ['sidebar "closed"', { sidebar: 'closed' }, 'viewer.sidebar', 'viewer.sidebar must be "open", "rail" or false'],
     ['sidebar true', { sidebar: true }, 'viewer.sidebar', 'viewer.sidebar must be "open", "rail" or false'],
@@ -101,5 +102,15 @@ describe('a viewer block that is wrong', () => {
   it('leaves the bad field out and keeps the good ones', async () => {
     const data = await compile({ tokensPageSize: -1, colorDots: false });
     expect(data.viewer).toEqual({ ...DEFAULT_VIEWER_OPTIONS, colorDots: false });
+  });
+});
+
+describe('viewer.hiddenPickers', () => {
+  it('reports a name the resolver does not have', async () => {
+    expect((await invalid({ hiddenPickers: ['surfce'] })).map((f) => f.path)).toEqual(['viewer.hiddenPickers[0]']);
+  });
+
+  it('refuses a value that is not a list of names', async () => {
+    expect((await invalid({ hiddenPickers: 'surface' })).map((f) => f.path)).toEqual(['viewer.hiddenPickers']);
   });
 });

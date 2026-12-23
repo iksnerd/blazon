@@ -237,7 +237,8 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
     "linkStyle": "text",
     "searchPlaceholder": "Search the brand",
     "technicalMarks": true,
-    "overview": true
+    "overview": true,
+    "hiddenPickers": []
   }
 }
 ```
@@ -254,6 +255,7 @@ The message lists every mistake at once. Blazon does not carry on with defaults:
 | `searchPlaceholder` | text of 1 to 40 characters | `"Search tokens and pages"` | The words in the search box while it is empty |
 | `technicalMarks` | `true`, `false` | `false` | The drafting-table details of the starter's look: ruler ticks along the foot of a page's opener, `03 / 07` counters, numbers on sections and sidebar groups, and uppercase monospace labels. Screen only. `blazon init` sets it in the starter; delete it for a plain book |
 | `overview` | `true`, `false` | `true` | Whether the book opens on [the overview](#the-overview). `false` removes it, and the book opens on its first page. Screen only |
+| `hiddenPickers` | list of resolver modifier names | `[]` | Modifiers the book draws no picker for, in the top bar or in the menu on a phone. The reader always sees their [default context](04-contexts.md); the contexts are still compiled, checked and written to the CSS. A page or asset scoped to another context of a hidden modifier cannot be reached in the web book. A name the resolver does not have is `config-invalid` |
 
 ### The overview
 
