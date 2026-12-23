@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { BlazonData } from '../../../types/index.js';
 import { contextGroups, contextItems } from '../../../core/tokens/contexts.js';
 import { contextTheme, modeModifier } from '../../../core/theme-variables';
@@ -39,7 +39,11 @@ export function useSelectedContexts(data: BlazonData): [SelectedContexts, (modif
     });
   };
 
-  return [selected, select];
+  // A modifier with no picker shows its default: a choice saved before it was hidden could not be changed back
+  const hidden = data.viewer?.hiddenPickers;
+  const shown = useMemo(() => Object.fromEntries(Object.entries(selected).filter(([modifier]) => !hidden?.includes(modifier))), [selected, hidden]);
+
+  return [shown, select];
 }
 
 /** The chosen contexts with the mode's context in place of any chosen for the mode's modifier. */

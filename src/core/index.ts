@@ -95,6 +95,15 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
   const missingResolver: Finding[] =
     config.resolver && !resolverExists ? [finding('resolver-invalid', { path: config.resolver, message: `resolver ${config.resolver} does not exist` })] : [];
 
+  // A hidden picker that names no modifier hides nothing, so it is a typo to say so
+  const modifierNames = (resolvedTokens.modifiers ?? []).map((m) => m.name);
+  const viewerProblems: Finding[] = (config.viewer?.hiddenPickers ?? []).flatMap((name, index) => {
+    if (modifierNames.includes(name)) return [];
+    const known = modifierNames.map((n) => `"${n}"`).join(', ') || 'none: the brand has no resolver modifiers';
+    const message = `viewer.hiddenPickers[${index}] names "${name}", which is not a modifier of the resolver. The modifiers are ${known}`;
+    return [finding('config-invalid', { path: `viewer.hiddenPickers[${index}]`, message })];
+  });
+
   // 2. Docs
   const { vocabulary, sections } = resolveVocabulary(config);
   const validSections = sections.map((section) => section.id);
@@ -208,6 +217,7 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
         ...contextFindings(resolvedTokens, compiled, vocabulary, [...CONFIGURED_LOGO_VARIANTS, ...assets.logos.map((a) => a.id)], resolverFile),
         ...missingResolver,
         ...docProblems,
+        ...viewerProblems,
         ...starterFileFindings(cwd, { docs: config.docsDir, tokens: config.tokensDir, assets: config.assetsDir }),
         ...starterLogoFindings(cwd, logoFiles(config)),
         ...localProblems,

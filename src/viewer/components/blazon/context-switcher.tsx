@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { useViewerOptions } from '@/lib/viewer-options';
 
 /** A modifier with more contexts than this (a locale, say) is a select: a row of tabs would not fit the bar. */
 const MAX_TABS = 4;
@@ -35,7 +36,8 @@ export function ContextSwitcher({
   className?: string;
 }) {
   const ids = useId();
-  const modifiers = (data.tokens.modifiers ?? []).filter((m) => m.name !== exclude);
+  const { hiddenPickers } = useViewerOptions();
+  const modifiers = (data.tokens.modifiers ?? []).filter((m) => m.name !== exclude && !hiddenPickers.includes(m.name));
   if (modifiers.length === 0) return null;
   return (
     <div className={cn('flex items-center gap-2', className)}>

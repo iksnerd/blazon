@@ -98,6 +98,8 @@ export interface ViewerConfig {
   technicalMarks?: boolean;
   /** Whether the book opens on the overview, a one-screen contact sheet of the brand. `false` opens it on its first page */
   overview?: boolean;
+  /** Resolver modifiers the book draws no picker for; the reader always sees their default context. Their contexts are still compiled and checked */
+  hiddenPickers?: string[];
 }
 
 /** `viewer` with every default filled in: what `BlazonData.viewer` holds */
