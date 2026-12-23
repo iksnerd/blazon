@@ -373,7 +373,7 @@ describe('color chips in the viewer', () => {
     expect(screen.getByRole('main').textContent).toContain('Light Gray #E9EBED.');
   });
 
-  it('show a color or gradient card as a swatch and a name, with the value in the tooltip and as text for a screen reader', () => {
+  it('show a color card as a swatch, its name and its value, and keep the path for a screen reader', () => {
     const doc: DocItem = {
       slug: 'guide',
       filePath: 'docs/guide.md',
@@ -387,11 +387,12 @@ describe('color chips in the viewer', () => {
     open('#doc/guide', { ...data, docs: [...data.docs, doc] });
     const card = (tokenPath: string) => document.querySelector<HTMLElement>(`main button[data-token="${tokenPath}"]`)!;
     const indigo = card('color.primary.indigo');
-    // No boxed value in the card: the square, the name, and the value only as hidden text
+    // No boxed value in the card: the square, the name, and the value as a plain line
     expect(badges(indigo)).toEqual([]);
     expect(chips(indigo)).toEqual([]);
     expect((indigo.querySelector('[data-swatch]') as HTMLElement).style.background).toBe(normalized('background', '#5B4FE0'));
-    expect([...indigo.querySelectorAll('.sr-only')].map((el) => el.textContent)).toEqual(['color.primary.indigo', '#5B4FE0']);
+    expect([...indigo.querySelectorAll('.sr-only')].map((el) => el.textContent)).toEqual(['color.primary.indigo']);
+    expect(indigo.querySelector('[data-value]')!.textContent).toBe('#5B4FE0');
     const gradient = card('gradient.indigoBlue');
     expect(badges(gradient)).toEqual([]);
     expect((gradient.querySelector('[data-swatch]') as HTMLElement).style.background).toMatch(/linear-gradient/);
