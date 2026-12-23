@@ -100,6 +100,11 @@ describe('the favicons plugin: what the options and the brand say', () => {
     planFails({ symbol: 'logos/none' }, 'symbol names the asset logos/none, and the brand has none with that id');
   });
 
+  it('lists the ids it would have taken when the symbol or a color is not one of the brand', () => {
+    planFails({ symbol: 'logos/none' }, 'the brand has none with that id (SVG assets: logos/mark)');
+    planFails({ ground: 'brand.nope' }, /neither a color token of the brand nor a CSS color \(color tokens include .*brand\.navy/);
+  });
+
   it.each([
     ['an unknown option', { colour: 'x' }, 'unknown option "colour"; known: symbol, ground'],
     ['a share of 0', { share: { app: 0 } }, 'share.app must be a number above 0 and up to 1'],

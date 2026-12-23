@@ -62,7 +62,9 @@ export function colorOf(spec: string, brand: Record<string, unknown>, what: stri
   try {
     color = new Color(text);
   } catch {
-    throw new OptionError(`${what} is ${JSON.stringify(spec)}${origin ? ` (${origin})` : ''}, which is neither a color token of the brand nor a CSS color`);
+    const known = tokens.filter((item) => item.type === 'color').map((item) => String(item.path));
+    const hint = known.length ? ` (color tokens include ${known.slice(0, 8).join(', ')})` : '';
+    throw new OptionError(`${what} is ${JSON.stringify(spec)}${origin ? ` (${origin})` : ''}, which is neither a color token of the brand nor a CSS color${hint}`);
   }
   if ((color.alpha ?? 1) < 1) throw new OptionError(`${what} is see-through; an icon ground and a symbol color must be solid`);
   const [r, g, b] = color.to('srgb').coords.map((channel) => Math.round(Math.min(1, Math.max(0, channel ?? 0)) * 255));
@@ -103,7 +105,10 @@ export function planFor(request: Request): Plan {
   const marks = assets.filter((asset) => isObject(asset.meta) && asset.meta.lockup === 'mark' && asset.format === 'svg');
   const symbol = named ? (pickRepresentation(records, named, { formats: ['svg'] }) ?? pickRepresentation(records, named)) : marks.length === 1 ? marks[0] : undefined;
   if (!symbol) {
-    if (named) throw new OptionError(`symbol names the asset ${named}, and the brand has none with that id`);
+    if (named) {
+      const svgs = [...new Set(records.filter((asset) => asset.format === 'svg').map((asset) => asset.id))];
+      throw new OptionError(`symbol names the asset ${named}, and the brand has none with that id${svgs.length ? ` (SVG assets: ${svgs.join(', ')})` : ''}`);
+    }
     throw new Cannot(
       `no symbol to draw from: name an SVG asset in the option symbol (such as "logos/mark"), or give exactly one SVG asset the sidecar lockup "mark" (${marks.length} have it)`,
     );

@@ -210,13 +210,15 @@ Wrong options are findings, and the rest is still written. A broken request is e
 ```json
 {
   "plugins": [
-    {
-      "name": "blazon.favicons",
-      "env": ["BLAZON_CHROME", "HOME", "TMPDIR"],
-      "options": { "symbol": "logos/mark", "ground": "brand.primary", "ink": "#FFFFFF" }
-    }
+    { "name": "blazon.favicons", "env": ["BLAZON_CHROME", "HOME", "TMPDIR"] }
   ]
 }
+```
+
+With no options it draws from the one SVG asset marked as the symbol, on the theme's accent. That is enough for a new `blazon init` project. To choose them, name your brand's own asset id and color tokens. In a new project they are:
+
+```json
+{ "symbol": "logos/placeholder-mark", "ground": "color.signal.primary", "ink": "#FFFFFF" }
 ```
 
 The symbol is an SVG asset of the brand. It is the one SVG asset whose [sidecar](06-assets-and-icons.md#sidecars) says `"lockup": "mark"`, or the asset `symbol` names. It is drawn in one color: the plugin takes the fills off its shapes, so give it a single-color drawing of paths and shapes. Strokes are not recolored: a shape with a `stroke` keeps that color, so draw the symbol with fills. A file with a script, a style, an embedded image, a link or an event handler is refused, not rendered.
@@ -273,7 +275,7 @@ In the wrong order the book prints without the chapter, and `blazon.print-book` 
 
 The same brand gives the same bytes. **Supplied files.** When the project already has a file, name the asset category that holds it in `supplied` and give the asset the name of the file without its extension: `favicon.svg`, `apple-touch-icon.png` (180 x 180), `icon-192.png`, `icon-512.png` or `app-icon-1024.png` (1024 x 1024). Each one is copied in place of the file the plugin would draw, and an `info` finding `blazon.favicons/supplied` says so. A supplied file of the wrong format or size stops the build with the reason. An `.ico` cannot be supplied, because blazon does not catalog it: the ICO is always drawn.
 
-**Findings.** The plugin warns, and never fails the check or the build on its own. A wrong option (an unknown key, a color that is not a token or a CSS color, a symbol the brand does not have) is the error `blazon.favicons/option-invalid` with the path `options`: nothing is drawn and the build goes on. The safe-zone findings are measured from the pixels of the drawn layer, so they come from the build and not from `blazon check`. A supplied icon is not measured: they judge the layer the plugin draws from the symbol.
+**Findings.** What the plugin judges about the symbol is a warning. A wrong option (an unknown key, a color that is not a token or a CSS color, a symbol the brand does not have) is the error `blazon.favicons/option-invalid` with the path `options`: nothing is drawn, the build goes on, and `blazon check` fails. The safe-zone findings are measured from the pixels of the drawn layer, so they come from the build and not from `blazon check`. A supplied icon is not measured: they judge the layer the plugin draws from the symbol.
 
 | Code | Means |
 |---|---|
