@@ -18,6 +18,8 @@ Brand guidelines usually live in a PDF or a slide deck, and developers copy the 
 
 Node 24 or later; macOS and Linux. Windows and WSL are untried. Install blazon in the folder that holds your brand, then run it. Install first: the npm package named `blazon` is an unrelated project (a type checker), so `npx blazon` without the install runs that one.
 
+Use a folder that only you can write to, not one under `/tmp`: blazon won't run its plugins from a shared folder, and the starter brand uses two, so `blazon check` fails there.
+
 ```bash
 npm install @iksnerd/blazon
 npx blazon init my-brand
