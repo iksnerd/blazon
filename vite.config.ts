@@ -50,6 +50,7 @@ export default defineConfig({
         '@clack/prompts',
         'marked',
         'gray-matter',
+        'playwright-core',
       ],
       output: {
         entryFileNames: '[name].js',

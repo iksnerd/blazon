@@ -1225,6 +1225,7 @@ describe('blazon:section', () => {
     const block = document.querySelector<HTMLElement>('main [data-section-asset="photography/lifestyle"]')!;
     expect(within(block).getAllByText('People at work')).toHaveLength(1);
     expect(block.querySelector('figcaption')!.textContent).toBe('Full size');
+    expect(within(block).getByRole('link', { name: 'Full size' }).getAttribute('target')).toBe('_blank');
     expect(within(block).getByAltText('People at work')).toBeTruthy();
   });
 

@@ -80,6 +80,11 @@ export const CASES: Partial<Record<CheckCode, Case>> = {
     fail: { files: tokens(), config: { assets: { ghost: { local: 'Run the export script.' } } } },
     near: { files: { ...tokens(), 'assets/ghost/a.svg': SVG }, config: { assets: { ghost: { local: 'Run the export script.' } } } },
   },
+  // A GIF header is all the scanner reads, and these widths (2401, 2400) are plain ASCII bytes
+  'asset-oversized': {
+    fail: { files: { ...tokens(), 'assets/photos/wide.gif': 'GIF89a\x61\x09\x0a\x00\x00\x00\x00' } },
+    near: { files: { ...tokens(), 'assets/photos/wide.gif': 'GIF89a\x60\x09\x0a\x00\x00\x00\x00' } },
+  },
   'asset-rule-violated': {
     fail: { files: { ...tokens(), ...logoAsset }, config: { assets: { logos: { rules: { formats: ['png'] } } } } },
     near: { files: { ...tokens(), ...logoAsset }, config: { assets: { logos: { rules: { formats: ['svg'] } } } } },

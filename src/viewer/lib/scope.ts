@@ -1,6 +1,7 @@
 import type { Asset, BlazonData } from '../../types/index.js';
 import { inScope } from '../../core/context-scope.js';
 import { pickRepresentation } from '../../core/assets/representations.js';
+import { isRatioArg } from '../../core/docs/figure-args.js';
 import type { DirectiveName } from '../../core/docs/directives.js';
 import { contextFor, type SelectedContexts } from '@/lib/theme/contexts';
 
@@ -77,11 +78,12 @@ export function scopedArgs(data: ScopedData, directive: DirectiveName, args: str
   const hidden = data.hiddenAssets;
   if (!hidden?.size) return args;
   if (!FOLDER_DIRECTIVES.has(directive)) return args.some((arg) => hidden.has(arg)) ? undefined : args;
-  const [folder, ...names] = args;
+  const [folder, ...after] = args;
+  const names = after.filter((arg) => !isRatioArg(arg));
   const inFolder = data.assets.all.filter((a) => a.category === folder);
   if (inFolder.length > 0 && inFolder.every((a) => hidden.has(a.id))) return undefined;
   // `icons` takes token paths after its folder, not names
   if (directive === 'icons' || names.length === 0) return args;
   const shown = names.filter((name) => !hidden.has(`${folder}/${name}`));
-  return shown.length > 0 ? [folder!, ...shown] : undefined;
+  return shown.length > 0 ? [folder!, ...shown, ...after.filter(isRatioArg)] : undefined;
 }

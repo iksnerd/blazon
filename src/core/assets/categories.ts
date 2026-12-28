@@ -5,6 +5,8 @@ import { isSource, isStringList, listMessage, SOURCE_MESSAGE } from './fields.js
 import { isObject } from '../is-object.js';
 import { humanize } from '../names.js';
 import { artworkSize } from './measure.js';
+import { MAX_IMAGE_BYTES, MAX_IMAGE_SIDE } from './limits.js';
+import { fileNameOf } from './representations.js';
 import { finding } from '../checker/catalogue.js';
 import { compareText } from '../order.js';
 import { inProjectOrApproved, notApprovedMessage } from '../confine.js';
@@ -208,6 +210,19 @@ export function unusedFindings(catalog: AssetCatalog, configs: Record<string, As
 /** A raster image's pixel size; undefined for a vector file or when the file's header did not say. */
 function pixelSize(asset: Asset): { width: number; height: number } | undefined {
   return asset.format !== 'svg' && typeof asset.width === 'number' && typeof asset.height === 'number' ? { width: asset.width, height: asset.height } : undefined;
+}
+
+/** Raster files heavier than a brand book page needs, in every category: a note that gates nothing, so experimental and reference ones count too. */
+export function oversizedFindings(assets: readonly Asset[]): Finding[] {
+  return assets.flatMap((asset) => {
+    if (asset.format === 'svg') return [];
+    const pixels = pixelSize(asset);
+    if (asset.bytes <= MAX_IMAGE_BYTES && !(pixels && Math.max(pixels.width, pixels.height) > MAX_IMAGE_SIDE)) return [];
+    const found = [pixels && `${pixels.width}×${pixels.height}px`, `${Math.ceil(asset.bytes / 1024)} KiB`].filter(Boolean).join(' and ');
+    const limit = `at most ${MAX_IMAGE_SIDE}px on its longest side and ${MAX_IMAGE_BYTES / 1024} KiB`;
+    const message = `${asset.id} (${fileNameOf(asset)}) is ${found}; a raster image should be ${limit}. Shrink the file (\`blazon add\` does that when adding)`;
+    return [finding('asset-oversized', { path: asset.id, message })];
+  });
 }
 
 /**

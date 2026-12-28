@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   'conflicting-options',
   'empty-value',
   'error',
+  'file-exists',
   'invalid-option-value',
   'invalid-port',
   'missing-argument',

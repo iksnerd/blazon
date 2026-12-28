@@ -4,6 +4,7 @@
 #   - test/support/browser-setup.ts holds a Chrome slot for the whole of each, so few run at once (test/support/chrome-limits.ts)
 # One glob per line (a path from the repository root, `*` within a folder), `#` starts a comment. test/support/browser-tests.test.ts fails
 # when a test file that starts Chrome is not matched here, and when a line matches no file.
+test/build/cli-add-chrome.test.ts
 test/deck/brand-deck-examples.test.ts
 test/plugins/shipped/brand-deck/chrome*.test.ts
 test/plugins/shipped/favicons.test.ts

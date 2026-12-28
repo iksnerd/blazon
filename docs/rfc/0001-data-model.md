@@ -245,6 +245,7 @@ A new command, which also runs at the start of `blazon build`:
 | `asset-id-duplicate` | error | Two files in different folders have the same asset id. |
 | `asset-local-missing` | info | A category kept out of git has no images on this machine. |
 | `asset-misuse-unknown` | error | A logo misuse kind, in a sidecar or in a blazon:logo-misuse directive, is not one blazon draws. |
+| `asset-oversized` | info | A raster image is larger than a brand book page needs. |
 | `asset-review-missing` | warning | A generated asset has no review yet. |
 | `asset-rule-violated` | error | An asset breaks the rules of its category. |
 | `asset-sidecar-invalid` | error | An asset sidecar is not valid JSON or holds a field blazon does not know. |
@@ -323,6 +324,7 @@ What each code means:
 - `asset-config-unused`: An `assets` key names a category with no assets, usually a typo of the folder name
 - `asset-id-duplicate`: Two files from different folders have one asset id
 - `asset-local-missing`: A local category (section 11) has no image in this checkout; the findings that follow from it are not reported
+- `asset-oversized`: A raster image is over 2400 pixels on its longest side or over 1 MiB, in any category; an SVG is not judged
 - `asset-rule-violated`: A file breaks the `rules` of its category: format, pixel size or aspect ratio
 - `asset-sidecar-invalid`: A sidecar is not valid JSON, has an unknown or malformed field, or leaves the assets folder (section 7)
 - `asset-sidecar-orphaned`: A sidecar has no image of its name beside it

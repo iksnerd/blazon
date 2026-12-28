@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { cac } from 'cac';
 import { runTokens } from './commands/tokens.js';
+import { runAdd } from './commands/add.js';
 import { runInit } from './commands/init.js';
 import { runCheck } from './commands/check.js';
 import { runPlugin } from './commands/plugin.js';
@@ -55,7 +56,7 @@ const jsonCommandOf = (argv: string[]): string | undefined => {
   const [first, second] = argv.slice(2).filter((arg, i, all) => !arg.startsWith('-') && all[i - 1] !== '--cwd' && all[i - 1] !== '--allow-dir');
   if (!argv.includes('--json') || first === undefined) return undefined;
   if (first === 'plugin') return second === 'check' ? 'plugin check' : undefined;
-  return ['check', 'build', 'tokens', 'init', 'drift', 'approvals', 'pin', 'explain', 'doctor', ...JSON_COMMANDS, 'mcp'].includes(first) ? first : undefined;
+  return ['add', 'check', 'build', 'tokens', 'init', 'drift', 'approvals', 'pin', 'explain', 'doctor', ...JSON_COMMANDS, 'mcp'].includes(first) ? first : undefined;
 };
 
 /** `blazon help` and `blazon help <command>` are `--help` and `<command> --help`: the first thing a person types after a tool they do not know. */
@@ -155,6 +156,21 @@ export async function runCli(rawArgv: string[] = process.argv): Promise<void> {
     });
 
   registerOperations(cli, debug);
+
+  cli
+    .command(
+      'add <...images-and-category>',
+      'Add images to an asset category, the last argument: copies each one, shrinks a large raster image and writes a sidecar marked needs-review',
+    )
+    .option('--dir <brand>', 'With `add`: the brand folder (default: the current folder); the image paths stay relative to where you are')
+    .option('--json', 'Print what was added as JSON on standard output')
+    .action(async (words: string[], options?: { dir?: string; json?: boolean }) => {
+      try {
+        process.exitCode = await runAdd(words, options);
+      } catch (err) {
+        failed('add', err, debug);
+      }
+    });
 
   cli
     .command('mcp', 'Set up blazon-mcp, the MCP server for coding agents: --print-config prints what registers it in a client, --check tests that it works; neither writes a file')

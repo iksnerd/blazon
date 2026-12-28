@@ -10,6 +10,23 @@ The brand book has an assets page for each category. For SVG it offers Copy SVG,
 
 Show assets in a page with [`blazon:assets`](05-pages.md#directives).
 
+## Adding images
+
+`blazon add` copies images into a category. The last argument is the category; every argument before it is an image.
+
+```bash
+blazon add ~/Downloads/Team\ Photo.jpg office.png photography
+blazon add partner.svg logos --dir acme-brand
+```
+
+It works on the brand in the current folder, or the one `--dir` names, and then the image paths stay relative to where you are. Each file goes into `assets/<category>/`, or into the category's [own folder](#an-extra-folder) when it has a `dir`, under a lowercase hyphenated name: `Team Photo.jpg` becomes `team-photo.jpg`. It never overwrites a file. When a name is taken, or anything else is wrong with one image, it writes nothing and exits 2.
+
+A PNG, JPEG or WebP image longer than 2400 pixels on a side, or larger than 1 MB, is shrunk until it is within both, keeping its ratio and format. This uses the Google Chrome on your computer, or the program `BLAZON_CHROME` names. With no Chrome, and for a GIF, an AVIF or an animated image, the file is copied unchanged and blazon says so. An SVG is copied as it is.
+
+Each new image gets a [sidecar](#sidecars) with a `title` made from the file name and `review.status: needs-review`, so `blazon check` reports it until a person has confirmed the wording. A sidecar that is already there is left as it is.
+
+`--json` prints what was added ([chapter 3](03-checks.md#for-scripts-and-agents)).
+
 ## Asset categories
 
 A category is a folder of `assets/`. To label it, order it, describe it, scan another folder as part of it, or state rules its files must follow, add an entry for it to the `assets` block of `blazon.json`. The key is the folder's name:

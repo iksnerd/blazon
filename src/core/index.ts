@@ -23,6 +23,7 @@ import {
   absentLocalFindings,
   assetCategoryInfo,
   categoryDirs,
+  oversizedFindings,
   ungatedAssetIds,
   resolveCategories,
   ruleFindings,
@@ -130,7 +131,13 @@ export async function compileBlazonData(input: BlazonConfig, cwd: string = proce
   assetProblems.splice(0, assetProblems.length, ...onePerAssetId(assetProblems, assets.all));
   const ungated = ungatedAssetIds(assets, categories.configs);
   assetProblems.splice(0, assetProblems.length, ...assetProblems.filter((f) => !((f.code === 'review-pending' || f.code === 'asset-review-missing') && ungated.has(f.path))));
-  assetProblems.push(...categories.problems, ...unusedFindings(assets, categories.configs), ...ruleFindings(assets, categories.configs), ...unitFindings(assets.all));
+  assetProblems.push(
+    ...categories.problems,
+    ...unusedFindings(assets, categories.configs),
+    ...ruleFindings(assets, categories.configs),
+    ...unitFindings(assets.all),
+    ...oversizedFindings(assets.all),
+  );
   // A local category with no image was not made in this checkout: one note, and none of the findings that follows from it
   const absentLocal = absentLocalCategories(assets, categories.configs);
   const inAbsentLocal = (file: string) => absentLocal.has(path.relative(assetsDirPath, path.resolve(cwd, file)).split(path.sep)[0]!);

@@ -1,4 +1,5 @@
 import { pickRepresentation } from '../../../core/assets/representations.js';
+import { figureArgs } from '../../../core/docs/figure-args.js';
 import { type Asset, type Brand, type Directive } from '../brand.js';
 import { humanize } from './format.js';
 
@@ -24,7 +25,8 @@ export function onePerId(assets: readonly Asset[]): Asset[] {
 
 /** The assets a directive lists: its category, narrowed and ordered by the names it gives, one for each id */
 export function membersOf(brand: Brand, directive: Directive): Asset[] {
-  const [key, ...names] = directive.args ?? [];
+  const [key, ...after] = directive.args ?? [];
+  const { names } = figureArgs(after);
   const members = onePerId(brand.assets.filter((asset) => asset.category === key));
   if (names.length === 0) return members;
   const byName = new Map(members.map((asset) => [asset.name, asset]));

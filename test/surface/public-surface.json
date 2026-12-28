@@ -1,6 +1,7 @@
 {
   "cli": {
     "commands": [
+      "add <...images-and-category>",
       "approvals [dir]",
       "brand [dir]",
       "build [dir]",
@@ -40,6 +41,7 @@
       "--description <text>",
       "--dev",
       "--digest <digest>",
+      "--dir <brand>",
       "--entry <path>",
       "--file <path>",
       "--font <family>",
@@ -364,6 +366,7 @@
       "asset-id-duplicate",
       "asset-local-missing",
       "asset-misuse-unknown",
+      "asset-oversized",
       "asset-review-missing",
       "asset-rule-violated",
       "asset-sidecar-invalid",
@@ -445,6 +448,7 @@
       "asset-id-duplicate": "error",
       "asset-local-missing": "info",
       "asset-misuse-unknown": "error",
+      "asset-oversized": "info",
       "asset-review-missing": "warning",
       "asset-rule-violated": "error",
       "asset-sidecar-invalid": "error",

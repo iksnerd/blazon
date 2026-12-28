@@ -1,8 +1,13 @@
-import { Check, X } from 'lucide-react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { Asset, BlazonData } from '../../../types/index.js';
+import { figureArgs } from '../../../core/docs/figure-args.js';
 import { assetCategories, categoryKind, type AssetCategoryView, type CategoryKind } from '@/lib/brand';
+import { usePrintBook } from '@/lib/print-book';
 import { humanize, rulesLine } from '@/lib/tokens/format';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { CategoryLabel } from '@/components/blazon/category-label';
 import { ColorText } from '@/components/blazon/color-text';
 
@@ -47,16 +52,28 @@ function VerdictBadge({ kind, label }: { kind: 'do' | 'dont'; label?: string }) 
 /**
  * One asset in a frame, captioned with its file name. When a heading beside it already names the asset (`named`),
  * that name becomes the alt text and the caption keeps only the link, so the name is not said twice.
+ * `framedAs` is the shape the directive asked for, in place of the asset's own; with `onEnlarge` the frame opens the dialog around it.
  */
-function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string; markedAs?: CategoryKind }) {
+function AssetFigure({ asset, named, markedAs, framedAs, onEnlarge }: { asset: Asset; named?: string; markedAs?: CategoryKind; framedAs?: number; onEnlarge?: () => void }) {
   const caption = named ?? assetCaption(asset.name);
   const kind = verdict(asset.name);
-  const ratio = ratioOf(asset);
+  const own = ratioOf(asset);
+  const shape = framedAs ?? own?.value;
+  const image = <img className="max-h-full max-w-full object-contain" src={asset.url} alt={caption} loading="lazy" />;
+  const frame = {
+    'data-frame': true,
+    className: 'flex items-center justify-center overflow-hidden rounded-lg bg-muted p-3',
+    style: { aspectRatio: framedAs ?? own?.css ?? '4 / 3' },
+  };
   return (
-    <figure data-asset={asset.id} className={`flex min-w-0 flex-col gap-2${ratio && ratio.value > WIDE ? ' col-span-full' : ''}`}>
-      <div data-frame className="flex items-center justify-center overflow-hidden rounded-lg bg-muted p-3" style={{ aspectRatio: ratio?.css ?? '4 / 3' }}>
-        <img className="max-h-full max-w-full object-contain" src={asset.url} alt={caption} loading="lazy" />
-      </div>
+    <figure data-asset={asset.id} className={`flex min-w-0 flex-col gap-2${shape && shape > WIDE ? ' col-span-full' : ''}`}>
+      {onEnlarge ? (
+        <DialogTrigger {...frame} className={`${frame.className} cursor-zoom-in`} aria-label={`Enlarge ${caption}`} onClick={onEnlarge}>
+          {image}
+        </DialogTrigger>
+      ) : (
+        <div {...frame}>{image}</div>
+      )}
       <figcaption className="flex items-start gap-2 text-sm">
         {kind && <VerdictBadge kind={kind} />}
         <span className="min-w-0 flex-1">{named ? null : <ColorText text={caption} />}</span>
@@ -64,6 +81,8 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
         <a
           className="inline-flex min-h-6 shrink-0 items-center text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground underline underline-offset-2"
           href={asset.url}
+          target="_blank"
+          rel="noreferrer"
         >
           Full size
         </a>
@@ -73,27 +92,85 @@ function AssetFigure({ asset, named, markedAs }: { asset: Asset; named?: string;
 }
 
 /**
- * The `<!-- blazon:assets <folder> [name ...] -->` directive: the folder's assets inline in a doc, or only
- * the named ones in the order given. A folder or name that does not exist says so, so a typo shows.
+ * The figures of one directive, with a dialog that shows any of them large and steps through the others. The print book
+ * has nothing to click, so it gets the figures alone.
+ */
+function Enlargeable({ slides, children }: { slides: { asset: Asset; caption: string }[]; children: (enlarge: (id: string) => (() => void) | undefined) => ReactNode }) {
+  const isPrintBook = usePrintBook();
+  const [index, setIndex] = useState(0);
+  if (isPrintBook) return children(() => undefined);
+
+  const step = (by: number) => setIndex((from) => (from + by + slides.length) % slides.length);
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') step(-1);
+    else if (event.key === 'ArrowRight') step(1);
+  };
+  const slide = slides[index];
+  const kind = slide && verdict(slide.asset.name);
+  return (
+    <Dialog>
+      {children((id) => () => setIndex(slides.findIndex(({ asset }) => asset.id === id)))}
+      {slide && (
+        <DialogContent className="sm:max-w-5xl" onKeyDown={onKeyDown}>
+          <DialogHeader className="pr-8">
+            <DialogTitle>{slide.caption}</DialogTitle>
+            <DialogDescription>
+              {index + 1} of {slides.length}
+            </DialogDescription>
+            {kind && <VerdictBadge kind={kind} label={kind === 'do' ? 'Do' : "Don't"} />}
+          </DialogHeader>
+          <div className="flex justify-center rounded-lg bg-muted p-3">
+            <img className="max-h-[70vh] w-full object-contain" src={slide.asset.url} alt={slide.caption} />
+          </div>
+          {slides.length > 1 && (
+            <div className="flex justify-between">
+              <Button variant="outline" size="icon" aria-label="Previous image" onClick={() => step(-1)}>
+                <ChevronLeft />
+              </Button>
+              <Button variant="outline" size="icon" aria-label="Next image" onClick={() => step(1)}>
+                <ChevronRight />
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      )}
+    </Dialog>
+  );
+}
+
+function Mistake({ children }: { children: ReactNode }) {
+  return <p className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">{children}</p>;
+}
+
+/**
+ * The `<!-- blazon:assets <folder> [name ...] [ratio=W:H] -->` directive: the folder's assets inline in a doc, or only
+ * the named ones in the order given, every frame at one shape when a ratio is given. A folder or name that does not exist
+ * says so, so a typo shows.
  */
 export function AssetFigures({ data, args }: { data: BlazonData; args: string[] }) {
-  const [category, ...names] = args;
+  const [category, ...after] = args;
   const folder = assetCategories(data).find((c) => c.category === category);
   if (!category || !folder) return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">No asset at {category}</p>;
 
+  const { names, ratio, mistake } = figureArgs(after);
   const picked = pick(folder, names);
   return (
-    <div className={`not-prose my-4 grid gap-4 ${picked.length === 1 ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(200px,1fr))]'}`}>
-      {picked.map(({ name, asset }) =>
-        asset ? (
-          <AssetFigure key={asset.id} asset={asset} markedAs={categoryKind(folder)} />
-        ) : (
-          <p key={name} className="col-span-full text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">
-            No asset at {category}/{name}
-          </p>
-        ),
+    <Enlargeable slides={picked.flatMap(({ asset }) => (asset ? [{ asset, caption: assetCaption(asset.name) }] : []))}>
+      {(enlarge) => (
+        <div className={`not-prose my-4 grid gap-4 ${picked.length === 1 ? 'grid-cols-1' : 'grid-cols-[repeat(auto-fill,minmax(200px,1fr))]'}`}>
+          {mistake && <Mistake>{mistake}</Mistake>}
+          {picked.map(({ name, asset }) =>
+            asset ? (
+              <AssetFigure key={asset.id} asset={asset} markedAs={categoryKind(folder)} framedAs={ratio} onEnlarge={enlarge(asset.id)} />
+            ) : (
+              <Mistake key={name}>
+                No asset at {category}/{name}
+              </Mistake>
+            ),
+          )}
+        </div>
       )}
-    </div>
+    </Enlargeable>
   );
 }
 
@@ -123,7 +200,7 @@ function Statements({ label, items, kind }: { label?: string; items: string[] | 
 }
 
 /** One asset as a guideline: its title and prose from the sidecar, beside its image. */
-function SectionAsset({ asset, markedAs }: { asset: Asset; markedAs?: CategoryKind }) {
+function SectionAsset({ asset, markedAs, framedAs, onEnlarge }: { asset: Asset; markedAs?: CategoryKind; framedAs?: number; onEnlarge?: () => void }) {
   const meta = asset.meta ?? {};
   const title = assetTitle(asset);
   const source = sourceLine(meta.source);
@@ -141,7 +218,7 @@ function SectionAsset({ asset, markedAs }: { asset: Asset; markedAs?: CategoryKi
         <Statements label="Don't" items={meta.dont} kind="dont" />
         {source && <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-muted-foreground">{source}</p>}
       </div>
-      <AssetFigure asset={asset} named={title} markedAs={markedAs} />
+      <AssetFigure asset={asset} named={title} markedAs={markedAs} framedAs={framedAs} onEnlarge={onEnlarge} />
     </div>
   );
 }
@@ -152,24 +229,31 @@ function SectionAsset({ asset, markedAs }: { asset: Asset; markedAs?: CategoryKi
  * the guidelines leave open, and where they say it. Pages built this way render the same for every brand.
  */
 export function AssetSection({ data, args }: { data: BlazonData; args: string[] }) {
-  const [category, ...names] = args;
+  const [category, ...after] = args;
   const folder = assetCategories(data).find((c) => c.category === category);
   if (!category || !folder) return <p className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">No asset at {category}</p>;
 
+  const { names, ratio, mistake } = figureArgs(after);
+  const picked = pick(folder, names);
   const rules = rulesLine(folder.rules);
   const source = sourceLine(folder.source);
   return (
     // data-print-split: the print book lays each asset out as a block of its own
     <div data-print-split="" className="not-prose my-4 flex flex-col gap-8">
-      {pick(folder, names).map(({ name, asset }) =>
-        asset ? (
-          <SectionAsset key={asset.id} asset={asset} markedAs={categoryKind(folder)} />
-        ) : (
-          <p key={name} className="text-[length:var(--blazon-caption-size,0.8125rem)] text-destructive">
-            No asset at {category}/{name}
-          </p>
-        ),
-      )}
+      {mistake && <Mistake>{mistake}</Mistake>}
+      <Enlargeable slides={picked.flatMap(({ asset }) => (asset ? [{ asset, caption: assetTitle(asset) }] : []))}>
+        {(enlarge) =>
+          picked.map(({ name, asset }) =>
+            asset ? (
+              <SectionAsset key={asset.id} asset={asset} markedAs={categoryKind(folder)} framedAs={ratio} onEnlarge={enlarge(asset.id)} />
+            ) : (
+              <Mistake key={name}>
+                No asset at {category}/{name}
+              </Mistake>
+            ),
+          )
+        }
+      </Enlargeable>
       {(rules || folder.notSpecified?.length || source) && (
         <div data-section-end={category} className="flex flex-col gap-3 border-t pt-4">
           {rules && <p className="text-sm">{rules}</p>}

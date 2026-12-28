@@ -2,6 +2,7 @@ import type { AssetCatalog, AssetMeta, Finding, DocItem, IconSet, ParsedTokens, 
 import { formatsAt, patternsAt } from '../tokens/groups.js';
 import { finding } from '../checker/catalogue.js';
 import { pickRepresentation } from '../assets/representations.js';
+import { figureArgs } from './figure-args.js';
 import { isMisuseKind, unknownMisuseMessage } from '../logo/misuse.js';
 import { closest } from '../suggest.js';
 
@@ -71,6 +72,11 @@ export type DirectiveName = keyof typeof DIRECTIVES;
 
 export function isDirective(name: string): name is DirectiveName {
   return Object.hasOwn(DIRECTIVES, name);
+}
+
+/** The directives that draw assets as figures, which also take `ratio=W:H` after the folder. */
+function folderArgs(name: DirectiveName, args: readonly string[]) {
+  return name === 'assets' || name === 'section' ? figureArgs(args) : { names: [...args] };
 }
 
 const PAINT_TYPES: readonly string[] = ['color', 'gradient'];
@@ -204,10 +210,11 @@ function problems(directive: PlacedDirective, context: DirectiveContext): string
 
   let rest = args;
   if (spec.folder && args[0]) {
+    const { names, mistake } = folderArgs(directive.name, args.slice(1));
+    if (mistake) found.push(mistake);
     const folder = folders(context.assets)[args[0]];
     if (!folder) found.push(`no asset at ${args[0]}`);
     else {
-      const names = args.slice(1);
       if (spec.assetNames) {
         for (const name of names) if (!folder.some((a) => a.name === name)) found.push(`no asset at ${args[0]}/${name}`);
       }
@@ -277,8 +284,9 @@ function assetsDrawnBy(directive: PlacedDirective, assets: AssetCatalog): AssetC
   if (!isDirective(directive.name)) return [];
   const spec: DirectiveSpec = DIRECTIVES[directive.name];
   if (spec.assetRefs) return directive.args.slice(0, spec.assetRefs).flatMap((ref) => pickRepresentation(assets.all, ref) ?? []);
-  const [folder, ...names] = directive.args;
+  const [folder, ...after] = directive.args;
   if (!spec.folder || !folder) return [];
+  const { names } = folderArgs(directive.name, after);
   return (folders(assets)[folder] ?? []).filter((a) => names.length === 0 || names.includes(a.name));
 }
 

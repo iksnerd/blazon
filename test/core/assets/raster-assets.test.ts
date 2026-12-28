@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { DEFAULT_CONFIG } from '../../../src/core/config/index.js';
 import { logoConfig } from '../../support/helpers.js';
 import { compileBlazonData } from '../../../src/core/index.js';
+import { MAX_IMAGE_BYTES, MAX_IMAGE_SIDE } from '../../../src/core/assets/limits.js';
 import { startDevServer } from '../../../src/server/dev-server.js';
 import { tempDir } from '../../support/project';
 
@@ -88,6 +89,52 @@ describe('compileBlazonData: raster assets', () => {
     const { assets } = await compileBlazonData(logoConfig(root), root);
 
     expect(assets.all.map((a) => a.id).sort()).toEqual(['assets/banner', 'assets/top', 'logos/mark']);
+  });
+});
+
+describe('compileBlazonData: asset-oversized', () => {
+  const padded = (header: Buffer, sizeBytes: number) => Buffer.concat([header, Buffer.alloc(sizeBytes - header.length)]);
+  const oversized = async (root: string, assets?: Record<string, object>) =>
+    (await compileBlazonData({ ...DEFAULT_CONFIG, ...(assets && { assets }) }, root)).findings.filter((f) => f.code === 'asset-oversized');
+
+  it('notes a raster image whose longest side is over the limit, with the size, the limit and the fix', async () => {
+    const root = writeAssets({ 'photos/wide.png': png(MAX_IMAGE_SIDE + 1, 10), 'photos/tall.jpg': jpeg(10, MAX_IMAGE_SIDE + 1) });
+    const found = await oversized(root);
+
+    expect(found.map((f) => [f.path, f.severity])).toEqual([
+      ['photos/tall', 'info'],
+      ['photos/wide', 'info'],
+    ]);
+    expect(found[1]).toMatchObject({ file: 'assets/photos/wide.png' });
+    expect(found[1]!.message).toBe(
+      'photos/wide (wide.png) is 2401×10px and 1 KiB; a raster image should be at most 2400px on its longest side and 1024 KiB. Shrink the file (`blazon add` does that when adding)',
+    );
+  });
+
+  it('notes a raster file over the byte limit, whatever its pixel size', async () => {
+    const root = writeAssets({ 'photos/heavy.png': padded(png(100, 100), MAX_IMAGE_BYTES + 1) });
+    const found = await oversized(root);
+
+    expect(found).toHaveLength(1);
+    expect(found[0]!.message).toContain('is 100×100px and 1025 KiB;');
+  });
+
+  it('says nothing at the limits, or about an SVG', async () => {
+    const root = writeAssets({
+      'photos/edge.png': padded(png(MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), MAX_IMAGE_BYTES),
+      'photos/big.svg': `<svg viewBox="0 0 9000 9000" xmlns="http://www.w3.org/2000/svg"><!--${'x'.repeat(MAX_IMAGE_BYTES)}--></svg>`,
+    });
+
+    expect(await oversized(root)).toEqual([]);
+  });
+
+  it('judges experimental, reference and outside-folder categories too', async () => {
+    const root = writeAssets({ 'sketches/a.png': png(MAX_IMAGE_SIDE + 1, 10), 'old/b.png': png(MAX_IMAGE_SIDE + 1, 10) });
+    fs.mkdirSync(path.join(root, 'media'));
+    fs.writeFileSync(path.join(root, 'media/c.png'), png(MAX_IMAGE_SIDE + 1, 10));
+    const found = await oversized(root, { sketches: { experimental: true }, old: { reference: true }, shared: { dir: 'media' } });
+
+    expect(found.map((f) => f.path)).toEqual(['old/b', 'shared/c', 'sketches/a']);
   });
 });
 

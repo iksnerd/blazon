@@ -23,6 +23,11 @@
       "summary": "Check tokens: aliases, types, usage rules, contrast pairs, duplicates and review flags"
     },
     {
+      "name": "add",
+      "usage": "blazon add <...images-and-category>",
+      "summary": "Add images to an asset category, the last argument: copies each one, shrinks a large raster image and writes a sidecar marked needs-review"
+    },
+    {
       "name": "mcp",
       "usage": "blazon mcp",
       "summary": "Set up blazon-mcp, the MCP server for coding agents: --print-config prints what registers it in a client, --check tests that it works; neither writes a file"
@@ -114,10 +119,10 @@
     }
   ],
   "checks": {
-    "total": 79,
+    "total": 80,
     "error": 48,
     "warning": 23,
-    "info": 8
+    "info": 9
   },
   "mcpTools": [
     {
