@@ -6,6 +6,24 @@ All notable changes are listed here. Blazon follows [semantic versioning](https:
 
 <!-- Do not write here. A change adds a file under changelog.d/; see changelog.d/README.md. -->
 
+## 0.26.0 (2026-12-28)
+
+### Added
+
+- `blazon check` notes a raster image over 2400px on its longest side or over 1 MiB
+  (`asset-oversized`). It is a note, so no check fails because of it.
+- `blazon add <images...> <category>` copies images into an asset category,
+  shrinks a large raster image with the Chrome on this computer, and writes a
+  sidecar marked needs-review. It never overwrites a file.
+- A click on the image of a `blazon:assets` or `blazon:section` figure opens it
+  large, with Previous and Next through the images of the same directive.
+- `blazon:assets` and `blazon:section` take `ratio=W:H`, which frames every figure
+  of the directive at one shape without cropping or stretching the image.
+
+### Changed
+
+- The "Full size" link under an image in the brand book opens it in a new tab.
+
 ## 0.25.1 (2026-12-23)
 
 ### Changed
