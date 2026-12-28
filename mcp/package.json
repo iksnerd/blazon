@@ -5,10 +5,10 @@
   "type": "module",
   "dependencies": {
     "zod": "4.6.7",
-    "@modelcontextprotocol/server": "2.5.0"
+    "@modelcontextprotocol/server": "2.6.0"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@types/node": "24.19.5",
     "typescript": "6.0.3"
   },
